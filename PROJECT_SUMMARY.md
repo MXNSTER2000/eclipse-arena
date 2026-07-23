@@ -28,14 +28,19 @@
   - **Chain Reset Mechanic:** Jika musuh terbunuh oleh *Powered Dash*, cooldown dash **langsung di-reset (0.0 detik)** dan memicu efek freeze-frame (*hitstop*) singkat.
 - **Soul Nova Ultimate (`E`):** Membutuhkan 3 *Cyber Charge* penuh. Melancarkan ledakan 360° dengan radius 250px yang memberikan 3 damage ke seluruh musuh di sekitarnya.
 - **Hitstop / Freeze Frame Effect:** Efek perlambatan waktu sejenak (`Engine.time_scale`) untuk memberikan dampak hit yang sangat memuaskan (*juicy game feel*).
+- **Floating Combat Text (Damage Numbers):** Teks melayang animasi saat mendamage musuh maupun saat player ter-damage:
+  - **Tebasan Biasa:** Angka emas/kuning (`1`).
+  - **Dash / Crit / Ultimate Hit:** Angka merah/oranye (*CRIT 2!*, *CRIT 3!*) dengan ukuran lebih besar dan efek pop-in.
+  - **Player Ter-Damage:** Angka merah neon dengan tanda minus (`-10`) yang melayang dari posisi player.
+- **Sistem HP Player & Kontrak Kontak Musuh:** Player memiliki `max_health = 100` dengan invincibility frames (0.4s i-frame), visual hit flash merah, dan indikator HP di UI.
 
 ### 🤖 Musuh & Spawner (Enemy AI & Wave Spawner)
-- **Enemy AI:** Musuh mendeteksi lokasi player dan mengejar player secara konstan.
+- **Enemy AI & Contact Attack:** Musuh mendeteksi lokasi player, mengejar secara konstan, dan memberikan 10 damage ke player saat terjadi kontak.
 - **Hit Reaction & Death:** Flash animasi warna merah saat menerima damage, dan sinyal `died` yang terhubung ke skor game.
 - **Endless Wave Spawner:** Spawner memunculkan musuh secara berkala dalam radius cincin (650px - 850px) di luar area pandang kamera.
 
 ### 🎨 Visual, HUD & Shader
-- **Action Bar HUD:** UI bergaya Dota/Diablo di bagian bawah layar yang menampilkan slot keahlian, cooldown overlay transparan, countdown timer angka, dan pip *Soul Orbs*.
+- **Action Bar & Health HUD:** UI bergaya Dota/Diablo di bagian bawah layar yang menampilkan Health Bar (`HEALTH: 100 / 100`), slot keahlian, cooldown overlay transparan, countdown timer angka, dan pip *Soul Orbs*.
 - **Camera Tracking:** Kamera 2D yang mengikuti posisi player secara halus (*smooth lerp*).
 - **Elevator Background Shader:** Custom shader `.gdshader` dengan efek kisi isometrik 2:1 dan streak kecepatan bergerak yang mensimulasikan platform lift meluncur ke atas.
 
@@ -55,10 +60,14 @@ eclipse-arena/
 │   │   └── main.gd                   # Logika Game Loop, Spawner, & Update HUD
 │   ├── player/
 │   │   ├── player.tscn               # Node Player 2D (Hitboxes, Visuals)
-│   │   └── player.gd                 # Logika Kontrol, Dash, Combat & Charges
-│   └── enemy/
-│       ├── enemy.tscn                # Node Musuh 2D
-│       └── enemy.gd                  # AI Pelacak & Logika Health
+│   │   └── player.gd                 # Logika Kontrol, Dash, Combat, HP & Charges
+│   ├── enemy/
+│   │   ├── enemy.tscn                # Node Musuh 2D
+│   │   └── enemy.gd                  # AI Pelacak, Attack Player & Logika Health
+│   └── ui/
+│       ├── floating_text.gd          # Kelas Floating Combat Text Animasi
+│       ├── game_over_overlay.tscn    # Scene terpisah untuk Game Over Screen
+│       └── game_over_overlay.gd      # Logika & Animasi Game Over Screen
 ├── shaders/
 │   └── elevator_background.gdshader  # Shader Background Lift Isometrik
 └── addons/
@@ -78,13 +87,15 @@ eclipse-arena/
 | **Combat** | Powered Dash | ✅ Selesai | Dash kecepatan tinggi dengan efek hitbox |
 | **Combat** | Dash Kill Chain Reset | ✅ Selesai | Cooldown reset otomatis saat membunuh musuh |
 | **Combat** | Soul Nova Skill | ✅ Selesai | Serangan ultimate area 360° |
+| **Combat / UI**| Floating Combat Text | ✅ Selesai | Teks damage melayang saat mendamage & terdamage |
+| **Gameplay** | Player Health & Contact Damage | ✅ Selesai | Player HP (100 HP), i-frame 0.4s, dan enemy contact damage |
+| **Game Over** | Game Over Screen & Restart | ✅ Selesai | Layar kematian cyberpunk, statistik skor akhir, tombol Restart & Quit |
 | **Game Loop** | Spawner Wave | ✅ Selesai | Spawner melingkar di luar kamera |
 | **Game Loop** | Score System | ✅ Selesai | Pencatatan jumlah musuh yang dikalahkan |
-| **UI / HUD** | Action Bar | ✅ Selesai | Slot skill, cooldown overlay, dan Soul Orbs |
+| **UI / HUD** | Action Bar & Health HUD | ✅ Selesai | Slot skill, cooldown overlay, Soul Orbs, dan HP Bar |
 | **VFX** | Elevator Shader | ✅ Selesai | Grid isometrik bergerak continuous |
 | **VFX** | Hitstop / Freeze Frame | ✅ Selesai | Efek lambat waktu saat kill / ultimate |
 | **Audio** | Sound Effects (SFX) | 🔲 Belum | Efek suara tebasan, dash, nova, dan death |
-| **Gameplay**| Player Health & Game Over| 🔲 Belum | Nyawa player dan layar kekalahan |
 | **Content** | Variasi Musuh | 🔲 Belum | Musuh jarak jauh, mini-boss, dan boss |
 
 ---

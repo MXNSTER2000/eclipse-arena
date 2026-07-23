@@ -8,6 +8,7 @@ extends Node2D
 @onready var player: Player = $Player
 @onready var wave_timer: Timer = $WaveSpawner/Timer
 @onready var score_label: Label = $UI/Control/ScoreLabel
+@onready var health_label: Label = $UI/Control/HealthLabel
 
 # Dota / Diablo HUD References
 @onready var move_marker: Node2D = $MoveTargetMarker
@@ -15,6 +16,11 @@ extends Node2D
 @onready var dash_cd_label: Label = $UI/Control/ActionBar/HBoxContainer/SlotDash/CooldownLabel
 @onready var nova_overlay: ColorRect = $UI/Control/ActionBar/HBoxContainer/SlotNova/NovaOverlay
 @onready var soul_orbs_container: HBoxContainer = $UI/Control/ActionBar/HBoxContainer/SoulOrbsContainer
+
+@onready var mobile_layout: Control = $UI/Control/MobileLayout
+
+# Game Over Reference
+@onready var game_over_overlay: Control = $UI/GameOverOverlay
 
 var enemies_defeated: int = 0
 var marker_tween: Tween = null
@@ -25,10 +31,20 @@ func _ready() -> void:
 		wave_timer.start(2.0)
 	
 	if is_instance_valid(player):
+		player.player_died.connect(_on_player_died)
+		player.health_changed.connect(_on_player_health_changed)
 		player.dash_cooldown_updated.connect(_on_dash_cooldown_updated)
 		player.cyber_charge_changed.connect(_on_soul_charge_changed)
 		player.right_click_moved.connect(_on_right_click_moved)
 		_on_soul_charge_changed(player.cyber_charge, player.max_cyber_charge)
+		_on_player_health_changed(player.current_health, player.max_health)
+
+	if is_instance_valid(mobile_layout) and is_instance_valid(player):
+		if mobile_layout.has_signal("analog_vector_changed"):
+			mobile_layout.connect("analog_vector_changed", func(vec: Vector2):
+				if is_instance_valid(player):
+					player.analog_input_vector = vec
+			)
 
 	_update_ui()
 
@@ -68,6 +84,18 @@ func _update_ui() -> void:
 	if score_label:
 		score_label.text = "DEMONS SLAIN: %d" % enemies_defeated
 
+func _on_player_health_changed(current: int, max_val: int) -> void:
+	if health_label:
+		health_label.text = "HEALTH: %d / %d" % [current, max_val]
+		if current <= 30:
+			health_label.add_theme_color_override("font_color", Color(1.0, 0.25, 0.25))
+		else:
+			health_label.add_theme_color_override("font_color", Color(0.2, 0.95, 0.4))
+
+func _on_player_died() -> void:
+	if game_over_overlay:
+		game_over_overlay.show_game_over(enemies_defeated)
+
 func _on_right_click_moved(target_pos: Vector2) -> void:
 	if move_marker:
 		move_marker.global_position = target_pos
@@ -97,7 +125,7 @@ func _on_dash_cooldown_updated(current: float, max_val: float) -> void:
 		dash_cd_overlay.visible = false
 		dash_cd_label.text = ""
 
-func _on_soul_charge_changed(current: int, max_val: int) -> void:
+func _on_soul_charge_changed(current: int, _max_val: int) -> void:
 	if nova_overlay:
 		nova_overlay.visible = (current < 3)
 		

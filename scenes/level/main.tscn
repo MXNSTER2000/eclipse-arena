@@ -1,16 +1,18 @@
-[gd_scene load_steps=4 format=3 uid="uid://main_scene_001"]
+[gd_scene format=3 uid="uid://d2m4pmwgafs8i"]
 
-[ext_resource type="Script" path="res://scenes/level/main.gd" id="1_main_script"]
-[ext_resource type="PackedScene" uid="uid://player_scene_001" path="res://scenes/player/player.tscn" id="3_player_scene"]
+[ext_resource type="Script" uid="uid://dicsmjww7w58w" path="res://scenes/level/main.gd" id="1_main_script"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/mobile_layout.tscn" id="4_mobile_layout_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/game_over_overlay.tscn" id="5_game_over_scene"]
 
 [sub_resource type="TileSet" id="TileSet_arena"]
 tile_size = Vector2i(64, 64)
 
-[node name="Main" type="Node2D"]
+[node name="Main" type="Node2D" unique_id=1437921211]
 y_sort_enabled = true
 script = ExtResource("1_main_script")
 
-[node name="DarkBackground" type="ColorRect" parent="."]
+[node name="DarkBackground" type="ColorRect" parent="." unique_id=1955013791]
 z_index = -10
 offset_left = -3000.0
 offset_top = -3000.0
@@ -19,55 +21,53 @@ offset_bottom = 3000.0
 mouse_filter = 2
 color = Color(0.05, 0.04, 0.06, 1)
 
-[node name="DungeonPlatform" type="TileMapLayer" parent="."]
+[node name="DungeonPlatform" type="TileMapLayer" parent="." unique_id=426203341]
 z_index = -5
 tile_set = SubResource("TileSet_arena")
 
-[node name="PlatformVisual" type="Polygon2D" parent="DungeonPlatform"]
+[node name="PlatformVisual" type="Polygon2D" parent="DungeonPlatform" unique_id=1435873210]
 color = Color(0.12, 0.1, 0.14, 0.98)
 polygon = PackedVector2Array(0, -420, 840, 0, 0, 420, -840, 0)
 
-[node name="InnerStoneFloor" type="Polygon2D" parent="DungeonPlatform/PlatformVisual"]
+[node name="InnerStoneFloor" type="Polygon2D" parent="DungeonPlatform/PlatformVisual" unique_id=1544910711]
 color = Color(0.16, 0.13, 0.18, 0.95)
 polygon = PackedVector2Array(0, -360, 720, 0, 0, 360, -720, 0)
 
-[node name="PlatformBorder" type="Line2D" parent="DungeonPlatform/PlatformVisual"]
+[node name="PlatformBorder" type="Line2D" parent="DungeonPlatform/PlatformVisual" unique_id=349908413]
 points = PackedVector2Array(0, -420, 840, 0, 0, 420, -840, 0, 0, -420)
 width = 8.0
 default_color = Color(0.55, 0.15, 0.12, 0.9)
 
-[node name="InnerBorder" type="Line2D" parent="DungeonPlatform/PlatformVisual"]
+[node name="InnerBorder" type="Line2D" parent="DungeonPlatform/PlatformVisual" unique_id=1028137947]
 points = PackedVector2Array(0, -360, 720, 0, 0, 360, -720, 0, 0, -360)
 width = 3.0
 default_color = Color(0.75, 0.55, 0.25, 0.4)
 
-[node name="MoveTargetMarker" type="Node2D" parent="."]
+[node name="MoveTargetMarker" type="Node2D" parent="." unique_id=1969523223]
 visible = false
 z_index = -1
 
-[node name="MarkerRing" type="Line2D" parent="MoveTargetMarker"]
+[node name="MarkerRing" type="Line2D" parent="MoveTargetMarker" unique_id=945484335]
 points = PackedVector2Array(-12, 0, -8, -8, 0, -12, 8, -8, 12, 0, 8, 8, 0, 12, -8, 8, -12, 0)
 width = 3.0
 default_color = Color(0.2, 0.95, 0.3, 0.85)
 
-[node name="Player" parent="." instance=ExtResource("3_player_scene")]
-position = Vector2(0, 0)
+[node name="Player" parent="." unique_id=236508289 instance=ExtResource("3_player_scene")]
 
-[node name="Camera2D" type="Camera2D" parent="."]
-position = Vector2(0, 0)
+[node name="Camera2D" type="Camera2D" parent="." unique_id=56738277]
 zoom = Vector2(1.15, 1.15)
 position_smoothing_enabled = true
 position_smoothing_speed = 6.0
 
-[node name="WaveSpawner" type="Node2D" parent="."]
+[node name="WaveSpawner" type="Node2D" parent="." unique_id=403788566]
 
-[node name="Timer" type="Timer" parent="WaveSpawner"]
+[node name="Timer" type="Timer" parent="WaveSpawner" unique_id=1630348497]
 wait_time = 2.0
 autostart = true
 
-[node name="UI" type="CanvasLayer" parent="."]
+[node name="UI" type="CanvasLayer" parent="." unique_id=1923649133]
 
-[node name="Control" type="Control" parent="UI"]
+[node name="Control" type="Control" parent="UI" unique_id=304474930]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -76,7 +76,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="ScoreLabel" type="Label" parent="UI/Control"]
+[node name="ScoreLabel" type="Label" parent="UI/Control" unique_id=1392155411]
 layout_mode = 1
 offset_left = 24.0
 offset_top = 24.0
@@ -89,24 +89,39 @@ theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 22
 text = "DEMONS SLAIN: 0"
 
-[node name="ControlsLabel" type="Label" parent="UI/Control"]
+[node name="HealthLabel" type="Label" parent="UI/Control" unique_id=2084647220]
+layout_mode = 1
+offset_left = 24.0
+offset_top = 58.0
+offset_right = 400.0
+offset_bottom = 94.0
+theme_override_colors/font_color = Color(0.2, 0.95, 0.4, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 20
+text = "HEALTH: 100 / 100"
+
+[node name="ControlsLabel" type="Label" parent="UI/Control" unique_id=1559673222]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 24.0
-offset_top = -125.0
+offset_top = -45.0
 offset_right = 750.0
-offset_bottom = -95.0
+offset_bottom = -15.0
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.75, 0.7, 0.65, 0.9)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 13
-text = "Right-Click / WASD: Move | Left-Click: 90° AOE Cleave | Q / Space: Hellfire Dash | E: Soul Nova (3 Souls)"
+text = "PC: Right-Click Move | Left-Click: 90° Cleave | Q / Space: Dash | E: Soul Nova | Mobile: Virtual Analog"
 
-[node name="ActionBar" type="Panel" parent="UI/Control"]
+[node name="MobileLayout" parent="UI/Control" instance=ExtResource("4_mobile_layout_scene")]
+
+[node name="ActionBar" type="Panel" parent="UI/Control" unique_id=1182002002]
 custom_minimum_size = Vector2(460, 80)
 layout_mode = 1
 anchors_preset = 7
@@ -120,8 +135,9 @@ offset_right = 230.0
 offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 0
+mouse_filter = 2
 
-[node name="BorderLine" type="ReferenceRect" parent="UI/Control/ActionBar"]
+[node name="BorderLine" type="ReferenceRect" parent="UI/Control/ActionBar" unique_id=1963556725]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -132,7 +148,7 @@ border_color = Color(0.85, 0.65, 0.2, 0.9)
 border_width = 3.0
 editor_only = false
 
-[node name="HBoxContainer" type="HBoxContainer" parent="UI/Control/ActionBar"]
+[node name="HBoxContainer" type="HBoxContainer" parent="UI/Control/ActionBar" unique_id=385473129]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -146,11 +162,11 @@ grow_vertical = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="SlotCleave" type="Panel" parent="UI/Control/ActionBar/HBoxContainer"]
+[node name="SlotCleave" type="Panel" parent="UI/Control/ActionBar/HBoxContainer" unique_id=1252099801]
 custom_minimum_size = Vector2(100, 64)
 layout_mode = 2
 
-[node name="IconLabel" type="Label" parent="UI/Control/ActionBar/HBoxContainer/SlotCleave"]
+[node name="IconLabel" type="Label" parent="UI/Control/ActionBar/HBoxContainer/SlotCleave" unique_id=735014557]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -163,7 +179,7 @@ text = "⚔️ CLEAVE
 [90° AOE]"
 horizontal_alignment = 1
 
-[node name="HotkeyBadge" type="Label" parent="UI/Control/ActionBar/HBoxContainer/SlotCleave"]
+[node name="HotkeyBadge" type="Label" parent="UI/Control/ActionBar/HBoxContainer/SlotCleave" unique_id=1547527305]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -177,11 +193,11 @@ theme_override_font_sizes/font_size = 11
 text = "[L-CLICK]"
 horizontal_alignment = 1
 
-[node name="SlotDash" type="Panel" parent="UI/Control/ActionBar/HBoxContainer"]
+[node name="SlotDash" type="Panel" parent="UI/Control/ActionBar/HBoxContainer" unique_id=1648299246]
 custom_minimum_size = Vector2(100, 64)
 layout_mode = 2
 
-[node name="IconLabel" type="Label" parent="UI/Control/ActionBar/HBoxContainer/SlotDash"]
+[node name="IconLabel" type="Label" parent="UI/Control/ActionBar/HBoxContainer/SlotDash" unique_id=1225825584]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -194,7 +210,7 @@ text = "⚡ DASH
 [CHAIN]"
 horizontal_alignment = 1
 
-[node name="HotkeyBadge" type="Label" parent="UI/Control/ActionBar/HBoxContainer/SlotDash"]
+[node name="HotkeyBadge" type="Label" parent="UI/Control/ActionBar/HBoxContainer/SlotDash" unique_id=1202091217]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -208,7 +224,7 @@ theme_override_font_sizes/font_size = 11
 text = "[Q / SPACE]"
 horizontal_alignment = 1
 
-[node name="CooldownOverlay" type="ColorRect" parent="UI/Control/ActionBar/HBoxContainer/SlotDash"]
+[node name="CooldownOverlay" type="ColorRect" parent="UI/Control/ActionBar/HBoxContainer/SlotDash" unique_id=193550498]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -217,7 +233,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0.75)
 
-[node name="CooldownLabel" type="Label" parent="UI/Control/ActionBar/HBoxContainer/SlotDash"]
+[node name="CooldownLabel" type="Label" parent="UI/Control/ActionBar/HBoxContainer/SlotDash" unique_id=1735388894]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -235,11 +251,11 @@ theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="SlotNova" type="Panel" parent="UI/Control/ActionBar/HBoxContainer"]
+[node name="SlotNova" type="Panel" parent="UI/Control/ActionBar/HBoxContainer" unique_id=414778929]
 custom_minimum_size = Vector2(100, 64)
 layout_mode = 2
 
-[node name="IconLabel" type="Label" parent="UI/Control/ActionBar/HBoxContainer/SlotNova"]
+[node name="IconLabel" type="Label" parent="UI/Control/ActionBar/HBoxContainer/SlotNova" unique_id=1374850684]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -252,7 +268,7 @@ text = "💥 SOUL NOVA
 [3 SOULS]"
 horizontal_alignment = 1
 
-[node name="HotkeyBadge" type="Label" parent="UI/Control/ActionBar/HBoxContainer/SlotNova"]
+[node name="HotkeyBadge" type="Label" parent="UI/Control/ActionBar/HBoxContainer/SlotNova" unique_id=1173818143]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -266,7 +282,7 @@ theme_override_font_sizes/font_size = 11
 text = "[E]"
 horizontal_alignment = 1
 
-[node name="NovaOverlay" type="ColorRect" parent="UI/Control/ActionBar/HBoxContainer/SlotNova"]
+[node name="NovaOverlay" type="ColorRect" parent="UI/Control/ActionBar/HBoxContainer/SlotNova" unique_id=531530112]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -275,25 +291,27 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0.65)
 
-[node name="SoulOrbsContainer" type="HBoxContainer" parent="UI/Control/ActionBar/HBoxContainer"]
+[node name="SoulOrbsContainer" type="HBoxContainer" parent="UI/Control/ActionBar/HBoxContainer" unique_id=2078022069]
 custom_minimum_size = Vector2(80, 64)
 layout_mode = 2
 alignment = 1
 
-[node name="Orb1" type="ColorRect" parent="UI/Control/ActionBar/HBoxContainer/SoulOrbsContainer"]
+[node name="Orb1" type="ColorRect" parent="UI/Control/ActionBar/HBoxContainer/SoulOrbsContainer" unique_id=770319287]
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
 size_flags_vertical = 4
 color = Color(0.95, 0.2, 0.1, 1)
 
-[node name="Orb2" type="ColorRect" parent="UI/Control/ActionBar/HBoxContainer/SoulOrbsContainer"]
+[node name="Orb2" type="ColorRect" parent="UI/Control/ActionBar/HBoxContainer/SoulOrbsContainer" unique_id=832609664]
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
 size_flags_vertical = 4
 color = Color(0.95, 0.2, 0.1, 1)
 
-[node name="Orb3" type="ColorRect" parent="UI/Control/ActionBar/HBoxContainer/SoulOrbsContainer"]
+[node name="Orb3" type="ColorRect" parent="UI/Control/ActionBar/HBoxContainer/SoulOrbsContainer" unique_id=561314379]
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
 size_flags_vertical = 4
 color = Color(0.95, 0.2, 0.1, 1)
+
+[node name="GameOverOverlay" parent="UI" unique_id=2087060224 instance=ExtResource("5_game_over_scene")]

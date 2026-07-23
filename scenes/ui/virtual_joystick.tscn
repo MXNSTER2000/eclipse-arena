@@ -1,0 +1,31 @@
+[gd_scene load_steps=2 format=3 uid="uid://virtual_joystick_001"]
+
+[ext_resource type="Script" path="res://scenes/ui/virtual_joystick.gd" id="1_joystick_script"]
+
+[node name="VirtualJoystick" type="Control"]
+custom_minimum_size = Vector2(160, 160)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 160.0
+offset_bottom = 160.0
+script = ExtResource("1_joystick_script")
+
+[node name="BaseRing" type="Polygon2D" parent="."]
+position = Vector2(80, 80)
+color = Color(0.12, 0.1, 0.16, 0.65)
+polygon = PackedVector2Array(65, 0, 60, 25, 46, 46, 25, 60, 0, 65, -25, 60, -46, 46, -60, 25, -65, 0, -60, -25, -46, -46, -25, -60, 0, -65, 25, -60, 46, -46, 60, -25)
+
+[node name="OuterBorder" type="Line2D" parent="BaseRing"]
+points = PackedVector2Array(65, 0, 60, 25, 46, 46, 25, 60, 0, 65, -25, 60, -46, 46, -60, 25, -65, 0, -60, -25, -46, -46, -25, -60, 0, -65, 25, -60, 46, -46, 60, -25, 65, 0)
+width = 3.0
+default_color = Color(0.85, 0.65, 0.2, 0.75)
+
+[node name="StickKnob" type="Polygon2D" parent="."]
+position = Vector2(80, 80)
+color = Color(0.95, 0.45, 0.1, 0.85)
+polygon = PackedVector2Array(26, 0, 24, 10, 18, 18, 10, 24, 0, 26, -10, 24, -18, 18, -24, 10, -26, 0, -24, -10, -18, -18, -10, -24, 0, -26, 10, -24, 18, -18, 24, -10)
+
+[node name="KnobBorder" type="Line2D" parent="StickKnob"]
+points = PackedVector2Array(26, 0, 24, 10, 18, 18, 10, 24, 0, 26, -10, 24, -18, 18, -24, 10, -26, 0, -24, -10, -18, -18, -10, -24, 0, -26, 10, -24, 18, -18, 24, -10, 26, 0)
+width = 2.0
+default_color = Color(1, 0.85, 0.3, 0.9)

@@ -1,0 +1,25 @@
+[gd_scene load_steps=3 format=3 uid="uid://mobile_layout_scene_001"]
+
+[ext_resource type="Script" path="res://scenes/ui/mobile_layout.gd" id="1_mobile_script"]
+[ext_resource type="PackedScene" uid="uid://virtual_joystick_001" path="res://scenes/ui/virtual_joystick.tscn" id="2_joystick_scene"]
+
+[node name="MobileLayout" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_mobile_script")
+
+[node name="VirtualJoystick" parent="." instance=ExtResource("2_joystick_scene")]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -230.0
+offset_right = 188.0
+offset_bottom = -70.0
+grow_vertical = 0
