@@ -87,12 +87,14 @@ func _update_wave_spawn_rate() -> void:
 
 func _process(delta: float) -> void:
 	if is_instance_valid(player) and is_instance_valid(camera):
-		var target_pos = player.global_position
+		var mouse_pos = get_global_mouse_position()
+		var look_ahead = (mouse_pos - player.global_position) * 0.15
+		var target_pos = player.global_position + look_ahead
 		if camera_shake_intensity > 0.0:
 			var shake_offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * camera_shake_intensity
 			target_pos += shake_offset
 			camera_shake_intensity = move_toward(camera_shake_intensity, 0.0, 30.0 * delta)
-		camera.global_position = camera.global_position.lerp(target_pos, 12.0 * delta)
+		camera.global_position = camera.global_position.lerp(target_pos, 10.0 * delta)
 
 func _on_wave_timer_timeout() -> void:
 	if not is_instance_valid(player):
@@ -216,7 +218,7 @@ func _on_right_click_moved(target_pos: Vector2) -> void:
 	if move_marker:
 		move_marker.global_position = target_pos
 		move_marker.visible = true
-		move_marker.scale = Vector2(0.6, 0.6)
+		move_marker.scale = Vector2(0.6, 0.33)
 		move_marker.modulate = Color(0.0, 0.95, 1.0, 1.0)
 		
 		if marker_tween and marker_tween.is_running():
@@ -224,7 +226,7 @@ func _on_right_click_moved(target_pos: Vector2) -> void:
 			
 		marker_tween = create_tween()
 		marker_tween.set_parallel(true)
-		marker_tween.tween_property(move_marker, "scale", Vector2(1.3, 1.3), 0.25)
+		marker_tween.tween_property(move_marker, "scale", Vector2(1.3, 0.7), 0.25)
 		marker_tween.tween_property(move_marker, "modulate:a", 0.0, 0.25)
 		marker_tween.chain().tween_callback(func(): move_marker.visible = false)
 

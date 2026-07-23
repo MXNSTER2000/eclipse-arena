@@ -350,17 +350,17 @@ func _perform_blade_spin() -> void:
 	else:
 		dagger_marks = min(max_dagger_marks, dagger_marks + 1)
 
-	# 360° Cyber Blade Spin visual animation
+	# 360° Cyber Blade Spin visual animation (Isometric 2.5D Ellipse)
 	blade_spin_area.visible = true
 	blade_spin_area.modulate = Color(0.0, 0.95, 1.0, 0.95)
-	blade_spin_area.scale = Vector2(0.3, 0.3)
+	blade_spin_area.scale = Vector2(0.3, 0.16)
 	
 	if spin_tween and spin_tween.is_running():
 		spin_tween.kill()
 		
 	spin_tween = create_tween()
 	spin_tween.set_parallel(true)
-	spin_tween.tween_property(blade_spin_area, "scale", Vector2(1.1, 1.1), 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	spin_tween.tween_property(blade_spin_area, "scale", Vector2(1.1, 0.6), 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	spin_tween.tween_property(blade_spin_area, "modulate:a", 0.0, 0.22)
 	spin_tween.chain().tween_callback(func():
 		blade_spin_area.visible = false

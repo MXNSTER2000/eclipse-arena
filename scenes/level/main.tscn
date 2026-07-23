@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player_scene"]
 [ext_resource type="PackedScene" path="res://scenes/ui/mobile_layout.tscn" id="4_mobile_layout_scene"]
 [ext_resource type="PackedScene" path="res://scenes/ui/game_over_overlay.tscn" id="5_game_over_scene"]
+[ext_resource type="Script" path="res://addons/lit/nodes/lit_canvas_modulate.gd" id="6_lit_modulate"]
 
 [sub_resource type="TileSet" id="TileSet_arena"]
 tile_size = Vector2i(64, 64)
@@ -55,9 +56,13 @@ default_color = Color(0.2, 0.95, 0.3, 0.85)
 [node name="Player" parent="." unique_id=236508289 instance=ExtResource("3_player_scene")]
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=56738277]
-zoom = Vector2(1.15, 1.15)
+zoom = Vector2(1.7, 1.7)
 position_smoothing_enabled = true
-position_smoothing_speed = 6.0
+position_smoothing_speed = 8.0
+
+[node name="LitCanvasModulate" type="Node2D" parent="."]
+script = ExtResource("6_lit_modulate")
+color = Color(0.08, 0.07, 0.12, 1)
 
 [node name="WaveSpawner" type="Node2D" parent="." unique_id=403788566]
 
