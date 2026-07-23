@@ -47,6 +47,7 @@ default_color = Color(0.75, 0.55, 0.25, 0.4)
 [node name="MoveTargetMarker" type="Node2D" parent="." unique_id=1969523223]
 visible = false
 z_index = -1
+scale = Vector2(1, 0.5)
 
 [node name="MarkerRing" type="Line2D" parent="MoveTargetMarker" unique_id=945484335]
 points = PackedVector2Array(-12, 0, -8, -8, 0, -12, 8, -8, 12, 0, 8, 8, 0, 12, -8, 8, -12, 0)

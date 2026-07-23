@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3 uid="uid://player_scene_001"]
+[gd_scene load_steps=6 format=3 uid="uid://player_scene_001"]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player_script"]
 [ext_resource type="Script" path="res://addons/lit/nodes/lit_point_light_2d.gd" id="2_lit_point_light"]
@@ -25,9 +25,46 @@ position = Vector2(0, 0)
 rotation = 1.5708
 shape = SubResource("CapsuleShape2D_player_footprint")
 
-[node name="Shadow" type="Polygon2D" parent="."]
+[node name="IsoGroundContainer" type="Node2D" parent="."]
+scale = Vector2(1, 0.5)
+
+[node name="Shadow" type="Polygon2D" parent="IsoGroundContainer"]
 color = Color(0, 0, 0, 0.45)
-polygon = PackedVector2Array(-14, 0, -9, -5, 0, -6, 9, -5, 14, 0, 9, 5, 0, 6, -9, 5)
+polygon = PackedVector2Array(-14, 0, -9, -9, 0, -12, 9, -9, 14, 0, 9, 9, 0, 12, -9, 9)
+
+[node name="BasicAttackArea" type="Area2D" parent="IsoGroundContainer"]
+visible = false
+position = Vector2(0, 0)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="IsoGroundContainer/BasicAttackArea"]
+polygon = PackedVector2Array(0, 0, 67, -67, 80, -45, 92, -24, 95, 0, 92, 24, 80, 45, 67, 67)
+
+[node name="VisualSweep" type="Polygon2D" parent="IsoGroundContainer/BasicAttackArea"]
+color = Color(0, 0.95, 1, 0.75)
+polygon = PackedVector2Array(0, 0, 67, -67, 80, -45, 92, -24, 95, 0, 92, 24, 80, 45, 67, 67)
+
+[node name="InnerSweep" type="Polygon2D" parent="IsoGroundContainer/BasicAttackArea/VisualSweep"]
+color = Color(1, 0, 0.8, 0.9)
+polygon = PackedVector2Array(0, 0, 50, -50, 60, -32, 68, -16, 70, 0, 68, 16, 60, 32, 50, 50)
+
+[node name="BladeSpinArea" type="Area2D" parent="IsoGroundContainer"]
+visible = false
+position = Vector2(0, 0)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="IsoGroundContainer/BladeSpinArea"]
+shape = SubResource("CircleShape2D_blade_spin")
+
+[node name="VisualSpin" type="Polygon2D" parent="IsoGroundContainer/BladeSpinArea"]
+color = Color(0, 0.95, 1, 0.65)
+polygon = PackedVector2Array(190, 0, 175, 72, 134, 134, 72, 175, 0, 190, -72, 175, -134, 134, -175, 72, -190, 0, -175, -72, -134, -134, -72, -175, 0, -190, 72, -175, 134, -134, 175, -72)
+
+[node name="InnerSpin" type="Polygon2D" parent="IsoGroundContainer/BladeSpinArea/VisualSpin"]
+color = Color(1, 0, 0.8, 0.8)
+polygon = PackedVector2Array(140, 0, 129, 53, 99, 99, 53, 129, 0, 140, -53, 129, -99, 99, -129, 53, -140, 0, -129, -53, -99, -99, -53, -129, 0, -140, 53, -129, 99, -99, 129, -53)
 
 [node name="Cape" type="Polygon2D" parent="."]
 color = Color(1, 0, 0.5, 1)
@@ -51,42 +88,6 @@ position = Vector2(0, -18)
 [node name="Pointer" type="Polygon2D" parent="FacingIndicator"]
 color = Color(0, 0.95, 1, 0.95)
 polygon = PackedVector2Array(6, -4, 22, 0, 6, 4, 9, 0)
-
-[node name="BasicAttackArea" type="Area2D" parent="."]
-visible = false
-position = Vector2(0, 0)
-collision_layer = 0
-collision_mask = 2
-
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="BasicAttackArea"]
-polygon = PackedVector2Array(0, 0, 67, -67, 80, -45, 92, -24, 95, 0, 92, 24, 80, 45, 67, 67)
-
-[node name="VisualSweep" type="Polygon2D" parent="BasicAttackArea"]
-scale = Vector2(1, 0.55)
-color = Color(0, 0.95, 1, 0.75)
-polygon = PackedVector2Array(0, 0, 67, -67, 80, -45, 92, -24, 95, 0, 92, 24, 80, 45, 67, 67)
-
-[node name="InnerSweep" type="Polygon2D" parent="BasicAttackArea/VisualSweep"]
-color = Color(1, 0, 0.8, 0.9)
-polygon = PackedVector2Array(0, 0, 50, -50, 60, -32, 68, -16, 70, 0, 68, 16, 60, 32, 50, 50)
-
-[node name="BladeSpinArea" type="Area2D" parent="."]
-visible = false
-position = Vector2(0, 0)
-collision_layer = 0
-collision_mask = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="BladeSpinArea"]
-shape = SubResource("CircleShape2D_blade_spin")
-
-[node name="VisualSpin" type="Polygon2D" parent="BladeSpinArea"]
-scale = Vector2(1, 0.55)
-color = Color(0, 0.95, 1, 0.65)
-polygon = PackedVector2Array(190, 0, 175, 72, 134, 134, 72, 175, 0, 190, -72, 175, -134, 134, -175, 72, -190, 0, -175, -72, -134, -134, -72, -175, 0, -190, 72, -175, 134, -134, 175, -72)
-
-[node name="InnerSpin" type="Polygon2D" parent="BladeSpinArea/VisualSpin"]
-color = Color(1, 0, 0.8, 0.8)
-polygon = PackedVector2Array(140, 0, 129, 53, 99, 99, 53, 129, 0, 140, -53, 129, -99, 99, -129, 53, -140, 0, -129, -53, -99, -99, -53, -129, 0, -140, 53, -129, 99, -99, 129, -53)
 
 [node name="DashHitboxArea" type="Area2D" parent="."]
 visible = false

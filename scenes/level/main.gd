@@ -218,7 +218,7 @@ func _on_right_click_moved(target_pos: Vector2) -> void:
 	if move_marker:
 		move_marker.global_position = target_pos
 		move_marker.visible = true
-		move_marker.scale = Vector2(0.6, 0.33)
+		move_marker.scale = Vector2(0.6, 0.6)
 		move_marker.modulate = Color(0.0, 0.95, 1.0, 1.0)
 		
 		if marker_tween and marker_tween.is_running():
@@ -226,7 +226,7 @@ func _on_right_click_moved(target_pos: Vector2) -> void:
 			
 		marker_tween = create_tween()
 		marker_tween.set_parallel(true)
-		marker_tween.tween_property(move_marker, "scale", Vector2(1.3, 0.7), 0.25)
+		marker_tween.tween_property(move_marker, "scale", Vector2(1.3, 1.3), 0.25)
 		marker_tween.tween_property(move_marker, "modulate:a", 0.0, 0.25)
 		marker_tween.chain().tween_callback(func(): move_marker.visible = false)
 

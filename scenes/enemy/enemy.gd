@@ -19,8 +19,8 @@ var state_timer: float = 0.0
 var attack_timer: float = 0.0
 var knockback_velocity: Vector2 = Vector2.ZERO
 
-@onready var telegraph_indicator: Polygon2D = get_node_or_null("TelegraphIndicator")
-@onready var visual_swipe: Polygon2D = get_node_or_null("VisualSwipe")
+@onready var telegraph_indicator: Polygon2D = get_node_or_null("IsoGroundContainer/TelegraphIndicator")
+@onready var visual_swipe: Polygon2D = get_node_or_null("IsoGroundContainer/VisualSwipe")
 @onready var visual_capsule: Polygon2D = get_node_or_null("VisualCapsule")
 
 func _ready() -> void:
@@ -162,3 +162,15 @@ func take_damage(amount: int, is_crit: bool = false, knockback_dir: Vector2 = Ve
 		return true
 
 	return false
+
+## Applies stun and optional scatter impulse to the enemy.
+func apply_stun(duration: float = 0.5, scatter_impulse: Vector2 = Vector2.ZERO) -> void:
+	current_state = State.KNOCKBACK
+	if scatter_impulse.length_squared() > 0.01:
+		knockback_velocity = scatter_impulse
+	state_timer = duration
+	FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -18), "STUNNED!", Color(0.9, 0.9, 0.2), false)
+	if visual_capsule:
+		var tween = create_tween()
+		tween.tween_property(visual_capsule, "modulate", Color(0.6, 0.6, 0.6, 1.0), 0.08)
+		tween.tween_property(visual_capsule, "modulate", Color.WHITE, 0.08)

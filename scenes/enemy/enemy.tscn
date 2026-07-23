@@ -17,9 +17,22 @@ position = Vector2(0, 0)
 rotation = 1.5708
 shape = SubResource("CapsuleShape2D_enemy_footprint")
 
-[node name="Shadow" type="Polygon2D" parent="."]
+[node name="IsoGroundContainer" type="Node2D" parent="."]
+scale = Vector2(1, 0.5)
+
+[node name="Shadow" type="Polygon2D" parent="IsoGroundContainer"]
 color = Color(0, 0, 0, 0.45)
-polygon = PackedVector2Array(-13, 0, -8, -5, 0, -6, 8, -5, 13, 0, 8, 5, 0, 6, -8, 5)
+polygon = PackedVector2Array(-13, 0, -8, -9, 0, -12, 8, -9, 13, 0, 8, 9, 0, 12, -8, 9)
+
+[node name="TelegraphIndicator" type="Polygon2D" parent="IsoGroundContainer"]
+visible = false
+color = Color(1, 0.1, 0.1, 0.45)
+polygon = PackedVector2Array(0, 0, 36, -36, 48, -20, 52, 0, 48, 20, 36, 36)
+
+[node name="VisualSwipe" type="Polygon2D" parent="IsoGroundContainer"]
+visible = false
+color = Color(1, 0.25, 0.1, 0.85)
+polygon = PackedVector2Array(0, 0, 40, -40, 50, -22, 54, 0, 50, 22, 40, 40)
 
 [node name="Horns" type="Polygon2D" parent="."]
 color = Color(0.15, 0.1, 0.1, 1)
@@ -32,15 +45,3 @@ polygon = PackedVector2Array(-9, -8, -9, -24, -8, -28, -6, -31, -3, -33, 0, -34,
 [node name="DemonCore" type="Polygon2D" parent="VisualCapsule"]
 color = Color(1, 0.7, 0.1, 1)
 polygon = PackedVector2Array(-4, -20, 0, -25, 4, -20, 0, -15)
-
-[node name="TelegraphIndicator" type="Polygon2D" parent="."]
-visible = false
-scale = Vector2(1, 0.55)
-color = Color(1, 0.1, 0.1, 0.45)
-polygon = PackedVector2Array(0, 0, 36, -36, 48, -20, 52, 0, 48, 20, 36, 36)
-
-[node name="VisualSwipe" type="Polygon2D" parent="."]
-visible = false
-scale = Vector2(1, 0.55)
-color = Color(1, 0.25, 0.1, 0.85)
-polygon = PackedVector2Array(0, 0, 40, -40, 50, -22, 54, 0, 50, 22, 40, 40)
