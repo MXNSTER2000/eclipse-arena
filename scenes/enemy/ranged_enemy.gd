@@ -12,7 +12,7 @@ func _ready() -> void:
 	# Override base stats
 	health = 2
 	speed = 120
-	attack_damage = 6
+	attack_damage = 4
 	super._ready()
 
 func _physics_process(delta: float) -> void:

@@ -26,9 +26,9 @@ signal hit_impact_occurred(intensity: float)
 
 # Skill 1: Utility Dash (3 Charges, 0 Damage)
 @export var max_dash_charges: int = 3
-@export var dash_recharge_time: float = 2.5
-@export var dash_speed: float = 850.0
-@export var dash_duration: float = 0.16
+@export var dash_recharge_time: float = 2.0
+@export var dash_speed: float = 500.0
+@export var dash_duration: float = 0.12
 
 var current_dash_charges: int = 3:
 	set(val):
@@ -173,6 +173,7 @@ func take_damage(amount: int, knockback_vector: Vector2 = Vector2.ZERO) -> void:
 		move_and_slide()
 
 	hit_impact_occurred.emit(8.0)
+	_apply_hitstop(0.04)
 	
 	FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -22), "-%d" % amount, Color(1.0, 0.15, 0.2), true)
 	
@@ -204,13 +205,17 @@ func _handle_movement() -> void:
 
 	move_and_slide()
 
+func _stop_movement_on_cast() -> void:
+	is_moving_to_target = false
+	target_move_position = global_position
+	velocity = Vector2.ZERO
+
 func _perform_basic_attack() -> void:
 	if is_attacking or attack_cooldown_timer > 0.0:
 		return
 
+	_stop_movement_on_cast()
 	is_attacking = true
-	is_moving_to_target = false
-	velocity = Vector2.ZERO
 	attack_timer = attack_duration
 	attack_cooldown_timer = attack_cooldown
 
@@ -246,12 +251,22 @@ func _perform_basic_attack() -> void:
 	for body in bodies:
 		if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
 			var knock_dir = (body.global_position - global_position).normalized()
-			body.take_damage(1, false, knock_dir * 280.0)
-			hit_impact_occurred.emit(4.0)
+			var is_crit = false
+			var dmg = 1
+			if "health" in body and "max_health" in body and body.health <= float(body.max_health) * 0.3:
+				is_crit = true
+				dmg = 3
+				FloatingText.spawn(get_tree().current_scene, body.global_position + Vector2(0, -28), "EXECUTE!", Color(1.0, 0.0, 0.8), true)
+			elif randf() < 0.20:
+				is_crit = true
+				dmg = 2
+
+			body.take_damage(dmg, is_crit, knock_dir * 280.0)
+			hit_impact_occurred.emit(6.0 if is_crit else 4.0)
 
 	# 90° Cleave visual sweep flash
 	basic_attack_area.visible = true
-	basic_attack_area.modulate = Color(0.0, 0.95, 1.0, 0.95)
+	basic_attack_area.modulate = Color(1.0, 0.0, 0.8, 0.95) if randf() < 0.3 else Color(0.0, 0.95, 1.0, 0.95)
 	
 	if attack_tween and attack_tween.is_running():
 		attack_tween.kill()
@@ -318,6 +333,12 @@ func _execute_lam_enhanced_dash_slash(facing_dir: Vector2) -> void:
 	)
 
 func _perform_blade_spin() -> void:
+	if blade_spin_cooldown_timer > 0.0:
+		return
+		
+	_stop_movement_on_cast()
+	is_attacking = true
+	attack_timer = 0.15
 	blade_spin_cooldown_timer = blade_spin_cooldown
 	_apply_hitstop(0.05)
 	
@@ -367,6 +388,10 @@ func _perform_blade_spin() -> void:
 	)
 
 func _start_dash() -> void:
+	if current_dash_charges <= 0:
+		return
+		
+	_stop_movement_on_cast()
 	current_dash_charges -= 1
 	var mouse_pos = get_global_mouse_position()
 	var move_input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -389,6 +414,20 @@ func _process_dash(delta: float) -> void:
 	dash_timer -= delta
 	velocity = dash_direction * dash_speed
 	move_and_slide()
+
+	# Sideways Scatter & Stun logic to clear path
+	if dash_hitbox_area:
+		dash_hitbox_area.rotation = dash_direction.angle()
+		var right_vec = Vector2(-dash_direction.y, dash_direction.x)
+		var bodies = dash_hitbox_area.get_overlapping_bodies()
+		for body in bodies:
+			if body != self and (body.is_in_group("enemies") or body is Enemy):
+				var to_enemy = body.global_position - global_position
+				var side_dir = right_vec if to_enemy.dot(right_vec) >= 0.0 else -right_vec
+				if body.has_method("apply_stun"):
+					body.apply_stun(0.5, side_dir * 320.0)
+				elif body.has_method("take_damage"):
+					body.take_damage(0, false, side_dir * 320.0)
 
 	trail_spawn_timer -= delta
 	if trail_spawn_timer <= 0.0:
@@ -441,3 +480,16 @@ func _update_charge_visuals() -> void:
 		if pip:
 			pip.visible = (i < dagger_marks)
 			pip.modulate = Color(0.0, 0.95, 1.0, 1.0)
+
+var is_flow_active: bool = false
+
+func set_flow_buff(active: bool) -> void:
+	if is_flow_active != active:
+		is_flow_active = active
+		if is_flow_active:
+			max_speed = 287.5
+			attack_cooldown = 0.18
+			FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -36), "FLOW STATE ACTIVE! +15% SPEED", Color(0.0, 1.0, 0.8), true)
+		else:
+			max_speed = 250.0
+			attack_cooldown = 0.22

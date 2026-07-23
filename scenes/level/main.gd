@@ -33,11 +33,16 @@ extends Node2D
 # Game Over Reference
 @onready var game_over_overlay: Control = $UI/GameOverOverlay
 
+const CYBER_ORB_SCENE = preload("res://scenes/items/cyber_orb.tscn")
+
 var enemies_defeated: int = 0
 var next_boss_kill_milestone: int = 50
 var active_boss: Node = null
 var marker_tween: Tween = null
 var camera_shake_intensity: float = 0.0
+
+var combo_count: int = 0
+var combo_timer: float = 0.0
 
 func _ready() -> void:
 	if wave_timer:
@@ -86,6 +91,13 @@ func _update_wave_spawn_rate() -> void:
 		wave_timer.wait_time = 1.8
 
 func _process(delta: float) -> void:
+	if combo_timer > 0.0:
+		combo_timer -= delta
+		if combo_timer <= 0.0:
+			combo_count = 0
+			if is_instance_valid(player) and player.has_method("set_flow_buff"):
+				player.set_flow_buff(false)
+
 	if is_instance_valid(player) and is_instance_valid(camera):
 		var mouse_pos = get_global_mouse_position()
 		var look_ahead = (mouse_pos - player.global_position) * 0.15
@@ -188,15 +200,62 @@ func _on_boss_defeated() -> void:
 	if is_instance_valid(boss_health_bar):
 		boss_health_bar.visible = false
 
-func _on_enemy_died(_enemy_inst = null) -> void:
+func _on_enemy_died(enemy_inst = null) -> void:
 	enemies_defeated += 1
 	_update_ui()
 	_update_wave_spawn_rate()
+	
+	combo_count += 1
+	combo_timer = 3.0
+	if is_instance_valid(player) and player.has_method("set_flow_buff"):
+		player.set_flow_buff(combo_count >= 5)
+
+	if is_instance_valid(enemy_inst):
+		var pos = enemy_inst.global_position
+		_spawn_death_particle_burst(pos)
+		
+		# 40% Chance to drop Cyber Orbs (HP or Energy)
+		if randf() < 0.40:
+			var orb = CYBER_ORB_SCENE.instantiate()
+			orb.global_position = pos
+			orb.type = CyberOrb.OrbType.HEALTH if randf() < 0.6 else CyberOrb.OrbType.ENERGY
+			call_deferred("add_child", orb)
+
+	var announcement = ""
+	match combo_count:
+		2: announcement = "DOUBLE KILL!"
+		3: announcement = "TRIPLE KILL!"
+		5: announcement = "PENTA KILL!"
+		10: announcement = "RAMPAGE x10!"
+		20: announcement = "GODLIKE x20!"
+
+	if announcement != "" and is_instance_valid(player):
+		FloatingText.spawn(get_tree().current_scene, player.global_position + Vector2(0, -44), announcement, Color(1.0, 0.85, 0.1), true)
 	
 	# Check mini-boss spawn milestone (every 50 kills)
 	if enemies_defeated >= next_boss_kill_milestone:
 		next_boss_kill_milestone += 50
 		_spawn_mini_boss()
+
+func _spawn_death_particle_burst(pos: Vector2) -> void:
+	var ring = Line2D.new()
+	var points = PackedVector2Array()
+	var num_pts = 12
+	for i in range(num_pts + 1):
+		var angle = (i % num_pts) * (TAU / num_pts)
+		points.append(Vector2(cos(angle), sin(angle)) * 8.0)
+	ring.points = points
+	ring.width = 3.0
+	ring.default_color = Color(1.0, 0.25, 0.15, 0.95)
+	ring.global_position = pos
+	ring.scale = Vector2(1.0, 0.5) # Iso 2:1 ground alignment!
+	add_child(ring)
+	
+	var tween = ring.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(ring, "scale", Vector2(3.5, 1.75), 0.25)
+	tween.tween_property(ring, "modulate:a", 0.0, 0.25)
+	tween.chain().tween_callback(ring.queue_free)
 
 func _update_ui() -> void:
 	if score_label:

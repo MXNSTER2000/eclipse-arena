@@ -7,15 +7,16 @@ signal boss_defeated
 enum BossState { WALKING, SLAM_WINDUP, SLAMMING, SUMMONING, BARRAGE, COOLDOWN }
 var current_boss_state: BossState = BossState.WALKING
 
-var slam_damage: int = 15
+var slam_damage: int = 12
 var slam_radius: float = 120.0
 var slam_range: float = 100.0
 
-var barrage_damage: int = 8
+var barrage_damage: int = 4
 var barrage_count: int = 8
 
 var summon_count: int = 3
 var max_health: int = 25
+var is_berserk: bool = false
 
 var ability_cooldown: float = 3.0
 var summon_cooldown: float = 8.0
@@ -179,6 +180,15 @@ func _handle_cooldown(_delta: float) -> void:
 func take_damage(amount: int, is_crit: bool = false, knockback_dir: Vector2 = Vector2.ZERO) -> bool:
 	var died_from_hit = super.take_damage(amount, is_crit, knockback_dir)
 	boss_health_changed.emit(health, max_health)
+	
+	# Phase 2 Berserk Trigger (<40% HP)
+	if not is_berserk and health > 0 and health <= float(max_health) * 0.4:
+		is_berserk = true
+		speed = 85.0
+		ability_cooldown = 2.0
+		modulate = Color(1.8, 0.4, 0.4)
+		FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -32), "MINI-BOSS BERSERK!", Color(1.0, 0.1, 0.1), true)
+		
 	if died_from_hit:
 		boss_defeated.emit()
 	return died_from_hit

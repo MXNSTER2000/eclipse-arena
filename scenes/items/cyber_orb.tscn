@@ -1,0 +1,30 @@
+[gd_scene load_steps=3 format=3 uid="uid://cyber_orb_scene_001"]
+
+[ext_resource type="Script" path="res://scenes/items/cyber_orb.gd" id="1_orb_script"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_orb_pickup"]
+radius = 24.0
+
+[node name="CyberOrb" type="Area2D"]
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("1_orb_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_orb_pickup")
+
+[node name="IsoContainer" type="Node2D" parent="."]
+scale = Vector2(1, 0.5)
+
+[node name="OrbShadow" type="Polygon2D" parent="IsoContainer"]
+color = Color(0, 0, 0, 0.35)
+polygon = PackedVector2Array(-8, 0, -5, -4, 0, -6, 5, -4, 8, 0, 5, 4, 0, 6, -5, 4)
+
+[node name="OrbVisual" type="Polygon2D" parent="IsoContainer"]
+position = Vector2(0, -12)
+color = Color(0, 0.95, 1, 0.9)
+polygon = PackedVector2Array(0, -14, 10, -10, 14, 0, 10, 10, 0, 14, -10, 10, -14, 0, -10, -10)
+
+[node name="OrbCore" type="Polygon2D" parent="IsoContainer/OrbVisual"]
+color = Color(1, 1, 1, 0.95)
+polygon = PackedVector2Array(0, -6, 4, -4, 6, 0, 4, 4, 0, 6, -4, 4, -6, 0, -4, -4)
