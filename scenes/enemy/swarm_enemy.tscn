@@ -1,0 +1,39 @@
+[gd_scene format=3 uid="uid://dd8a4f6d4d1e2"]
+
+[ext_resource type="Script" path="res://scenes/enemy/swarm_enemy.gd" id="1_swarm_script"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_swarm"]
+radius = 5.0
+height = 16.0
+
+[node name="SwarmEnemy" type="CharacterBody2D" groups=["enemies"]]
+y_sort_enabled = true
+collision_layer = 2
+collision_mask = 3
+script = ExtResource("1_swarm_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -5)
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_swarm")
+
+[node name="Shadow" type="Polygon2D" parent="."]
+color = Color(0, 0, 0, 0.4)
+polygon = PackedVector2Array(-6, 2, -4, 4, 0, 5, 4, 4, 6, 2, 4, 0, 0, -1, -4, 0)
+
+[node name="Body" type="Polygon2D" parent="."]
+position = Vector2(0, -6)
+color = Color(0.15, 0.75, 0.25, 1)
+polygon = PackedVector2Array(-5, -6, -3, -9, 0, -10, 3, -9, 5, -6, 6, -2, 5, 2, 3, 5, 0, 6, -3, 5, -5, 2, -6, -2)
+
+[node name="Core" type="Polygon2D" parent="Body"]
+color = Color(0.5, 1, 0.4, 1)
+polygon = PackedVector2Array(-1, -2, 1, -2, 2, 0, 1, 2, -1, 2, -2, 0)
+
+[node name="EyeLeft" type="Polygon2D" parent="Body"]
+color = Color(1, 0.9, 0.2, 1)
+polygon = PackedVector2Array(-3, -5, -1, -5, -1, -3, -3, -3)
+
+[node name="EyeRight" type="Polygon2D" parent="Body"]
+color = Color(1, 0.9, 0.2, 1)
+polygon = PackedVector2Array(1, -5, 3, -5, 3, -3, 1, -3)

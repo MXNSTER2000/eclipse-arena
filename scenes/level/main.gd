@@ -1,6 +1,11 @@
 extends Node2D
 
 @export var enemy_scene: PackedScene = preload("res://scenes/enemy/enemy.tscn")
+@export var ranged_enemy_scene: PackedScene = preload("res://scenes/enemy/ranged_enemy.tscn")
+@export var charger_enemy_scene: PackedScene = preload("res://scenes/enemy/charger_enemy.tscn")
+@export var swarm_enemy_scene: PackedScene = preload("res://scenes/enemy/swarm_enemy.tscn")
+@export var mini_boss_scene: PackedScene = preload("res://scenes/enemy/mini_boss.tscn")
+
 @export var spawn_radius_min: float = 650.0
 @export var spawn_radius_max: float = 850.0
 
@@ -14,30 +19,44 @@ extends Node2D
 @onready var move_marker: Node2D = $MoveTargetMarker
 @onready var dash_cd_overlay: ColorRect = $UI/Control/ActionBar/HBoxContainer/SlotDash/CooldownOverlay
 @onready var dash_cd_label: Label = $UI/Control/ActionBar/HBoxContainer/SlotDash/CooldownLabel
-@onready var nova_overlay: ColorRect = $UI/Control/ActionBar/HBoxContainer/SlotNova/NovaOverlay
+@onready var spin_cd_overlay: ColorRect = $UI/Control/ActionBar/HBoxContainer/SlotBladeSpin/SpinCooldownOverlay
+@onready var spin_cd_label: Label = $UI/Control/ActionBar/HBoxContainer/SlotBladeSpin/SpinCooldownLabel
 @onready var soul_orbs_container: HBoxContainer = $UI/Control/ActionBar/HBoxContainer/SoulOrbsContainer
 
 @onready var mobile_layout: Control = $UI/Control/MobileLayout
+
+# Boss Health Bar UI References (Safe Null-Check)
+@onready var boss_health_bar: Control = get_node_or_null("UI/Control/BossHealthBar") as Control
+@onready var boss_hp_bar: ProgressBar = get_node_or_null("UI/Control/BossHealthBar/VBoxContainer/ProgressBar") as ProgressBar
+@onready var boss_hp_label: Label = get_node_or_null("UI/Control/BossHealthBar/VBoxContainer/HPTextLabel") as Label
 
 # Game Over Reference
 @onready var game_over_overlay: Control = $UI/GameOverOverlay
 
 var enemies_defeated: int = 0
+var next_boss_kill_milestone: int = 50
+var active_boss: Node = null
 var marker_tween: Tween = null
+var camera_shake_intensity: float = 0.0
 
 func _ready() -> void:
 	if wave_timer:
 		wave_timer.timeout.connect(_on_wave_timer_timeout)
-		wave_timer.start(2.0)
+		wave_timer.start(1.8)
 	
 	if is_instance_valid(player):
 		player.player_died.connect(_on_player_died)
 		player.health_changed.connect(_on_player_health_changed)
-		player.dash_cooldown_updated.connect(_on_dash_cooldown_updated)
-		player.cyber_charge_changed.connect(_on_soul_charge_changed)
+		player.dash_charges_updated.connect(_on_dash_charges_updated)
+		player.dagger_marks_changed.connect(_on_dagger_marks_changed)
+		player.blade_spin_cooldown_updated.connect(_on_blade_spin_cooldown_updated)
 		player.right_click_moved.connect(_on_right_click_moved)
-		_on_soul_charge_changed(player.cyber_charge, player.max_cyber_charge)
+		if player.has_signal("hit_impact_occurred"):
+			player.hit_impact_occurred.connect(trigger_camera_shake)
+		
+		_on_dagger_marks_changed(player.dagger_marks, player.max_dagger_marks)
 		_on_player_health_changed(player.current_health, player.max_health)
+		_on_dash_charges_updated(player.current_dash_charges, player.max_dash_charges, 1.0)
 
 	if is_instance_valid(mobile_layout) and is_instance_valid(player):
 		if mobile_layout.has_signal("analog_vector_changed"):
@@ -46,12 +65,34 @@ func _ready() -> void:
 					player.analog_input_vector = vec
 			)
 
+	if is_instance_valid(boss_health_bar):
+		boss_health_bar.visible = false
+
 	_update_ui()
+
+func trigger_camera_shake(intensity: float = 6.0) -> void:
+	camera_shake_intensity = maxf(camera_shake_intensity, intensity)
+
+func _update_wave_spawn_rate() -> void:
+	if not is_instance_valid(wave_timer):
+		return
+	if enemies_defeated >= 45:
+		wave_timer.wait_time = 0.8
+	elif enemies_defeated >= 25:
+		wave_timer.wait_time = 1.0
+	elif enemies_defeated >= 10:
+		wave_timer.wait_time = 1.4
+	else:
+		wave_timer.wait_time = 1.8
 
 func _process(delta: float) -> void:
 	if is_instance_valid(player) and is_instance_valid(camera):
-		# Smooth camera follow toward player global position
-		camera.global_position = camera.global_position.lerp(player.global_position, 8.0 * delta)
+		var target_pos = player.global_position
+		if camera_shake_intensity > 0.0:
+			var shake_offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * camera_shake_intensity
+			target_pos += shake_offset
+			camera_shake_intensity = move_toward(camera_shake_intensity, 0.0, 30.0 * delta)
+		camera.global_position = camera.global_position.lerp(target_pos, 12.0 * delta)
 
 func _on_wave_timer_timeout() -> void:
 	if not is_instance_valid(player):
@@ -59,26 +100,101 @@ func _on_wave_timer_timeout() -> void:
 	
 	_spawn_enemy()
 
+func _get_random_spawn_pos() -> Vector2:
+	var angle: float = randf() * TAU
+	var distance: float = randf_range(spawn_radius_min, spawn_radius_max)
+	return player.global_position + Vector2(cos(angle), sin(angle)) * distance
+
 func _spawn_enemy() -> void:
-	if enemy_scene == null:
+	# Select enemy scene based on kill count (gradual ramp-up)
+	var scene_to_spawn: PackedScene = enemy_scene
+	var spawn_count: int = 1
+	
+	if enemies_defeated >= 30: # Tier 4: Melee (35%), Ranged (25%), Charger (20%), Swarm (20%)
+		var roll = randf()
+		if roll < 0.35:
+			scene_to_spawn = enemy_scene
+		elif roll < 0.60:
+			scene_to_spawn = ranged_enemy_scene
+		elif roll < 0.80:
+			scene_to_spawn = charger_enemy_scene
+		else:
+			scene_to_spawn = swarm_enemy_scene
+			spawn_count = randi_range(3, 5) # Swarms appear in groups!
+	elif enemies_defeated >= 20: # Tier 3: Melee (50%), Ranged (30%), Charger (20%)
+		var roll = randf()
+		if roll < 0.50:
+			scene_to_spawn = enemy_scene
+		elif roll < 0.80:
+			scene_to_spawn = ranged_enemy_scene
+		else:
+			scene_to_spawn = charger_enemy_scene
+	elif enemies_defeated >= 10: # Tier 2: Melee (70%), Ranged (30%)
+		if randf() < 0.30:
+			scene_to_spawn = ranged_enemy_scene
+		else:
+			scene_to_spawn = enemy_scene
+	else: # Tier 1: Melee only (0..9 kills)
+		scene_to_spawn = enemy_scene
+
+	if scene_to_spawn == null:
+		scene_to_spawn = enemy_scene
+
+	for i in range(spawn_count):
+		var enemy_inst = scene_to_spawn.instantiate()
+		if enemy_inst:
+			enemy_inst.global_position = _get_random_spawn_pos()
+			enemy_inst.target_player = player
+			enemy_inst.died.connect(_on_enemy_died)
+			add_child(enemy_inst)
+
+func _spawn_mini_boss() -> void:
+	if mini_boss_scene == null or not is_instance_valid(player):
 		return
 		
-	var enemy_inst = enemy_scene.instantiate() as Enemy
-	if enemy_inst:
-		# Calculate random spawn position in a ring outside camera view around player
-		var angle: float = randf() * TAU
-		var distance: float = randf_range(spawn_radius_min, spawn_radius_max)
-		var spawn_pos: Vector2 = player.global_position + Vector2(cos(angle), sin(angle)) * distance
+	var boss_inst = mini_boss_scene.instantiate()
+	if boss_inst:
+		boss_inst.global_position = _get_random_spawn_pos()
+		boss_inst.target_player = player
+		boss_inst.died.connect(_on_enemy_died)
 		
-		enemy_inst.global_position = spawn_pos
-		enemy_inst.target_player = player
-		enemy_inst.died.connect(_on_enemy_died)
+		# Connect boss health bar events
+		boss_inst.boss_health_changed.connect(_on_boss_health_changed)
+		boss_inst.boss_defeated.connect(_on_boss_defeated)
 		
-		add_child(enemy_inst)
+		active_boss = boss_inst
+		
+		if is_instance_valid(boss_health_bar):
+			boss_health_bar.visible = true
+			if is_instance_valid(boss_hp_bar):
+				boss_hp_bar.max_value = boss_inst.max_health
+				boss_hp_bar.value = boss_inst.health
+			if is_instance_valid(boss_hp_label):
+				boss_hp_label.text = "HP: %d / %d" % [boss_inst.health, boss_inst.max_health]
+				
+		add_child(boss_inst)
 
-func _on_enemy_died(_enemy_inst: Enemy) -> void:
+func _on_boss_health_changed(current: int, max_val: int) -> void:
+	if is_instance_valid(boss_hp_bar):
+		boss_hp_bar.max_value = max_val
+		boss_hp_bar.value = current
+	if is_instance_valid(boss_hp_label):
+		boss_hp_label.text = "HP: %d / %d" % [current, max_val]
+
+func _on_boss_defeated() -> void:
+	active_boss = null
+	if is_instance_valid(boss_health_bar):
+		boss_health_bar.visible = false
+
+func _on_enemy_died(_enemy_inst = null) -> void:
 	enemies_defeated += 1
 	_update_ui()
+	_update_wave_spawn_rate()
+	
+	# Check mini-boss spawn milestone (every 50 kills)
+	if enemies_defeated >= next_boss_kill_milestone:
+		next_boss_kill_milestone += 50
+		_spawn_mini_boss()
 
 func _update_ui() -> void:
 	if score_label:
@@ -93,7 +209,7 @@ func _on_player_health_changed(current: int, max_val: int) -> void:
 			health_label.add_theme_color_override("font_color", Color(0.2, 0.95, 0.4))
 
 func _on_player_died() -> void:
-	if game_over_overlay:
+	if game_over_overlay and game_over_overlay.has_method("show_game_over"):
 		game_over_overlay.show_game_over(enemies_defeated)
 
 func _on_right_click_moved(target_pos: Vector2) -> void:
@@ -101,7 +217,7 @@ func _on_right_click_moved(target_pos: Vector2) -> void:
 		move_marker.global_position = target_pos
 		move_marker.visible = true
 		move_marker.scale = Vector2(0.6, 0.6)
-		move_marker.modulate = Color(0.3, 1.0, 0.4, 1.0)
+		move_marker.modulate = Color(0.0, 0.95, 1.0, 1.0)
 		
 		if marker_tween and marker_tween.is_running():
 			marker_tween.kill()
@@ -112,28 +228,33 @@ func _on_right_click_moved(target_pos: Vector2) -> void:
 		marker_tween.tween_property(move_marker, "modulate:a", 0.0, 0.25)
 		marker_tween.chain().tween_callback(func(): move_marker.visible = false)
 
-func _on_dash_cooldown_updated(current: float, max_val: float) -> void:
-	if not is_instance_valid(dash_cd_overlay) or not is_instance_valid(dash_cd_label):
+func _on_dash_charges_updated(current: int, max_val: int, _progress: float) -> void:
+	if dash_cd_label:
+		dash_cd_label.text = "%d/%d" % [current, max_val]
+		if current < max_val:
+			dash_cd_label.add_theme_color_override("font_color", Color(0.0, 0.95, 1.0))
+		else:
+			dash_cd_label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
+
+func _on_blade_spin_cooldown_updated(current: float, max_val: float) -> void:
+	if not is_instance_valid(spin_cd_overlay) or not is_instance_valid(spin_cd_label):
 		return
 		
 	if current > 0.0:
-		dash_cd_overlay.visible = true
+		spin_cd_overlay.visible = true
 		var ratio = current / max_val
-		dash_cd_overlay.anchor_top = 1.0 - ratio
-		dash_cd_label.text = "%.1fs" % current
+		spin_cd_overlay.anchor_top = 1.0 - ratio
+		spin_cd_label.text = "%.1fs" % current
 	else:
-		dash_cd_overlay.visible = false
-		dash_cd_label.text = ""
+		spin_cd_overlay.visible = false
+		spin_cd_label.text = "READY"
 
-func _on_soul_charge_changed(current: int, _max_val: int) -> void:
-	if nova_overlay:
-		nova_overlay.visible = (current < 3)
-		
+func _on_dagger_marks_changed(current: int, _max_val: int) -> void:
 	if soul_orbs_container:
 		for i in range(soul_orbs_container.get_child_count()):
 			var orb = soul_orbs_container.get_child(i) as CanvasItem
 			if orb:
 				if i < current:
-					orb.modulate = Color(1.0, 1.0, 1.0, 1.0)
+					orb.modulate = Color(0.0, 0.95, 1.0, 1.0) # Neon Cyan Dagger Marks
 				else:
-					orb.modulate = Color(0.2, 0.2, 0.2, 0.4)
+					orb.modulate = Color(0.15, 0.2, 0.3, 0.4)

@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://df7w0q8a1b2c3"]
+
+[ext_resource type="Script" path="res://scenes/enemy/charger_enemy.gd" id="1_charger_script"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_charger"]
+radius = 10.0
+height = 32.0
+
+[node name="ChargerEnemy" type="CharacterBody2D" groups=["enemies"]]
+y_sort_enabled = true
+collision_layer = 2
+collision_mask = 3
+script = ExtResource("1_charger_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_charger")
+
+[node name="Shadow" type="Polygon2D" parent="."]
+color = Color(0, 0, 0, 0.35)
+polygon = PackedVector2Array(-18, 0, -12, -7, 0, -9, 12, -7, 18, 0, 12, 7, 0, 9, -12, 7)
+
+[node name="Horns" type="Polygon2D" parent="."]
+color = Color(0.25, 0.08, 0.3, 1)
+polygon = PackedVector2Array(-15, -32, -22, -48, -10, -36, 0, -40, 10, -36, 22, -48, 15, -32)
+
+[node name="Body" type="Polygon2D" parent="."]
+color = Color(0.45, 0.12, 0.55, 1)
+polygon = PackedVector2Array(-13, -12, -13, -34, -12, -39, -10, -43, -7, -46, 0, -48, 7, -46, 10, -43, 12, -39, 13, -34, 13, -12, 12, -6, 10, -3, 5, 0, -5, 0, -10, -3, -12, -6)
+
+[node name="ArmorPlate" type="Polygon2D" parent="."]
+color = Color(0.3, 0.15, 0.4, 1)
+polygon = PackedVector2Array(-12, -26, 12, -26, 13, -22, 12, -18, -12, -18, -13, -22)
+
+[node name="Core" type="Polygon2D" parent="."]
+color = Color(0.8, 0.4, 1, 1)
+polygon = PackedVector2Array(-6, -28, 0, -36, 6, -28, 0, -20)

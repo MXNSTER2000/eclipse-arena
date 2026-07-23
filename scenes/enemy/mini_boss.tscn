@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://c3q8f8x1h2b0r"]
+
+[ext_resource type="Script" path="res://scenes/enemy/mini_boss.gd" id="1_a2b3c"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_p3x4y"]
+radius = 14.0
+height = 42.0
+
+[node name="MiniBoss" type="CharacterBody2D" groups=["boss", "enemies"]]
+y_sort_enabled = true
+collision_layer = 2
+collision_mask = 3
+script = ExtResource("1_a2b3c")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_p3x4y")
+
+[node name="Shadow" type="Polygon2D" parent="."]
+color = Color(0, 0, 0, 0.3)
+polygon = PackedVector2Array(-24, 0, -16, -8, 0, -10, 16, -8, 24, 0, 16, 8, 0, 10, -16, 8)
+
+[node name="Visuals" type="Node2D" parent="."]
+
+[node name="Body" type="Polygon2D" parent="Visuals"]
+color = Color(0.85, 0.55, 0.1, 1)
+polygon = PackedVector2Array(-20, -10, -10, -30, 10, -30, 20, -10, 20, 10, 10, 30, -10, 30, -20, 10)
+
+[node name="ArmorPlate" type="Polygon2D" parent="Visuals"]
+color = Color(0.7, 0.4, 0.05, 1)
+polygon = PackedVector2Array(-10, -15, 10, -15, 15, 0, 10, 15, -10, 15, -15, 0)
+
+[node name="Core" type="Polygon2D" parent="Visuals"]
+color = Color(1, 0.4, 0.1, 1)
+polygon = PackedVector2Array(0, -10, 10, 0, 0, 10, -10, 0)
+
+[node name="CrownHorns" type="Polygon2D" parent="Visuals"]
+color = Color(1, 0.8, 0.2, 1)
+polygon = PackedVector2Array(-15, -30, -20, -45, -5, -35, 0, -50, 5, -35, 20, -45, 15, -30)
+
+[node name="Pauldrons" type="Polygon2D" parent="Visuals"]
+color = Color(0.6, 0.35, 0.1, 1)
+polygon = PackedVector2Array(-25, -5, -20, -20, -15, -5, 15, -5, 20, -20, 25, -5, 25, 5, 20, 20, 15, 5, -15, 5, -20, 20, -25, 5)

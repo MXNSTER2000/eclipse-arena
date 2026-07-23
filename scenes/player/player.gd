@@ -5,12 +5,16 @@ extends CharacterBody2D
 signal health_changed(current_health: int, max_health: int)
 ## Emitted when player health reaches zero.
 signal player_died
-## Emitted whenever cyber_charge amount updates.
-signal cyber_charge_changed(current_charge: int, max_charge: int)
-## Emitted every frame while dash skill is on cooldown.
-signal dash_cooldown_updated(current_cooldown: float, max_cooldown: float)
+## Emitted whenever dash charges update.
+signal dash_charges_updated(current_charges: int, max_charges: int, recharge_progress: float)
+## Emitted whenever Lam's dagger marks update.
+signal dagger_marks_changed(current_marks: int, max_marks: int)
+## Emitted every frame while Blade Spin (Skill 2) is on cooldown.
+signal blade_spin_cooldown_updated(current_cooldown: float, max_cooldown: float)
 ## Emitted when player right-clicks to move (target position).
 signal right_click_moved(target_position: Vector2)
+## Emitted on hit impact for screen shake camera juice.
+signal hit_impact_occurred(intensity: float)
 
 @export var max_health: int = 100
 @export var current_health: int = 100:
@@ -19,38 +23,52 @@ signal right_click_moved(target_position: Vector2)
 		health_changed.emit(current_health, max_health)
 
 @export var max_speed: float = 250.0
-@export var dash_speed: float = 850.0
-@export var dash_duration: float = 0.18
-@export var dash_cooldown: float = 0.4
 
-@export var max_cyber_charge: int = 3
-@export var cyber_charge: int = 0:
+# Skill 1: Utility Dash (3 Charges, 0 Damage)
+@export var max_dash_charges: int = 3
+@export var dash_recharge_time: float = 2.5
+@export var dash_speed: float = 850.0
+@export var dash_duration: float = 0.16
+
+var current_dash_charges: int = 3:
 	set(val):
-		cyber_charge = clampi(val, 0, max_cyber_charge)
-		cyber_charge_changed.emit(cyber_charge, max_cyber_charge)
+		current_dash_charges = clampi(val, 0, max_dash_charges)
+		dash_charges_updated.emit(current_dash_charges, max_dash_charges, dash_recharge_timer / dash_recharge_time)
+
+var dash_recharge_timer: float = 0.0
+
+# Skill 2: Lam Blade Spin & Dagger Marks Reset Loop
+@export var max_dagger_marks: int = 3
+@export var blade_spin_cooldown: float = 5.0
+
+var dagger_marks: int = 0:
+	set(val):
+		dagger_marks = clampi(val, 0, max_dagger_marks)
+		dagger_marks_changed.emit(dagger_marks, max_dagger_marks)
 		_update_charge_visuals()
 
+var blade_spin_cooldown_timer: float = 0.0
+
 @onready var basic_attack_area: Area2D = $BasicAttackArea
+@onready var blade_spin_area: Area2D = $BladeSpinArea
 @onready var dash_hitbox_area: Area2D = $DashHitboxArea
 @onready var charge_container: Node2D = $ChargeVisuals
 @onready var facing_indicator: Node2D = $FacingIndicator
 
 var is_dashing: bool = false
 var dash_timer: float = 0.0
-var dash_cooldown_timer: float = 0.0
 var dash_direction: Vector2 = Vector2.RIGHT
-var is_powered_dash: bool = false
-var dash_enemies_hit: Array[Enemy] = []
 var attack_tween: Tween = null
+var spin_tween: Tween = null
 var invincibility_timer: float = 0.0
 var trail_spawn_timer: float = 0.0
 
-# Basic Attack Pause & Cooldown state
+# Basic Attack Pause State
 var is_attacking: bool = false
 var attack_timer: float = 0.0
-var attack_duration: float = 0.16
+var attack_duration: float = 0.14
 var attack_cooldown_timer: float = 0.0
-var attack_cooldown: float = 0.25
+var attack_cooldown: float = 0.22
 
 # Click to Move & Mobile Analog variables
 var target_move_position: Vector2 = Vector2.ZERO
@@ -61,9 +79,13 @@ var analog_input_vector: Vector2 = Vector2.ZERO
 func _ready() -> void:
 	add_to_group("player")
 	basic_attack_area.monitoring = true
+	blade_spin_area.monitoring = true
 	dash_hitbox_area.monitoring = true
 	basic_attack_area.visible = false
+	blade_spin_area.visible = false
 	dash_hitbox_area.visible = false
+	current_dash_charges = max_dash_charges
+	dagger_marks = 0
 	_update_charge_visuals()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -71,11 +93,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not is_dashing and attack_cooldown_timer <= 0.0:
 			_perform_basic_attack()
 	elif event.is_action_pressed("dash"):
-		if not is_dashing and dash_cooldown_timer <= 0.0:
+		if not is_dashing and current_dash_charges > 0:
 			_start_dash()
-	elif event.is_action_pressed("skill_nova"):
-		if not is_dashing and cyber_charge >= 3:
-			_perform_soul_nova()
+	elif event.is_action_pressed("skill_blade_spin"):
+		if not is_dashing and blade_spin_cooldown_timer <= 0.0:
+			_perform_blade_spin()
 	elif event.is_action_pressed("move_click"):
 		_set_move_target(get_global_mouse_position())
 
@@ -101,11 +123,23 @@ func _physics_process(delta: float) -> void:
 	if invincibility_timer > 0.0:
 		invincibility_timer -= delta
 
-	if dash_cooldown_timer > 0.0:
-		dash_cooldown_timer -= delta
-		dash_cooldown_updated.emit(dash_cooldown_timer, dash_cooldown)
+	# Utility Dash Charge Recharge System
+	if current_dash_charges < max_dash_charges:
+		dash_recharge_timer += delta
+		if dash_recharge_timer >= dash_recharge_time:
+			dash_recharge_timer = 0.0
+			current_dash_charges += 1
+		else:
+			dash_charges_updated.emit(current_dash_charges, max_dash_charges, dash_recharge_timer / dash_recharge_time)
 	else:
-		dash_cooldown_updated.emit(0.0, dash_cooldown)
+		dash_charges_updated.emit(current_dash_charges, max_dash_charges, 1.0)
+
+	# Blade Spin Cooldown System
+	if blade_spin_cooldown_timer > 0.0:
+		blade_spin_cooldown_timer -= delta
+		blade_spin_cooldown_updated.emit(blade_spin_cooldown_timer, blade_spin_cooldown)
+	else:
+		blade_spin_cooldown_updated.emit(0.0, blade_spin_cooldown)
 
 	if attack_cooldown_timer > 0.0:
 		attack_cooldown_timer -= delta
@@ -127,17 +161,21 @@ func _process_attack_pause(delta: float) -> void:
 	if attack_timer <= 0.0:
 		is_attacking = false
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: int, knockback_vector: Vector2 = Vector2.ZERO) -> void:
 	if is_dashing or invincibility_timer > 0.0:
 		return # Invincible during dash or iframe
 		
 	invincibility_timer = 0.4
 	current_health -= amount
 	
-	# Spawn Floating Combat Text at player location
+	if knockback_vector != Vector2.ZERO:
+		velocity = knockback_vector
+		move_and_slide()
+
+	hit_impact_occurred.emit(8.0)
+	
 	FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -22), "-%d" % amount, Color(1.0, 0.15, 0.2), true)
 	
-	# Visual hit flash
 	var tween = create_tween()
 	tween.tween_property(self, "modulate", Color(3.0, 0.2, 0.2, 1.0), 0.06)
 	tween.tween_property(self, "modulate", Color.WHITE, 0.06)
@@ -152,11 +190,9 @@ func _set_move_target(target_pos: Vector2) -> void:
 
 func _handle_movement() -> void:
 	if analog_input_vector != Vector2.ZERO:
-		# Mobile Virtual Analog Stick movement
 		is_moving_to_target = false
 		velocity = analog_input_vector.normalized() * max_speed
 	elif is_moving_to_target:
-		# PC Right-Click Click-to-Move navigation
 		var to_target = target_move_position - global_position
 		if to_target.length() <= move_arrival_threshold:
 			is_moving_to_target = false
@@ -178,19 +214,18 @@ func _perform_basic_attack() -> void:
 	attack_timer = attack_duration
 	attack_cooldown_timer = attack_cooldown
 
-	# Instantly turn toward mouse cursor
 	var mouse_pos = get_global_mouse_position()
 	var facing_dir = (mouse_pos - global_position).normalized()
 	if facing_dir.length_squared() > 0.01:
-		var angle = facing_dir.angle()
-		basic_attack_area.rotation = angle
-		if facing_indicator:
-			facing_indicator.rotation = angle
+		basic_attack_area.rotation = facing_dir.angle()
+	# LAM CORE LOOP: If player has Dagger Marks, execute Enhanced Dash-Slash!
+	if dagger_marks > 0:
+		_execute_lam_enhanced_dash_slash(facing_dir)
+		return
 
-	var hit_any_enemy: bool = false
+	# Standard 90° Cleave Attack
 	var bodies = basic_attack_area.get_overlapping_bodies()
 	
-	# Direct physics space query fallback for instant 90° arc detection
 	var col_poly = basic_attack_area.get_node_or_null("CollisionPolygon2D") as CollisionPolygon2D
 	if col_poly and col_poly.polygon.size() > 0:
 		var query = PhysicsShapeQueryParameters2D.new()
@@ -210,15 +245,13 @@ func _perform_basic_attack() -> void:
 
 	for body in bodies:
 		if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
-			body.take_damage(1, false)
-			hit_any_enemy = true
+			var knock_dir = (body.global_position - global_position).normalized()
+			body.take_damage(1, false, knock_dir * 280.0)
+			hit_impact_occurred.emit(4.0)
 
-	if hit_any_enemy:
-		cyber_charge += 1
-
-	# 90° AOE Cleave feedback visual flash
+	# 90° Cleave visual sweep flash
 	basic_attack_area.visible = true
-	basic_attack_area.modulate = Color(1.0, 0.35, 0.08, 0.95)
+	basic_attack_area.modulate = Color(0.0, 0.95, 1.0, 0.95)
 	
 	if attack_tween and attack_tween.is_running():
 		attack_tween.kill()
@@ -229,42 +262,72 @@ func _perform_basic_attack() -> void:
 		basic_attack_area.visible = false
 	)
 
-func _start_dash() -> void:
-	var mouse_pos = get_global_mouse_position()
-	var move_input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+func _execute_lam_enhanced_dash_slash(facing_dir: Vector2) -> void:
+	dagger_marks -= 1
 	
-	if move_input != Vector2.ZERO:
-		dash_direction = move_input.normalized()
-	else:
-		dash_direction = (mouse_pos - global_position).normalized()
-		if dash_direction == Vector2.ZERO:
-			dash_direction = Vector2.RIGHT
+	# Find target enemy to dash behind
+	var target_enemy: Enemy = null
+	var min_dist: float = 99999.0
+	var bodies = blade_spin_area.get_overlapping_bodies()
+	for body in bodies:
+		if body is Enemy:
+			var dist = global_position.distance_to(body.global_position)
+			if dist < min_dist:
+				min_dist = dist
+				target_enemy = body
+				
+	if target_enemy == null:
+		var enemies = get_tree().get_nodes_in_group("enemies")
+		for e in enemies:
+			if e is Enemy:
+				var dist = global_position.distance_to(e.global_position)
+				if dist < 320.0 and dist < min_dist:
+					min_dist = dist
+					target_enemy = e
 
-	is_dashing = true
-	is_attacking = false
-	dash_timer = dash_duration
-	dash_cooldown_timer = dash_cooldown
-	dash_enemies_hit.clear()
-	trail_spawn_timer = 0.0
+	# Teleport/Dash behind target enemy or forward
+	if target_enemy:
+		var dash_behind_pos = target_enemy.global_position + (target_enemy.global_position - global_position).normalized() * 32.0
+		var slash_dir = (target_enemy.global_position - global_position).normalized()
+		global_position = dash_behind_pos
+		target_enemy.take_damage(2, true, slash_dir * 380.0)
+		hit_impact_occurred.emit(7.0)
+		
+		# Lam HP Heal & Cooldown Reset Mechanic (High-Flow Reset Loop)
+		current_health += 3
+		blade_spin_cooldown_timer = maxf(0.0, blade_spin_cooldown_timer - 1.5)
+		FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -26), "DASH SLASH! +3 HP", Color(0.0, 1.0, 0.5), true)
+	else:
+		global_position += facing_dir * 120.0
+		blade_spin_cooldown_timer = maxf(0.0, blade_spin_cooldown_timer - 1.5)
+
 	_spawn_dash_trail_ghost()
+	_apply_hitstop(0.04)
 
-	if cyber_charge > 0:
-		cyber_charge -= 1
-		is_powered_dash = true
-		dash_hitbox_area.rotation = dash_direction.angle()
-		dash_hitbox_area.visible = true
-	else:
-		is_powered_dash = false
-		dash_hitbox_area.visible = false
-
-func _perform_soul_nova() -> void:
-	cyber_charge = 0
-	_apply_hitstop(0.08)
+	# Visual flash for Enhanced Dash Slash
+	basic_attack_area.visible = true
+	basic_attack_area.modulate = Color(1.0, 0.0, 0.8, 1.0)
 	
-	# Blast all enemies within 250px 360° Nova radius
+	if attack_tween and attack_tween.is_running():
+		attack_tween.kill()
+		
+	attack_tween = create_tween()
+	attack_tween.tween_property(basic_attack_area, "modulate:a", 0.0, 0.12)
+	attack_tween.tween_callback(func():
+		basic_attack_area.visible = false
+	)
+
+func _perform_blade_spin() -> void:
+	blade_spin_cooldown_timer = blade_spin_cooldown
+	_apply_hitstop(0.05)
+	
+	var enemies_hit_count: int = 0
+	var bodies = blade_spin_area.get_overlapping_bodies()
+	
+	# Direct physics space query for 360° spin
 	var query = PhysicsShapeQueryParameters2D.new()
 	var circle = CircleShape2D.new()
-	circle.radius = 250.0
+	circle.radius = 190.0
 	query.shape = circle
 	query.transform = Transform2D(0.0, global_position)
 	query.collision_mask = 2
@@ -272,22 +335,65 @@ func _perform_soul_nova() -> void:
 	var results = get_world_2d().direct_space_state.intersect_shape(query)
 	for res in results:
 		var collider = res.get("collider")
-		if collider is Enemy or (collider.is_in_group("enemies") and collider.has_method("take_damage")):
-			collider.take_damage(3, true)
+		if collider and not bodies.has(collider):
+			bodies.append(collider)
+
+	for body in bodies:
+		if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
+			body.take_damage(1, false)
+			enemies_hit_count += 1
+
+	# Grant Dagger Marks based on enemies hit (1 to 3 marks)
+	if enemies_hit_count > 0:
+		dagger_marks = min(max_dagger_marks, dagger_marks + min(3, enemies_hit_count))
+		FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -24), "%d MARKS READY!" % dagger_marks, Color(0.0, 0.95, 1.0), true)
+	else:
+		dagger_marks = min(max_dagger_marks, dagger_marks + 1)
+
+	# 360° Cyber Blade Spin visual animation
+	blade_spin_area.visible = true
+	blade_spin_area.modulate = Color(0.0, 0.95, 1.0, 0.95)
+	blade_spin_area.scale = Vector2(0.3, 0.3)
+	
+	if spin_tween and spin_tween.is_running():
+		spin_tween.kill()
+		
+	spin_tween = create_tween()
+	spin_tween.set_parallel(true)
+	spin_tween.tween_property(blade_spin_area, "scale", Vector2(1.1, 1.1), 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	spin_tween.tween_property(blade_spin_area, "modulate:a", 0.0, 0.22)
+	spin_tween.chain().tween_callback(func():
+		blade_spin_area.visible = false
+	)
+
+func _start_dash() -> void:
+	current_dash_charges -= 1
+	var mouse_pos = get_global_mouse_position()
+	var move_input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	
+	if move_input != Vector2.ZERO:
+		dash_direction = move_input.normalized()
+	else:
+		dash_direction = (mouse_pos - global_position).normalized()
+		if dash_direction == Vector2.RIGHT or dash_direction == Vector2.ZERO:
+			dash_direction = (mouse_pos - global_position).normalized()
+
+	is_dashing = true
+	is_attacking = false
+	invincibility_timer = 0.15 # Pure mobility i-frame
+	dash_timer = dash_duration
+	trail_spawn_timer = 0.0
+	_spawn_dash_trail_ghost()
 
 func _process_dash(delta: float) -> void:
 	dash_timer -= delta
 	velocity = dash_direction * dash_speed
 	move_and_slide()
 
-	# Spawn glowing ghost trail every 0.025s during dash
 	trail_spawn_timer -= delta
 	if trail_spawn_timer <= 0.0:
 		trail_spawn_timer = 0.025
 		_spawn_dash_trail_ghost()
-
-	if is_powered_dash:
-		_check_dash_collisions()
 
 	if dash_timer <= 0.0:
 		_end_dash()
@@ -309,38 +415,17 @@ func _spawn_dash_trail_ghost() -> void:
 	if capsule:
 		ghost.add_child(capsule.duplicate())
 		
-	# Fiery Crimson / Hellfire tint
-	if is_powered_dash:
-		ghost.modulate = Color(2.5, 0.4, 0.1, 0.8)
-	else:
-		ghost.modulate = Color(1.2, 0.2, 0.1, 0.5)
-
+	ghost.modulate = Color(0.0, 0.95, 1.0, 0.75)
 	scene.add_child(ghost)
 	
 	var tween = ghost.create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(ghost, "modulate:a", 0.0, 0.22)
-	tween.tween_property(ghost, "scale", Vector2(0.9, 0.9), 0.22)
+	tween.tween_property(ghost, "modulate:a", 0.0, 0.2)
+	tween.tween_property(ghost, "scale", Vector2(0.9, 0.9), 0.2)
 	tween.chain().tween_callback(ghost.queue_free)
-
-func _check_dash_collisions() -> void:
-	var kill_occurred: bool = false
-	var bodies = dash_hitbox_area.get_overlapping_bodies()
-	for body in bodies:
-		if body is Enemy and not dash_enemies_hit.has(body):
-			dash_enemies_hit.append(body)
-			var killed = body.take_damage(2, true)
-			if killed:
-				kill_occurred = true
-
-	if kill_occurred:
-		# CHAIN RESET MECHANIC: Instantly reset dash cooldown
-		dash_cooldown_timer = 0.0
-		_apply_hitstop(0.05)
 
 func _end_dash() -> void:
 	is_dashing = false
-	dash_hitbox_area.visible = false
 
 func _apply_hitstop(duration: float) -> void:
 	Engine.time_scale = 0.05
@@ -354,4 +439,5 @@ func _update_charge_visuals() -> void:
 	for i in range(charge_container.get_child_count()):
 		var pip = charge_container.get_child(i) as CanvasItem
 		if pip:
-			pip.visible = (i < cyber_charge)
+			pip.visible = (i < dagger_marks)
+			pip.modulate = Color(0.0, 0.95, 1.0, 1.0)
