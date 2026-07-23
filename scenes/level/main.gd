@@ -1,0 +1,111 @@
+extends Node2D
+
+@export var enemy_scene: PackedScene = preload("res://scenes/enemy/enemy.tscn")
+@export var spawn_radius_min: float = 650.0
+@export var spawn_radius_max: float = 850.0
+
+@onready var camera: Camera2D = $Camera2D
+@onready var player: Player = $Player
+@onready var wave_timer: Timer = $WaveSpawner/Timer
+@onready var score_label: Label = $UI/Control/ScoreLabel
+
+# Dota / Diablo HUD References
+@onready var move_marker: Node2D = $MoveTargetMarker
+@onready var dash_cd_overlay: ColorRect = $UI/Control/ActionBar/HBoxContainer/SlotDash/CooldownOverlay
+@onready var dash_cd_label: Label = $UI/Control/ActionBar/HBoxContainer/SlotDash/CooldownLabel
+@onready var nova_overlay: ColorRect = $UI/Control/ActionBar/HBoxContainer/SlotNova/NovaOverlay
+@onready var soul_orbs_container: HBoxContainer = $UI/Control/ActionBar/HBoxContainer/SoulOrbsContainer
+
+var enemies_defeated: int = 0
+var marker_tween: Tween = null
+
+func _ready() -> void:
+	if wave_timer:
+		wave_timer.timeout.connect(_on_wave_timer_timeout)
+		wave_timer.start(2.0)
+	
+	if is_instance_valid(player):
+		player.dash_cooldown_updated.connect(_on_dash_cooldown_updated)
+		player.cyber_charge_changed.connect(_on_soul_charge_changed)
+		player.right_click_moved.connect(_on_right_click_moved)
+		_on_soul_charge_changed(player.cyber_charge, player.max_cyber_charge)
+
+	_update_ui()
+
+func _process(delta: float) -> void:
+	if is_instance_valid(player) and is_instance_valid(camera):
+		# Smooth camera follow toward player global position
+		camera.global_position = camera.global_position.lerp(player.global_position, 8.0 * delta)
+
+func _on_wave_timer_timeout() -> void:
+	if not is_instance_valid(player):
+		return
+	
+	_spawn_enemy()
+
+func _spawn_enemy() -> void:
+	if enemy_scene == null:
+		return
+		
+	var enemy_inst = enemy_scene.instantiate() as Enemy
+	if enemy_inst:
+		# Calculate random spawn position in a ring outside camera view around player
+		var angle: float = randf() * TAU
+		var distance: float = randf_range(spawn_radius_min, spawn_radius_max)
+		var spawn_pos: Vector2 = player.global_position + Vector2(cos(angle), sin(angle)) * distance
+		
+		enemy_inst.global_position = spawn_pos
+		enemy_inst.target_player = player
+		enemy_inst.died.connect(_on_enemy_died)
+		
+		add_child(enemy_inst)
+
+func _on_enemy_died(_enemy_inst: Enemy) -> void:
+	enemies_defeated += 1
+	_update_ui()
+
+func _update_ui() -> void:
+	if score_label:
+		score_label.text = "DEMONS SLAIN: %d" % enemies_defeated
+
+func _on_right_click_moved(target_pos: Vector2) -> void:
+	if move_marker:
+		move_marker.global_position = target_pos
+		move_marker.visible = true
+		move_marker.scale = Vector2(0.6, 0.6)
+		move_marker.modulate = Color(0.3, 1.0, 0.4, 1.0)
+		
+		if marker_tween and marker_tween.is_running():
+			marker_tween.kill()
+			
+		marker_tween = create_tween()
+		marker_tween.set_parallel(true)
+		marker_tween.tween_property(move_marker, "scale", Vector2(1.3, 1.3), 0.25)
+		marker_tween.tween_property(move_marker, "modulate:a", 0.0, 0.25)
+		marker_tween.chain().tween_callback(func(): move_marker.visible = false)
+
+func _on_dash_cooldown_updated(current: float, max_val: float) -> void:
+	if not is_instance_valid(dash_cd_overlay) or not is_instance_valid(dash_cd_label):
+		return
+		
+	if current > 0.0:
+		dash_cd_overlay.visible = true
+		var ratio = current / max_val
+		dash_cd_overlay.anchor_top = 1.0 - ratio
+		dash_cd_label.text = "%.1fs" % current
+	else:
+		dash_cd_overlay.visible = false
+		dash_cd_label.text = ""
+
+func _on_soul_charge_changed(current: int, max_val: int) -> void:
+	if nova_overlay:
+		nova_overlay.visible = (current < 3)
+		
+	if soul_orbs_container:
+		for i in range(soul_orbs_container.get_child_count()):
+			var orb = soul_orbs_container.get_child(i) as CanvasItem
+			if orb:
+				if i < current:
+					orb.modulate = Color(1.0, 1.0, 1.0, 1.0)
+				else:
+					orb.modulate = Color(0.2, 0.2, 0.2, 0.4)
