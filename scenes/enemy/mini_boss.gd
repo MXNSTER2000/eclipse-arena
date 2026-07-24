@@ -187,7 +187,7 @@ func take_damage(amount: int, is_crit: bool = false, knockback_dir: Vector2 = Ve
 		speed = 85.0
 		ability_cooldown = 2.0
 		modulate = Color(1.8, 0.4, 0.4)
-		FloatingText.spawn(get_tree().current_scene, "MINI-BOSS BERSERK!", global_position + Vector2(0, -32), FloatingText.TextType.CRIT)
+		FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -32), "MINI-BOSS BERSERK!", Color(1.0, 0.1, 0.1), true)
 		
 	if died_from_hit:
 		boss_defeated.emit()

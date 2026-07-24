@@ -28,11 +28,11 @@ const CYBER_WAVE_SCENE = preload("res://scenes/items/cyber_wave.tscn")
 
 @export var max_speed: float = 250.0
 
-# Skill 1: Utility Dash (3 Charges, 0 Damage, 100px snappy dodge)
+# Skill 1: Utility Dash (3 Charges, 0 Damage)
 @export var max_dash_charges: int = 3
 @export var dash_recharge_time: float = 2.0
-@export var dash_speed: float = 625.0
-@export var dash_duration: float = 0.16
+@export var dash_speed: float = 500.0
+@export var dash_duration: float = 0.12
 
 var current_dash_charges: int = 3:
 	set(val):
@@ -275,12 +275,13 @@ func _perform_basic_attack() -> void:
 	attack_timer = cur_duration
 	attack_cooldown_timer = cur_cooldown
 
-	# TARGET-LOCK MAGNET: Auto-aim & Micro-step 15px toward target
-	var nearest_enemy = _find_nearest_target_in_range(90.0)
+	# TARGET-LOCK MAGNET: Auto-aim & Magnet step toward nearest enemy
+	var nearest_enemy = _find_nearest_target_in_range(300.0)
 	var facing_dir: Vector2
 	if is_instance_valid(nearest_enemy):
 		facing_dir = (nearest_enemy.global_position - global_position).normalized()
-		global_position += facing_dir * 15.0
+		# Magnet step 24px towards nearest target
+		global_position += facing_dir * 24.0
 	else:
 		var mouse_pos = get_global_mouse_position()
 		facing_dir = (mouse_pos - global_position).normalized()
@@ -289,6 +290,11 @@ func _perform_basic_attack() -> void:
 		basic_attack_area.rotation = facing_dir.angle()
 		if facing_indicator:
 			facing_indicator.rotation = facing_dir.angle()
+
+	# LAM CORE LOOP: If player has Dagger Marks, execute Enhanced Dash-Slash!
+	if dagger_marks > 0:
+		_execute_lam_enhanced_dash_slash(facing_dir)
+		return
 
 	# Fire Cyber Shockwave Wave during Cyber Overclock Mode
 	if is_overclock_active:
@@ -383,6 +389,64 @@ func _fire_cyber_wave(dir: Vector2) -> void:
 				wave_inst.setup(dir, 45, self)
 			get_tree().current_scene.add_child(wave_inst)
 
+func _execute_lam_enhanced_dash_slash(facing_dir: Vector2) -> void:
+	dagger_marks -= 1
+	
+	# Find target enemy to dash behind
+	var target_enemy: Enemy = null
+	var min_dist: float = 99999.0
+	var bodies = blade_spin_area.get_overlapping_bodies()
+	for body in bodies:
+		if body is Enemy:
+			var dist = global_position.distance_to(body.global_position)
+			if dist < min_dist:
+				min_dist = dist
+				target_enemy = body
+				
+	if target_enemy == null:
+		var enemies = get_tree().get_nodes_in_group("enemies")
+		for e in enemies:
+			if e is Enemy:
+				var dist = global_position.distance_to(e.global_position)
+				if dist < 360.0 and dist < min_dist:
+					min_dist = dist
+					target_enemy = e
+
+	# Teleport/Dash behind target enemy or forward
+	var dash_dmg = 60
+	if target_enemy:
+		var dash_behind_pos = target_enemy.global_position + (target_enemy.global_position - global_position).normalized() * 32.0
+		var slash_dir = (target_enemy.global_position - global_position).normalized()
+		global_position = dash_behind_pos
+		target_enemy.take_damage(dash_dmg, true, slash_dir * 400.0)
+		hit_impact_occurred.emit(8.0)
+		FloatingText.spawn(get_tree().current_scene, str(dash_dmg), target_enemy.global_position, FloatingText.TextType.MARK_DASH)
+	else:
+		global_position += facing_dir * 130.0
+
+	# Lam HP Heal & Cooldown Reset Loop
+	var heal_val = 5 if is_overclock_active else 3
+	if current_health < max_health:
+		current_health += heal_val
+		FloatingText.spawn(get_tree().current_scene, "+%d HP" % heal_val, global_position + Vector2(0, -26), FloatingText.TextType.HEAL)
+
+	blade_spin_cooldown_timer = maxf(0.0, blade_spin_cooldown_timer - 1.0)
+	_spawn_dash_trail_ghost()
+	_apply_hitstop(0.04)
+
+	# Visual flash for Enhanced Dash Slash
+	basic_attack_area.visible = true
+	basic_attack_area.modulate = Color(0.0, 0.95, 1.0, 1.0)
+	
+	if attack_tween and attack_tween.is_running():
+		attack_tween.kill()
+		
+	attack_tween = create_tween()
+	attack_tween.tween_property(basic_attack_area, "modulate:a", 0.0, 0.12)
+	attack_tween.tween_callback(func():
+		basic_attack_area.visible = false
+	)
+
 func _perform_blade_spin() -> void:
 	if blade_spin_cooldown_timer > 0.0:
 		return
@@ -392,23 +456,6 @@ func _perform_blade_spin() -> void:
 	attack_timer = 0.15
 	blade_spin_cooldown_timer = blade_spin_cooldown
 	_apply_hitstop(0.05)
-
-	# Controlled Micro-Dash (Max 90px range) on Skill 2 if target or Dagger Mark is available
-	var nearest_enemy = _find_nearest_target_in_range(90.0)
-	var dash_dir: Vector2
-	var mouse_pos = get_global_mouse_position()
-	if is_instance_valid(nearest_enemy):
-		dash_dir = (nearest_enemy.global_position - global_position).normalized()
-	else:
-		dash_dir = (mouse_pos - global_position).normalized()
-
-	if dash_dir.length_squared() > 0.01:
-		var move_dist = minf(90.0, global_position.distance_to(nearest_enemy.global_position) if is_instance_valid(nearest_enemy) else 90.0)
-		global_position += dash_dir * move_dist
-		_spawn_dash_trail_ghost()
-
-	if dagger_marks > 0:
-		dagger_marks -= 1
 	
 	var enemies_hit_count: int = 0
 	var bodies = blade_spin_area.get_overlapping_bodies()
@@ -437,6 +484,8 @@ func _perform_blade_spin() -> void:
 	if enemies_hit_count > 0:
 		dagger_marks = min(max_dagger_marks, dagger_marks + min(3, enemies_hit_count))
 		FloatingText.spawn(get_tree().current_scene, "%d MARKS READY!" % dagger_marks, global_position + Vector2(0, -24), FloatingText.TextType.MARK_DASH)
+	else:
+		dagger_marks = min(max_dagger_marks, dagger_marks + 1)
 
 	blade_spin_area.visible = true
 	blade_spin_area.modulate = Color(0.0, 0.95, 1.0, 0.95)

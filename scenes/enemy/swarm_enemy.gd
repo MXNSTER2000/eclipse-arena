@@ -46,9 +46,9 @@ func take_damage(amount: int, is_crit: bool = false, knockback_dir: Vector2 = Ve
 
 	# Filter out non-crit swarm damage floating text to keep combat visuals clean
 	if is_crit or health <= 0:
+		var text_color = Color(1.0, 0.3, 0.15) if is_crit else Color(1.0, 0.85, 0.25)
 		var text_str = "CRIT %d!" % amount if is_crit else "%d" % amount
-		var text_type = FloatingText.TextType.CRIT if is_crit else FloatingText.TextType.NORMAL
-		FloatingText.spawn(get_tree().current_scene, text_str, global_position + Vector2(0, -18), text_type)
+		FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -18), text_str, text_color, is_crit)
 
 	if visual_capsule:
 		var tween = create_tween()
