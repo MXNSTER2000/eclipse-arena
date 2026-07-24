@@ -1,15 +1,18 @@
 class_name MainMenu
 extends Control
 
-@onready var start_button: Button = $CenterContainer/VBoxContainer/StartButton
+@onready var campaign_button: Button = get_node_or_null("CenterContainer/VBoxContainer/CampaignButton") as Button
+@onready var endless_button: Button = get_node_or_null("CenterContainer/VBoxContainer/EndlessButton") as Button
 @onready var settings_button: Button = $CenterContainer/VBoxContainer/SettingsButton
 @onready var quit_button: Button = $CenterContainer/VBoxContainer/QuitButton
 @onready var pause_menu: PauseMenu = get_node_or_null("PauseMenu") as PauseMenu
 @onready var cyber_circuits: Node2D = get_node_or_null("Background/PlatformVisual/CyberCircuits") as Node2D
 
 func _ready() -> void:
-	if start_button:
-		start_button.pressed.connect(_on_start_pressed)
+	if campaign_button:
+		campaign_button.pressed.connect(_on_campaign_pressed)
+	if endless_button:
+		endless_button.pressed.connect(_on_endless_pressed)
 	if settings_button:
 		settings_button.pressed.connect(_on_settings_pressed)
 	if quit_button:
@@ -20,7 +23,17 @@ func _process(_delta: float) -> void:
 		var pulse = (sin(Time.get_ticks_msec() / 1000.0 * 2.0) + 1.0) / 2.0
 		cyber_circuits.modulate.a = 0.45 + pulse * 0.45
 
-func _on_start_pressed() -> void:
+func _on_campaign_pressed() -> void:
+	var cm = get_node_or_null("/root/CampaignManager")
+	if cm:
+		cm.start_campaign()
+	else:
+		get_tree().change_scene_to_file("res://scenes/level/main.tscn")
+
+func _on_endless_pressed() -> void:
+	var cm = get_node_or_null("/root/CampaignManager")
+	if cm:
+		cm.is_campaign_mode = false
 	get_tree().change_scene_to_file("res://scenes/level/main.tscn")
 
 func _on_settings_pressed() -> void:

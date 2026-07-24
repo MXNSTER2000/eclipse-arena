@@ -60,6 +60,12 @@ func _process_chasing(_delta: float) -> void:
 		return
 
 	var direction: Vector2 = (target_player.global_position - global_position).normalized()
+	var default_map = get_world_2d().navigation_map
+	if default_map.is_valid():
+		var nav_path = NavigationServer2D.map_get_path(default_map, global_position, target_player.global_position, true)
+		if nav_path.size() > 1:
+			direction = (nav_path[1] - global_position).normalized()
+
 	velocity = direction * speed
 	move_and_slide()
 

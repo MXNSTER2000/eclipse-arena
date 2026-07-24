@@ -1,0 +1,54 @@
+[gd_scene load_steps=3 format=3 uid="uid://elevator_exit_scene_001"]
+
+[ext_resource type="Script" path="res://scenes/level/elevator_exit.gd" id="1_elevator_script"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_elevator"]
+size = Vector2(76, 44)
+
+[node name="ElevatorExit" type="Area2D"]
+y_sort_enabled = true
+script = ExtResource("1_elevator_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -10)
+shape = SubResource("RectangleShape2D_elevator")
+
+[node name="OuterShaft" type="Polygon2D" parent="."]
+color = Color(0.08, 0.1, 0.14, 1)
+polygon = PackedVector2Array(-48, -75, 48, -75, 48, 10, -48, 10)
+
+[node name="InnerGlass" type="Polygon2D" parent="."]
+color = Color(0.12, 0.16, 0.24, 0.95)
+polygon = PackedVector2Array(-42, -70, 42, -70, 42, 6, -42, 6)
+
+[node name="DoorVisual" type="Polygon2D" parent="."]
+color = Color(0.25, 0.35, 0.48, 0.9)
+polygon = PackedVector2Array(-40, -68, 40, -68, 40, 4, -40, 4)
+
+[node name="NeonFrame" type="Line2D" parent="."]
+points = PackedVector2Array(-48, -75, 48, -75, 48, 10, -48, 10, -48, -75)
+width = 3.0
+default_color = Color(0, 0.95, 1, 0.8)
+
+[node name="LaserBarrier" type="Line2D" parent="."]
+points = PackedVector2Array(-42, 6, 42, 6)
+width = 5.0
+default_color = Color(1, 0.2, 0.2, 0.9)
+
+[node name="StatusLabel" type="Label" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -60.0
+offset_top = -98.0
+offset_right = 60.0
+offset_bottom = -76.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.2, 0.2, 1)
+theme_override_font_sizes/font_size = 12
+text = "LOCKED"
+horizontal_alignment = 1
+vertical_alignment = 1

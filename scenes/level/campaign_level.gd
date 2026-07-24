@@ -1,0 +1,141 @@
+class_name CampaignLevel
+extends Node2D
+
+const CYBER_ORB_SCENE = preload("res://scenes/items/cyber_orb.tscn")
+
+@onready var camera: Camera2D = $Camera2D
+@onready var player: Player = $Player
+
+# HUD Node References
+@onready var floor_header_label: Label = get_node_or_null("UI/Control/TopHeaderCard/VBox/FloorHeaderLabel") as Label
+@onready var score_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/LeftWing/ScoreLabel") as Label
+@onready var health_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/TopHP/HealthLabel") as Label
+@onready var player_hp_bar: ProgressBar = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/TopHP/PlayerHPBar") as ProgressBar
+@onready var combo_badge: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/LeftWing/ComboBadge") as Label
+
+@onready var dash_cd_overlay: ColorRect = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash/CooldownOverlay") as ColorRect
+@onready var dash_cd_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash/CooldownLabel") as Label
+@onready var spin_cd_overlay: ColorRect = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownOverlay") as ColorRect
+@onready var spin_cd_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownLabel") as Label
+
+@onready var kill_streak_banner: Label = get_node_or_null("UI/Control/KillStreakBanner") as Label
+@onready var game_over_overlay: Control = $UI/GameOverOverlay
+@onready var pause_menu: Control = get_node_or_null("UI/PauseMenu") as Control
+
+var enemies_defeated_this_floor: int = 0
+var combo_count: int = 0
+var combo_timer: float = 0.0
+var camera_shake_intensity: float = 0.0
+
+func _get_settings_manager() -> Node:
+	return get_node_or_null("/root/SettingsManager")
+
+func _ready() -> void:
+	var cm = get_node_or_null("/root/CampaignManager")
+	var current_fl = cm.current_floor if cm else 1
+	
+	# Generate Procedural Floor Level
+	var gen = ProceduralGenerator.generate_level(self, current_fl)
+	if is_instance_valid(player):
+		player.global_position = gen["player_start"]
+		if cm:
+			cm.apply_buffs_to_player(player)
+
+	# Connect Player Signals
+	if is_instance_valid(player):
+		player.player_died.connect(_on_player_died)
+		player.health_changed.connect(_on_player_health_changed)
+		player.dash_charges_updated.connect(_on_dash_charges_updated)
+		player.blade_spin_cooldown_updated.connect(_on_blade_spin_cooldown_updated)
+		if player.has_signal("hit_impact_occurred"):
+			player.hit_impact_occurred.connect(trigger_camera_shake)
+			
+		_on_player_health_changed(player.current_health, player.max_health)
+		_on_dash_charges_updated(player.current_dash_charges, player.max_dash_charges, 1.0)
+
+	# Update Sector Header Card
+	_update_floor_sector_header(current_fl)
+	_update_ui()
+
+func _update_floor_sector_header(floor_num: int) -> void:
+	var sector_name = "SECURITY SECTOR"
+	if floor_num >= 4 and floor_num <= 6:
+		sector_name = "R&D CYBERNETICS LAB"
+	elif floor_num >= 7 and floor_num <= 9:
+		sector_name = "EXECUTIVE DEFENSE"
+	elif floor_num == 10:
+		sector_name = "PENTHOUSE SUITE - OVERLORD BOSS"
+
+	var text = "🏢 ECLIPSE TOWER - FLOOR %d / 10 (%s)" % [floor_num, sector_name]
+	if is_instance_valid(floor_header_label):
+		floor_header_label.text = text
+
+func _process(delta: float) -> void:
+	if combo_timer > 0.0:
+		combo_timer -= delta
+		if combo_timer <= 0.0:
+			combo_count = 0
+			_update_ui()
+			if is_instance_valid(player) and player.has_method("set_flow_buff"):
+				player.set_flow_buff(false)
+
+	if is_instance_valid(player) and is_instance_valid(camera):
+		var mouse_pos = get_global_mouse_position()
+		var look_ahead = (mouse_pos - player.global_position) * 0.15
+		var target_pos = player.global_position + look_ahead
+		if camera_shake_intensity > 0.0:
+			var shake_offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * camera_shake_intensity
+			target_pos += shake_offset
+			camera_shake_intensity = move_toward(camera_shake_intensity, 0.0, 30.0 * delta)
+		camera.global_position = camera.global_position.lerp(target_pos, 10.0 * delta)
+
+func trigger_camera_shake(intensity: float = 6.0) -> void:
+	var sm = _get_settings_manager()
+	var scale_factor = sm.screen_shake_scale if is_instance_valid(sm) else 1.0
+	camera_shake_intensity = maxf(camera_shake_intensity, intensity * scale_factor)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE or event.keycode == KEY_P:
+			if is_instance_valid(game_over_overlay) and game_over_overlay.visible:
+				return
+			if is_instance_valid(pause_menu) and pause_menu.has_method("toggle_pause"):
+				pause_menu.toggle_pause()
+				get_viewport().set_input_as_handled()
+
+func _update_ui() -> void:
+	if score_label:
+		score_label.text = "💀 SLAIN: %d" % enemies_defeated_this_floor
+	if is_instance_valid(combo_badge):
+		if combo_count > 0:
+			combo_badge.text = "🔥 %d COMBO" % combo_count
+			combo_badge.add_theme_color_override("font_color", Color(1.0, 0.85, 0.1) if combo_count >= 5 else Color(0.0, 0.95, 1.0))
+		else:
+			combo_badge.text = "🔥 0 COMBO"
+			combo_badge.add_theme_color_override("font_color", Color(0.5, 0.6, 0.7))
+
+func _on_player_health_changed(current: int, max_val: int) -> void:
+	if is_instance_valid(player_hp_bar):
+		player_hp_bar.max_value = max_val
+		player_hp_bar.value = current
+	if health_label:
+		health_label.text = "HEALTH: %d / %d" % [current, max_val]
+
+func _on_dash_charges_updated(current: int, max_val: int, _ratio: float) -> void:
+	if is_instance_valid(dash_cd_label):
+		dash_cd_label.text = "%d/%d" % [current, max_val]
+	if is_instance_valid(dash_cd_overlay):
+		dash_cd_overlay.visible = (current == 0)
+
+func _on_blade_spin_cooldown_updated(remaining: float, _duration: float) -> void:
+	if is_instance_valid(spin_cd_overlay) and is_instance_valid(spin_cd_label):
+		if remaining > 0.0:
+			spin_cd_overlay.visible = true
+			spin_cd_label.text = "%.1fs" % remaining
+		else:
+			spin_cd_overlay.visible = false
+			spin_cd_label.text = ""
+
+func _on_player_died() -> void:
+	if game_over_overlay and game_over_overlay.has_method("show_game_over"):
+		game_over_overlay.show_game_over(enemies_defeated_this_floor)
