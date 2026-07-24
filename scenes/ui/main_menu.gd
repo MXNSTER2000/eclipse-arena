@@ -28,13 +28,13 @@ func _on_campaign_pressed() -> void:
 	if cm:
 		cm.start_campaign()
 	else:
-		get_tree().change_scene_to_file("res://scenes/level/main.tscn")
+		get_tree().change_scene_to_file("res://scenes/level/endless_mode.tscn")
 
 func _on_endless_pressed() -> void:
 	var cm = get_node_or_null("/root/CampaignManager")
 	if cm:
 		cm.is_campaign_mode = false
-	get_tree().change_scene_to_file("res://scenes/level/main.tscn")
+	get_tree().change_scene_to_file("res://scenes/level/endless_mode.tscn")
 
 func _on_settings_pressed() -> void:
 	if is_instance_valid(pause_menu):

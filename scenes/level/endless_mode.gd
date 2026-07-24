@@ -6,9 +6,6 @@ extends Node2D
 @export var swarm_enemy_scene: PackedScene = preload("res://scenes/enemy/swarm_enemy.tscn")
 @export var mini_boss_scene: PackedScene = preload("res://scenes/enemy/mini_boss.tscn")
 
-@export var spawn_radius_min: float = 650.0
-@export var spawn_radius_max: float = 850.0
-
 @onready var camera: Camera2D = $Camera2D
 @onready var player: Player = $Player
 @onready var wave_timer: Timer = $WaveSpawner/Timer
@@ -85,6 +82,10 @@ func _ready() -> void:
 		sm.settings_changed.connect(_on_settings_changed)
 		_on_settings_changed()
 
+	if is_instance_valid(player) and is_instance_valid(camera):
+		camera.global_position = player.global_position
+		camera.make_current()
+
 	_update_ui()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -136,12 +137,15 @@ func _process(delta: float) -> void:
 	if is_instance_valid(player) and is_instance_valid(camera):
 		var mouse_pos = get_global_mouse_position()
 		var look_ahead = (mouse_pos - player.global_position) * 0.15
+		look_ahead = look_ahead.limit_length(100.0)
 		var target_pos = player.global_position + look_ahead
-		if camera_shake_intensity > 0.0:
-			var shake_offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * camera_shake_intensity
-			target_pos += shake_offset
-			camera_shake_intensity = move_toward(camera_shake_intensity, 0.0, 30.0 * delta)
 		camera.global_position = camera.global_position.lerp(target_pos, 10.0 * delta)
+		
+		if camera_shake_intensity > 0.0:
+			camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * camera_shake_intensity
+			camera_shake_intensity = move_toward(camera_shake_intensity, 0.0, 30.0 * delta)
+		else:
+			camera.offset = Vector2.ZERO
 
 func _on_wave_timer_timeout() -> void:
 	if not is_instance_valid(player):
@@ -150,9 +154,24 @@ func _on_wave_timer_timeout() -> void:
 	_spawn_enemy()
 
 func _get_random_spawn_pos() -> Vector2:
-	var angle: float = randf() * TAU
-	var distance: float = randf_range(spawn_radius_min, spawn_radius_max)
-	return player.global_position + Vector2(cos(angle), sin(angle)) * distance
+	var best_pos: Vector2 = Vector2.ZERO
+	var min_dist_to_player: float = 240.0
+
+	for attempts in range(25):
+		var rx: float = randf_range(-0.85, 0.85)
+		var max_ry: float = (1.0 - absf(rx)) * 0.85
+		var ry: float = randf_range(-max_ry, max_ry)
+
+		var candidate = Vector2(rx * 840.0, ry * 420.0)
+
+		if is_instance_valid(player):
+			if candidate.distance_to(player.global_position) >= min_dist_to_player:
+				return candidate
+			best_pos = candidate
+		else:
+			return candidate
+
+	return best_pos
 
 func _spawn_enemy() -> void:
 	# Select enemy scene based on kill count (gradual ramp-up)

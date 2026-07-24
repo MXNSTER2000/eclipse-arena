@@ -19,7 +19,7 @@
 ## 📁 Struktur Proyek
 
 - 📜 **`PROJECT_SUMMARY.md`**: Dokumentasi detail mengenai fitur, arsitektur, dan status progress proyek.
-- 🎮 **`scenes/level/main.tscn`**: Scene utama tempat arena lift, spawner, kamera, dan UI Action Bar.
+- 🎮 **`scenes/level/endless_mode.tscn`**: Scene Endless Mode tempat arena spawner, kamera, dan UI Action Bar.
 - 🗡️ **`scenes/player/player.gd`**: Karakter utama dengan sistem movement, combat cleave, dash, charge, dan soul nova.
 - 👾 **`scenes/enemy/enemy.gd`**: AI musuh pelacak player dan mekanisme menerima damage/kematian.
 - 🎨 **`shaders/elevator_background.gdshader`**: Shader latar belakang lift isometrik 2:1 berkecepatan tinggi.
@@ -30,7 +30,7 @@
 
 1. Buka **Godot Engine 4.7+**.
 2. Impor atau buka proyek pada direktori `eclipse-arena`.
-3. Tekan **F5** atau klik tombol **Play** di kanan atas editor (Scene utama: `res://scenes/level/main.tscn`).
+3. Tekan **F5** atau klik tombol **Play** di kanan atas editor (Scene utama: `res://scenes/ui/main_menu.tscn` / `res://scenes/level/endless_mode.tscn`).
 
 ---
 

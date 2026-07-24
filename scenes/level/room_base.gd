@@ -4,7 +4,7 @@ extends Node2D
 @export var enemy_scene: PackedScene = preload("res://scenes/enemy/swarm_enemy.tscn")
 
 @onready var camera: Camera2D = get_node_or_null("Camera2D") as Camera2D
-@onready var player: Player = get_node_or_null("YSortContainer/Player") as Player
+var player: Player = null
 
 # HUD Node References
 @onready var floor_header_label: Label = get_node_or_null("UI/Control/TopHeaderCard/VBox/FloorHeaderLabel") as Label
@@ -32,6 +32,15 @@ func _get_settings_manager() -> Node:
 	return get_node_or_null("/root/SettingsManager")
 
 func _ready() -> void:
+	# Find Player under YSort_Entities or YSortContainer
+	player = get_node_or_null("YSort_Entities/Player") as Player
+	if not is_instance_valid(player):
+		player = get_node_or_null("YSortContainer/Player") as Player
+	if not is_instance_valid(player):
+		var players = get_tree().get_nodes_in_group("player")
+		if players.size() > 0:
+			player = players[0] as Player
+
 	var cm = get_node_or_null("/root/CampaignManager")
 	var current_fl = cm.current_floor if cm else 1
 
@@ -49,6 +58,9 @@ func _ready() -> void:
 			
 		_on_player_health_changed(player.current_health, player.max_health)
 		_on_dash_charges_updated(player.current_dash_charges, player.max_dash_charges, 1.0)
+		if is_instance_valid(camera):
+			camera.global_position = player.global_position
+			camera.make_current()
 
 	_update_floor_header(current_fl)
 	_collect_spawn_markers()
@@ -56,7 +68,10 @@ func _ready() -> void:
 
 func _collect_spawn_markers() -> void:
 	spawn_markers.clear()
-	var spawn_parent = get_node_or_null("YSortContainer/EnemySpawns")
+	var spawn_parent = get_node_or_null("YSort_Entities/EnemySpawns")
+	if not is_instance_valid(spawn_parent):
+		spawn_parent = get_node_or_null("YSortContainer/EnemySpawns")
+		
 	if is_instance_valid(spawn_parent):
 		for child in spawn_parent.get_children():
 			if child is Marker2D:
@@ -69,7 +84,9 @@ func _collect_spawn_markers() -> void:
 
 func _spawn_enemies_at_markers(floor_num: int) -> void:
 	alive_enemies_count = 0
-	var ysort_container = get_node_or_null("YSortContainer")
+	var ysort_container = get_node_or_null("YSort_Entities")
+	if not is_instance_valid(ysort_container):
+		ysort_container = get_node_or_null("YSortContainer")
 	if not is_instance_valid(ysort_container):
 		ysort_container = self
 
@@ -138,12 +155,15 @@ func _process(delta: float) -> void:
 	if is_instance_valid(player) and is_instance_valid(camera):
 		var mouse_pos = get_global_mouse_position()
 		var look_ahead = (mouse_pos - player.global_position) * 0.15
+		look_ahead = look_ahead.limit_length(100.0)
 		var target_pos = player.global_position + look_ahead
-		if camera_shake_intensity > 0.0:
-			var shake_offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * camera_shake_intensity
-			target_pos += shake_offset
-			camera_shake_intensity = move_toward(camera_shake_intensity, 0.0, 30.0 * delta)
 		camera.global_position = camera.global_position.lerp(target_pos, 10.0 * delta)
+		
+		if camera_shake_intensity > 0.0:
+			camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * camera_shake_intensity
+			camera_shake_intensity = move_toward(camera_shake_intensity, 0.0, 30.0 * delta)
+		else:
+			camera.offset = Vector2.ZERO
 
 func trigger_camera_shake(intensity: float = 6.0) -> void:
 	var sm = _get_settings_manager()

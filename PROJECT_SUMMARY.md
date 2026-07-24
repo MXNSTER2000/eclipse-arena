@@ -56,8 +56,8 @@ eclipse-arena/
 ├── project.godot                     # Konfigurasi proyek & Input Map
 ├── scenes/
 │   ├── level/
-│   │   ├── main.tscn                 # Main Scene (Level, UI, Spawner, Camera)
-│   │   └── main.gd                   # Logika Game Loop, Spawner, & Update HUD
+│   │   ├── endless_mode.tscn         # Endless Mode Scene (Level, UI, Spawner, Camera)
+│   │   └── endless_mode.gd           # Endless Mode Logika Game Loop, Spawner, & Update HUD
 │   ├── player/
 │   │   ├── player.tscn               # Node Player 2D (Hitboxes, Visuals)
 │   │   └── player.gd                 # Logika Kontrol, Dash, Combat, HP & Charges

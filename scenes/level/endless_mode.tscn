@@ -1,0 +1,506 @@
+[gd_scene format=3 uid="uid://d2m4pmwgafs8i"]
+
+[ext_resource type="Script" path="res://scenes/level/endless_mode.gd" id="1_main_script"]
+[ext_resource type="Script" uid="uid://cpa2qb3trjq4k" path="res://addons/lit/nodes/lit_point_light_2d.gd" id="2_lit_point_light"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/mobile_layout.tscn" id="4_mobile_layout_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/game_over_overlay.tscn" id="5_game_over_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="8_pause_menu_scene"]
+
+[sub_resource type="TileSet" id="TileSet_arena"]
+tile_size = Vector2i(64, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_arena_wall"]
+size = Vector2(960, 32)
+
+[node name="EndlessMode" type="Node2D" unique_id=1437921211]
+y_sort_enabled = true
+script = ExtResource("1_main_script")
+
+[node name="DarkBackground" type="ColorRect" parent="." unique_id=1955013791]
+z_index = -10
+offset_left = -3000.0
+offset_top = -3000.0
+offset_right = 3000.0
+offset_bottom = 3000.0
+mouse_filter = 2
+color = Color(0.05, 0.04, 0.06, 1)
+
+[node name="DungeonPlatform" type="TileMapLayer" parent="." unique_id=426203341]
+z_index = -5
+tile_set = SubResource("TileSet_arena")
+
+[node name="PlatformVisual" type="Polygon2D" parent="DungeonPlatform" unique_id=1435873210]
+color = Color(0.12, 0.1, 0.14, 0.98)
+polygon = PackedVector2Array(0, -420, 840, 0, 0, 420, -840, 0)
+
+[node name="InnerStoneFloor" type="Polygon2D" parent="DungeonPlatform/PlatformVisual" unique_id=1544910711]
+color = Color(0.16, 0.13, 0.18, 0.95)
+polygon = PackedVector2Array(0, -360, 720, 0, 0, 360, -720, 0)
+
+[node name="PlatformBorder" type="Line2D" parent="DungeonPlatform/PlatformVisual" unique_id=349908413]
+points = PackedVector2Array(0, -420, 840, 0, 0, 420, -90, 375, -840, 0, 0, -420)
+width = 8.0
+default_color = Color(0.55, 0.15, 0.12, 0.9)
+
+[node name="InnerBorder" type="Line2D" parent="DungeonPlatform/PlatformVisual" unique_id=1028137947]
+points = PackedVector2Array(0, -360, 720, 0, 0, 360, -720, 0, 0, -360)
+width = 3.0
+default_color = Color(0.75, 0.55, 0.25, 0.4)
+
+[node name="CyberCircuits" type="Node2D" parent="DungeonPlatform/PlatformVisual" unique_id=1317033018]
+
+[node name="HexGridLine1" type="Line2D" parent="DungeonPlatform/PlatformVisual/CyberCircuits" unique_id=1432295993]
+points = PackedVector2Array(0, -180, 360, 0, 0, 180, -360, 0, 0, -180)
+width = 2.0
+default_color = Color(0, 0.95, 1, 0.65)
+
+[node name="HexGridLine2" type="Line2D" parent="DungeonPlatform/PlatformVisual/CyberCircuits" unique_id=128082330]
+points = PackedVector2Array(0, -280, 560, 0, 0, 280, -560, 0, 0, -280)
+width = 2.5
+default_color = Color(1, 0, 0.8, 0.55)
+
+[node name="CrossLineX" type="Line2D" parent="DungeonPlatform/PlatformVisual/CyberCircuits" unique_id=421375660]
+points = PackedVector2Array(-650, 0, 650, 0)
+width = 1.5
+default_color = Color(0, 0.95, 1, 0.35)
+
+[node name="CrossLineY" type="Line2D" parent="DungeonPlatform/PlatformVisual/CyberCircuits" unique_id=397963512]
+points = PackedVector2Array(0, -320, 0, 320)
+width = 1.5
+default_color = Color(0, 0.95, 1, 0.35)
+
+[node name="IsometricWalls" type="Node2D" parent="." unique_id=1990640724]
+
+[node name="Wall1_TopLeft" type="StaticBody2D" parent="IsometricWalls" unique_id=462722338]
+position = Vector2(-420, -210)
+rotation = -0.463648
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="IsometricWalls/Wall1_TopLeft" unique_id=1765462741]
+shape = SubResource("RectangleShape2D_arena_wall")
+
+[node name="Wall2_TopRight" type="StaticBody2D" parent="IsometricWalls" unique_id=594968825]
+position = Vector2(420, -210)
+rotation = 0.463648
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="IsometricWalls/Wall2_TopRight" unique_id=526085686]
+shape = SubResource("RectangleShape2D_arena_wall")
+
+[node name="Wall3_BottomLeft" type="StaticBody2D" parent="IsometricWalls" unique_id=1986496540]
+position = Vector2(-420, 210)
+rotation = 0.463648
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="IsometricWalls/Wall3_BottomLeft" unique_id=847453694]
+shape = SubResource("RectangleShape2D_arena_wall")
+
+[node name="Wall4_BottomRight" type="StaticBody2D" parent="IsometricWalls" unique_id=892341234]
+position = Vector2(420, 210)
+rotation = -0.463648
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="IsometricWalls/Wall4_BottomRight" unique_id=748291039]
+shape = SubResource("RectangleShape2D_arena_wall")
+
+[node name="CornerPillars" type="Node2D" parent="." unique_id=1827042631]
+
+[node name="PillarTop" type="Node2D" parent="CornerPillars" unique_id=745272797]
+position = Vector2(0, -420)
+
+[node name="Visual" type="Polygon2D" parent="CornerPillars/PillarTop" unique_id=497945981]
+color = Color(0.15, 0.2, 0.3, 1)
+polygon = PackedVector2Array(-12, -24, 0, -32, 12, -24, 12, 0, -12, 0)
+
+[node name="CoreGlow" type="Polygon2D" parent="CornerPillars/PillarTop/Visual" unique_id=1078093366]
+color = Color(0, 0.95, 1, 1)
+polygon = PackedVector2Array(-4, -18, 0, -22, 4, -18, 0, -14)
+
+[node name="Light" type="Node2D" parent="CornerPillars/PillarTop" unique_id=1771352778]
+position = Vector2(0, -18)
+script = ExtResource("2_lit_point_light")
+color = Color(0, 0.95, 1, 1)
+energy = 1.2
+range = 320.0
+
+[node name="PillarRight" type="Node2D" parent="CornerPillars" unique_id=2032377260]
+position = Vector2(840, 0)
+
+[node name="Visual" type="Polygon2D" parent="CornerPillars/PillarRight" unique_id=860804627]
+color = Color(0.15, 0.2, 0.3, 1)
+polygon = PackedVector2Array(-12, -24, 0, -32, 12, -24, 12, 0, -12, 0)
+
+[node name="CoreGlow" type="Polygon2D" parent="CornerPillars/PillarRight/Visual" unique_id=590879624]
+color = Color(1, 0, 0.8, 1)
+polygon = PackedVector2Array(-4, -18, 0, -22, 4, -18, 0, -14)
+
+[node name="Light" type="Node2D" parent="CornerPillars/PillarRight" unique_id=2061482146]
+position = Vector2(0, -18)
+script = ExtResource("2_lit_point_light")
+color = Color(1, 0, 0.8, 1)
+energy = 1.2
+range = 320.0
+
+[node name="PillarBottom" type="Node2D" parent="CornerPillars" unique_id=2110491749]
+position = Vector2(0, 420)
+
+[node name="Visual" type="Polygon2D" parent="CornerPillars/PillarBottom" unique_id=1129380930]
+color = Color(0.15, 0.2, 0.3, 1)
+polygon = PackedVector2Array(-12, -24, 0, -32, 12, -24, 12, 0, -12, 0)
+
+[node name="CoreGlow" type="Polygon2D" parent="CornerPillars/PillarBottom/Visual" unique_id=1911410079]
+color = Color(0, 0.95, 1, 1)
+polygon = PackedVector2Array(-4, -18, 0, -22, 4, -18, 0, -14)
+
+[node name="Light" type="Node2D" parent="CornerPillars/PillarBottom" unique_id=748791695]
+position = Vector2(0, -18)
+script = ExtResource("2_lit_point_light")
+color = Color(0, 0.95, 1, 1)
+energy = 1.2
+range = 320.0
+
+[node name="PillarLeft" type="Node2D" parent="CornerPillars" unique_id=427580043]
+position = Vector2(-840, 0)
+
+[node name="Visual" type="Polygon2D" parent="CornerPillars/PillarLeft" unique_id=1370527446]
+color = Color(0.15, 0.2, 0.3, 1)
+polygon = PackedVector2Array(-12, -24, 0, -32, 12, -24, 12, 0, -12, 0)
+
+[node name="CoreGlow" type="Polygon2D" parent="CornerPillars/PillarLeft/Visual" unique_id=1991529862]
+color = Color(1, 0, 0.8, 1)
+polygon = PackedVector2Array(-4, -18, 0, -22, 4, -18, 0, -14)
+
+[node name="Light" type="Node2D" parent="CornerPillars/PillarLeft" unique_id=1050772258]
+position = Vector2(0, -18)
+script = ExtResource("2_lit_point_light")
+color = Color(1, 0, 0.8, 1)
+energy = 1.2
+range = 320.0
+
+[node name="MoveTargetMarker" type="Node2D" parent="." unique_id=1969523223]
+visible = false
+z_index = -1
+scale = Vector2(1, 0.5)
+
+[node name="MarkerRing" type="Line2D" parent="MoveTargetMarker" unique_id=945484335]
+points = PackedVector2Array(-12, 0, -8, -8, 0, -12, 8, -8, 12, 0, 8, 8, 0, 12, -8, 8, -12, 0)
+width = 3.0
+default_color = Color(0.2, 0.95, 0.3, 0.85)
+
+[node name="Player" parent="." unique_id=236508289 instance=ExtResource("3_player_scene")]
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=56738277]
+zoom = Vector2(1.7, 1.7)
+
+[node name="WaveSpawner" type="Node2D" parent="." unique_id=403788566]
+
+[node name="Timer" type="Timer" parent="WaveSpawner" unique_id=1630348497]
+wait_time = 2.0
+autostart = true
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=1923649133]
+
+[node name="Control" type="Control" parent="UI" unique_id=304474930]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="DotaConsole" type="PanelContainer" parent="UI/Control" unique_id=1182002002]
+custom_minimum_size = Vector2(660, 115)
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -330.0
+offset_top = -125.0
+offset_right = 330.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="UI/Control/DotaConsole" unique_id=1920702280]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="UI/Control/DotaConsole/Margin" unique_id=1398450257]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TopHP" type="Control" parent="UI/Control/DotaConsole/Margin/VBox" unique_id=1611562311]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+
+[node name="PlayerHPBar" type="ProgressBar" parent="UI/Control/DotaConsole/Margin/VBox/TopHP" unique_id=1392155411]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+value = 100.0
+show_percentage = false
+
+[node name="HealthLabel" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/TopHP" unique_id=2084647220]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 14
+text = "HEALTH: 100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BottomRow" type="HBoxContainer" parent="UI/Control/DotaConsole/Margin/VBox" unique_id=1447031909]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="LeftWing" type="VBoxContainer" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow" unique_id=1991070400]
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+alignment = 1
+
+[node name="ScoreLabel" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/LeftWing" unique_id=1280778389]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.76, 0.32, 1)
+theme_override_font_sizes/font_size = 13
+text = "💀 SLAIN: 0"
+
+[node name="ComboBadge" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/LeftWing" unique_id=2041111788]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "🔥 0 COMBO"
+
+[node name="CenterSkills" type="HBoxContainer" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow" unique_id=1003739575]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="SlotCleave" type="Panel" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills" unique_id=1252099801]
+custom_minimum_size = Vector2(90, 60)
+layout_mode = 2
+
+[node name="IconLabel" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotCleave" unique_id=735014557]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 4.0
+offset_bottom = 36.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "⚔️ CLEAVE /
+DASH-SLASH"
+horizontal_alignment = 1
+
+[node name="HotkeyBadge" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotCleave" unique_id=1547527305]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.9, 0.8, 0.5, 1)
+theme_override_font_sizes/font_size = 11
+text = "[L-CLICK]"
+horizontal_alignment = 1
+
+[node name="SlotDash" type="Panel" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills" unique_id=1648299246]
+custom_minimum_size = Vector2(90, 60)
+layout_mode = 2
+
+[node name="IconLabel" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash" unique_id=1225825584]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 4.0
+offset_bottom = 36.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "⚡ DASH
+[3 CHARGES]"
+horizontal_alignment = 1
+
+[node name="HotkeyBadge" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash" unique_id=1202091217]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.9, 0.8, 0.5, 1)
+theme_override_font_sizes/font_size = 11
+text = "[Q / SPACE]"
+horizontal_alignment = 1
+
+[node name="CooldownOverlay" type="ColorRect" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash" unique_id=193550498]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.75)
+
+[node name="CooldownLabel" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash" unique_id=1735388894]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -30.0
+offset_top = -14.0
+offset_right = 30.0
+offset_bottom = 14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "3/3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SlotBladeSpin" type="Panel" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills" unique_id=414778929]
+custom_minimum_size = Vector2(90, 60)
+layout_mode = 2
+
+[node name="IconLabel" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin" unique_id=1374850684]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 4.0
+offset_bottom = 36.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0, 0.8, 1)
+theme_override_font_sizes/font_size = 11
+text = "🌀 BLADE SPIN
+[MARK RESET]"
+horizontal_alignment = 1
+
+[node name="HotkeyBadge" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin" unique_id=137351659]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.9, 0.8, 0.5, 1)
+theme_override_font_sizes/font_size = 11
+text = "[W / 2]"
+horizontal_alignment = 1
+
+[node name="SpinCooldownOverlay" type="ColorRect" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin" unique_id=184716492]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.75)
+
+[node name="SpinCooldownLabel" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin" unique_id=194726581]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -35.0
+offset_top = -14.0
+offset_right = 35.0
+offset_bottom = 14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RightWing" type="VBoxContainer" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow" unique_id=520340196]
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+alignment = 1
+
+[node name="ControlsLabel" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/RightWing" unique_id=1559673222]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.7, 0.65, 0.9)
+theme_override_font_sizes/font_size = 11
+text = "R-Click: Move
+ESC / P: Pause"
+
+[node name="SoulOrbsContainer" type="HBoxContainer" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/RightWing" unique_id=2078022069]
+visible = false
+custom_minimum_size = Vector2(80, 20)
+layout_mode = 2
+alignment = 1
+
+[node name="Orb1" type="ColorRect" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/RightWing/SoulOrbsContainer" unique_id=770319287]
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.95, 0.2, 0.1, 1)
+
+[node name="Orb2" type="ColorRect" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/RightWing/SoulOrbsContainer" unique_id=832609664]
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.95, 0.2, 0.1, 1)
+
+[node name="Orb3" type="ColorRect" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/RightWing/SoulOrbsContainer" unique_id=561314379]
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.95, 0.2, 0.1, 1)
+
+[node name="KillStreakBanner" type="Label" parent="UI/Control" unique_id=2098457102]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -200.0
+offset_top = 40.0
+offset_right = 200.0
+offset_bottom = 80.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 28
+text = "DOUBLE KILL!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MobileLayout" parent="UI/Control" unique_id=211512667 instance=ExtResource("4_mobile_layout_scene")]
+layout_mode = 1
+
+[node name="GameOverOverlay" parent="UI" unique_id=2087060224 instance=ExtResource("5_game_over_scene")]
+
+[node name="PauseMenu" parent="UI" unique_id=2087060225 instance=ExtResource("8_pause_menu_scene")]
