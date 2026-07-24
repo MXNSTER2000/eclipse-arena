@@ -67,7 +67,7 @@ func _ready() -> void:
 	if spin_key_button:
 		spin_key_button.pressed.connect(func(): _start_rebind("skill_blade_spin", spin_key_button))
 	if dash_key_button:
-		dash_key_button.pressed.connect(func(): _start_rebind("utility_dash", dash_key_button))
+		dash_key_button.pressed.connect(func(): _start_rebind("dash", dash_key_button))
 
 	if apply_button:
 		apply_button.pressed.connect(_on_apply_pressed)
@@ -158,7 +158,7 @@ func _populate_settings_ui() -> void:
 		var code = temp_keybindings.get("skill_blade_spin", KEY_2)
 		spin_key_button.text = "[ %s ]" % OS.get_keycode_string(code)
 	if dash_key_button:
-		var code = temp_keybindings.get("utility_dash", KEY_Q)
+		var code = temp_keybindings.get("dash", KEY_Q)
 		dash_key_button.text = "[ %s ]" % OS.get_keycode_string(code)
 
 func _on_apply_pressed() -> void:
