@@ -90,6 +90,7 @@ eclipse-arena/
 | **Combat / UI**| Floating Combat Text | ✅ Selesai | Teks damage melayang saat mendamage & terdamage |
 | **Gameplay** | Player Health & Contact Damage | ✅ Selesai | Player HP (100 HP), i-frame 0.4s, dan enemy contact damage |
 | **Game Over** | Game Over Screen & Restart | ✅ Selesai | Layar kematian cyberpunk, statistik skor akhir, tombol Restart & Quit |
+| **UI / System**| Pause Menu & Settings | ✅ Selesai | Toggle ESC / P, kontrol volume (Master, SFX, BGM), Fullscreen, Screen Shake, & save user://settings.cfg |
 | **Game Loop** | Spawner Wave | ✅ Selesai | Spawner melingkar di luar kamera |
 | **Game Loop** | Score System | ✅ Selesai | Pencatatan jumlah musuh yang dikalahkan |
 | **UI / HUD** | Action Bar & Health HUD | ✅ Selesai | Slot skill, cooldown overlay, Soul Orbs, dan HP Bar |

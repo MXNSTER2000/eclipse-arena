@@ -1,0 +1,73 @@
+extends Node
+
+signal settings_changed
+
+const SAVE_PATH := "user://settings.cfg"
+
+# Audio
+var master_volume: float = 1.0
+var sfx_volume: float = 1.0
+var bgm_volume: float = 1.0
+
+# Video
+var fullscreen: bool = false
+var screen_shake_scale: float = 1.0
+
+# UI
+var show_mobile_controls: bool = false
+
+func _ready() -> void:
+	load_settings()
+	apply_settings()
+
+func load_settings() -> void:
+	var config = ConfigFile.new()
+	var err = config.load(SAVE_PATH)
+	if err == OK:
+		master_volume = config.get_value("audio", "master_volume", 1.0)
+		sfx_volume = config.get_value("audio", "sfx_volume", 1.0)
+		bgm_volume = config.get_value("audio", "bgm_volume", 1.0)
+		fullscreen = config.get_value("video", "fullscreen", false)
+		screen_shake_scale = config.get_value("video", "screen_shake_scale", 1.0)
+		show_mobile_controls = config.get_value("ui", "show_mobile_controls", false)
+
+func save_settings() -> void:
+	var config = ConfigFile.new()
+	config.set_value("audio", "master_volume", master_volume)
+	config.set_value("audio", "sfx_volume", sfx_volume)
+	config.set_value("audio", "bgm_volume", bgm_volume)
+	config.set_value("video", "fullscreen", fullscreen)
+	config.set_value("video", "screen_shake_scale", screen_shake_scale)
+	config.set_value("ui", "show_mobile_controls", show_mobile_controls)
+	config.save(SAVE_PATH)
+	apply_settings()
+
+func reset_to_defaults() -> void:
+	master_volume = 1.0
+	sfx_volume = 1.0
+	bgm_volume = 1.0
+	fullscreen = false
+	screen_shake_scale = 1.0
+	show_mobile_controls = false
+	save_settings()
+
+func apply_settings() -> void:
+	# Apply Audio Volumes
+	_set_bus_volume("Master", master_volume)
+	_set_bus_volume("SFX", sfx_volume)
+	_set_bus_volume("BGM", bgm_volume)
+	
+	# Apply Display Mode
+	if fullscreen:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		
+	settings_changed.emit()
+
+func _set_bus_volume(bus_name: String, value: float) -> void:
+	var bus_idx = AudioServer.get_bus_index(bus_name)
+	if bus_idx != -1:
+		var db = linear_to_db(clampf(value, 0.0001, 1.0))
+		AudioServer.set_bus_volume_db(bus_idx, db)
+		AudioServer.set_bus_mute(bus_idx, value <= 0.001)

@@ -30,8 +30,9 @@ extends Node2D
 @onready var boss_hp_bar: ProgressBar = get_node_or_null("UI/Control/BossHealthBar/VBoxContainer/ProgressBar") as ProgressBar
 @onready var boss_hp_label: Label = get_node_or_null("UI/Control/BossHealthBar/VBoxContainer/HPTextLabel") as Label
 
-# Game Over Reference
+# Game Over & Pause Menu Reference
 @onready var game_over_overlay: Control = $UI/GameOverOverlay
+@onready var pause_menu: Control = get_node_or_null("UI/PauseMenu") as Control
 
 const CYBER_ORB_SCENE = preload("res://scenes/items/cyber_orb.tscn")
 
@@ -43,6 +44,9 @@ var camera_shake_intensity: float = 0.0
 
 var combo_count: int = 0
 var combo_timer: float = 0.0
+
+func _get_settings_manager() -> Node:
+	return get_node_or_null("/root/SettingsManager")
 
 func _ready() -> void:
 	if wave_timer:
@@ -73,10 +77,31 @@ func _ready() -> void:
 	if is_instance_valid(boss_health_bar):
 		boss_health_bar.visible = false
 
+	var sm = _get_settings_manager()
+	if is_instance_valid(sm):
+		sm.settings_changed.connect(_on_settings_changed)
+		_on_settings_changed()
+
 	_update_ui()
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE or event.keycode == KEY_P:
+			if is_instance_valid(game_over_overlay) and game_over_overlay.visible:
+				return
+			if is_instance_valid(pause_menu) and pause_menu.has_method("toggle_pause"):
+				pause_menu.toggle_pause()
+				get_viewport().set_input_as_handled()
+
+func _on_settings_changed() -> void:
+	var sm = _get_settings_manager()
+	if is_instance_valid(mobile_layout) and is_instance_valid(sm):
+		mobile_layout.visible = sm.show_mobile_controls
+
 func trigger_camera_shake(intensity: float = 6.0) -> void:
-	camera_shake_intensity = maxf(camera_shake_intensity, intensity)
+	var sm = _get_settings_manager()
+	var scale_factor = sm.screen_shake_scale if is_instance_valid(sm) else 1.0
+	camera_shake_intensity = maxf(camera_shake_intensity, intensity * scale_factor)
 
 func _update_wave_spawn_rate() -> void:
 	if not is_instance_valid(wave_timer):
@@ -90,7 +115,13 @@ func _update_wave_spawn_rate() -> void:
 	else:
 		wave_timer.wait_time = 1.8
 
+@onready var cyber_circuits: Node2D = get_node_or_null("DungeonPlatform/PlatformVisual/CyberCircuits") as Node2D
+
 func _process(delta: float) -> void:
+	if is_instance_valid(cyber_circuits):
+		var pulse = (sin(Time.get_ticks_msec() / 1000.0 * 2.5) + 1.0) / 2.0
+		cyber_circuits.modulate.a = 0.45 + pulse * 0.45
+
 	if combo_timer > 0.0:
 		combo_timer -= delta
 		if combo_timer <= 0.0:
