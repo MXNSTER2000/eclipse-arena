@@ -25,16 +25,39 @@ func _physics_process(delta: float) -> void:
 	
 	if is_instance_valid(target_player):
 		var direction: Vector2 = (target_player.global_position - global_position).normalized()
-		# Perpendicular sine-wave weaving for organic swarm movement
 		var perp: Vector2 = Vector2(-direction.y, direction.x)
 		var weave_amount = sin((Time.get_ticks_msec() / 1000.0) * 8.0 + _phase_offset) * 80.0
 		
 		velocity = direction * speed + perp * weave_amount
 		move_and_slide()
 		
-		# Contact attack logic against Player (smaller contact range for smaller enemy)
 		var dist = global_position.distance_to(target_player.global_position)
 		if dist <= 24.0 and attack_timer <= 0.0:
 			attack_timer = attack_cooldown
 			if target_player.has_method("take_damage"):
 				target_player.take_damage(attack_damage)
+
+func take_damage(amount: int, is_crit: bool = false, knockback_dir: Vector2 = Vector2.ZERO) -> bool:
+	health -= amount
+
+	if knockback_dir.length_squared() > 0.01:
+		current_state = State.KNOCKBACK
+		knockback_velocity = knockback_dir.normalized() * 320.0
+
+	# Filter out non-crit swarm damage floating text to keep combat visuals clean
+	if is_crit or health <= 0:
+		var text_color = Color(1.0, 0.3, 0.15) if is_crit else Color(1.0, 0.85, 0.25)
+		var text_str = "CRIT %d!" % amount if is_crit else "%d" % amount
+		FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -18), text_str, text_color, is_crit)
+
+	if visual_capsule:
+		var tween = create_tween()
+		tween.tween_property(visual_capsule, "modulate", Color(2.5, 0.3, 0.3, 1.0), 0.05)
+		tween.tween_property(visual_capsule, "modulate", Color.WHITE, 0.05)
+
+	if health <= 0:
+		died.emit(self)
+		queue_free()
+		return true
+
+	return false

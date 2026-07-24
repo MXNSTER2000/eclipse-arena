@@ -12,16 +12,18 @@ extends Node2D
 @onready var camera: Camera2D = $Camera2D
 @onready var player: Player = $Player
 @onready var wave_timer: Timer = $WaveSpawner/Timer
-@onready var score_label: Label = $UI/Control/ScoreLabel
-@onready var health_label: Label = $UI/Control/HealthLabel
+@onready var score_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/LeftWing/ScoreLabel") as Label
+@onready var health_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/TopHP/HealthLabel") as Label
+@onready var player_hp_bar: ProgressBar = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/TopHP/PlayerHPBar") as ProgressBar
+@onready var combo_badge: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/LeftWing/ComboBadge") as Label
 
 # Dota / Diablo HUD References
 @onready var move_marker: Node2D = $MoveTargetMarker
-@onready var dash_cd_overlay: ColorRect = $UI/Control/ActionBar/HBoxContainer/SlotDash/CooldownOverlay
-@onready var dash_cd_label: Label = $UI/Control/ActionBar/HBoxContainer/SlotDash/CooldownLabel
-@onready var spin_cd_overlay: ColorRect = $UI/Control/ActionBar/HBoxContainer/SlotBladeSpin/SpinCooldownOverlay
-@onready var spin_cd_label: Label = $UI/Control/ActionBar/HBoxContainer/SlotBladeSpin/SpinCooldownLabel
-@onready var soul_orbs_container: HBoxContainer = $UI/Control/ActionBar/HBoxContainer/SoulOrbsContainer
+@onready var dash_cd_overlay: ColorRect = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash/CooldownOverlay") as ColorRect
+@onready var dash_cd_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash/CooldownLabel") as Label
+@onready var spin_cd_overlay: ColorRect = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownOverlay") as ColorRect
+@onready var spin_cd_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownLabel") as Label
+@onready var soul_orbs_container: HBoxContainer = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/RightWing/SoulOrbsContainer") as HBoxContainer
 
 @onready var mobile_layout: Control = $UI/Control/MobileLayout
 
@@ -33,6 +35,7 @@ extends Node2D
 # Game Over & Pause Menu Reference
 @onready var game_over_overlay: Control = $UI/GameOverOverlay
 @onready var pause_menu: Control = get_node_or_null("UI/PauseMenu") as Control
+@onready var kill_streak_banner: Label = get_node_or_null("UI/Control/KillStreakBanner") as Label
 
 const CYBER_ORB_SCENE = preload("res://scenes/items/cyber_orb.tscn")
 
@@ -126,6 +129,7 @@ func _process(delta: float) -> void:
 		combo_timer -= delta
 		if combo_timer <= 0.0:
 			combo_count = 0
+			_update_ui()
 			if is_instance_valid(player) and player.has_method("set_flow_buff"):
 				player.set_flow_buff(false)
 
@@ -260,13 +264,27 @@ func _on_enemy_died(enemy_inst = null) -> void:
 		10: announcement = "RAMPAGE x10!"
 		20: announcement = "GODLIKE x20!"
 
-	if announcement != "" and is_instance_valid(player):
-		FloatingText.spawn(get_tree().current_scene, player.global_position + Vector2(0, -44), announcement, Color(1.0, 0.85, 0.1), true)
+	if announcement != "":
+		_show_kill_streak_banner(announcement)
 	
 	# Check mini-boss spawn milestone (every 50 kills)
 	if enemies_defeated >= next_boss_kill_milestone:
 		next_boss_kill_milestone += 50
 		_spawn_mini_boss()
+
+func _show_kill_streak_banner(text: String) -> void:
+	if not is_instance_valid(kill_streak_banner):
+		return
+	kill_streak_banner.text = text
+	kill_streak_banner.visible = true
+	kill_streak_banner.modulate.a = 1.0
+	kill_streak_banner.scale = Vector2(1.25, 1.25)
+	
+	var tween = kill_streak_banner.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(kill_streak_banner, "scale", Vector2(1.0, 1.0), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(kill_streak_banner, "modulate:a", 0.0, 0.28).set_delay(0.85)
+	tween.chain().tween_callback(func(): if is_instance_valid(kill_streak_banner): kill_streak_banner.visible = false)
 
 func _spawn_death_particle_burst(pos: Vector2) -> void:
 	var ring = Line2D.new()
@@ -290,9 +308,22 @@ func _spawn_death_particle_burst(pos: Vector2) -> void:
 
 func _update_ui() -> void:
 	if score_label:
-		score_label.text = "DEMONS SLAIN: %d" % enemies_defeated
+		score_label.text = "💀 SLAIN: %d" % enemies_defeated
+	if is_instance_valid(combo_badge):
+		if combo_count > 0:
+			combo_badge.text = "🔥 %d COMBO" % combo_count
+			if combo_count >= 5:
+				combo_badge.add_theme_color_override("font_color", Color(1.0, 0.85, 0.1))
+			else:
+				combo_badge.add_theme_color_override("font_color", Color(0.0, 0.95, 1.0))
+		else:
+			combo_badge.text = "🔥 0 COMBO"
+			combo_badge.add_theme_color_override("font_color", Color(0.5, 0.6, 0.7))
 
 func _on_player_health_changed(current: int, max_val: int) -> void:
+	if is_instance_valid(player_hp_bar):
+		player_hp_bar.max_value = max_val
+		player_hp_bar.value = current
 	if health_label:
 		health_label.text = "HEALTH: %d / %d" % [current, max_val]
 		if current <= 30:

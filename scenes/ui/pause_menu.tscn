@@ -209,6 +209,38 @@ text = "Show On Screen"
 [node name="EmptyLabel2" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
 layout_mode = 2
 
+[node name="SpinKeyLabel" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 15
+text = "Blade Spin Key:"
+
+[node name="SpinKeyButton" type="Button" parent="CenterContainer/SettingsPanel/GridContainer"]
+custom_minimum_size = Vector2(160, 32)
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "[ 2 / W ]"
+
+[node name="EmptyLabel3" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+layout_mode = 2
+
+[node name="DashKeyLabel" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 15
+text = "Utility Dash Key:"
+
+[node name="DashKeyButton" type="Button" parent="CenterContainer/SettingsPanel/GridContainer"]
+custom_minimum_size = Vector2(160, 32)
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "[ Q / SPACE ]"
+
+[node name="EmptyLabel4" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+layout_mode = 2
+
 [node name="ActionButtons" type="HBoxContainer" parent="CenterContainer/SettingsPanel"]
 layout_mode = 2
 theme_override_constants/separation = 12

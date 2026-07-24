@@ -3,6 +3,7 @@ extends ColorRect
 
 signal pause_state_changed(is_paused: bool)
 
+@onready var center_container: CenterContainer = $CenterContainer
 @onready var main_panel: VBoxContainer = $CenterContainer/MainPanel
 @onready var settings_panel: VBoxContainer = $CenterContainer/SettingsPanel
 
@@ -25,9 +26,15 @@ signal pause_state_changed(is_paused: bool)
 @onready var shake_val_label: Label = $CenterContainer/SettingsPanel/GridContainer/ShakeValLabel
 @onready var mobile_check: CheckBox = $CenterContainer/SettingsPanel/GridContainer/MobileCheck
 
+@onready var spin_key_button: Button = $CenterContainer/SettingsPanel/GridContainer/SpinKeyButton
+@onready var dash_key_button: Button = $CenterContainer/SettingsPanel/GridContainer/DashKeyButton
+
 @onready var apply_button: Button = $CenterContainer/SettingsPanel/ActionButtons/ApplyButton
 @onready var cancel_button: Button = $CenterContainer/SettingsPanel/ActionButtons/CancelButton
 @onready var reset_button: Button = $CenterContainer/SettingsPanel/ActionButtons/ResetButton
+
+var active_rebind_action: String = ""
+var temp_keybindings: Dictionary = {}
 
 func _ready() -> void:
 	visible = false
@@ -53,12 +60,33 @@ func _ready() -> void:
 	if shake_slider:
 		shake_slider.value_changed.connect(func(val): if shake_val_label: shake_val_label.text = "%d%%" % int(val * 100))
 
+	if spin_key_button:
+		spin_key_button.pressed.connect(func(): _start_rebind("skill_blade_spin", spin_key_button))
+	if dash_key_button:
+		dash_key_button.pressed.connect(func(): _start_rebind("utility_dash", dash_key_button))
+
 	if apply_button:
 		apply_button.pressed.connect(_on_apply_pressed)
 	if cancel_button:
 		cancel_button.pressed.connect(_on_cancel_pressed)
 	if reset_button:
 		reset_button.pressed.connect(_on_reset_pressed)
+
+func _input(event: InputEvent) -> void:
+	if active_rebind_action != "" and event is InputEventKey and event.pressed and not event.echo:
+		var keycode = event.keycode
+		temp_keybindings[active_rebind_action] = keycode
+		
+		var button_to_update = spin_key_button if active_rebind_action == "skill_blade_spin" else dash_key_button
+		if button_to_update:
+			button_to_update.text = "[ %s ]" % OS.get_keycode_string(keycode)
+			
+		active_rebind_action = ""
+		get_viewport().set_input_as_handled()
+
+func _start_rebind(action: String, btn: Button) -> void:
+	active_rebind_action = action
+	btn.text = "[ PRESS KEY... ]"
 
 func toggle_pause() -> void:
 	if get_tree().paused:
@@ -69,11 +97,20 @@ func toggle_pause() -> void:
 func pause_game() -> void:
 	get_tree().paused = true
 	visible = true
+	modulate.a = 0.0
 	main_panel.visible = true
 	settings_panel.visible = false
+	active_rebind_action = ""
+	
+	# Cyberpunk Smooth Fade/Scale Transition
+	var tween = create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(self, "modulate:a", 1.0, 0.15)
+	
 	pause_state_changed.emit(true)
 
 func resume_game() -> void:
+	active_rebind_action = ""
 	get_tree().paused = false
 	visible = false
 	pause_state_changed.emit(false)
@@ -90,6 +127,8 @@ func _populate_settings_ui() -> void:
 	var sm = _get_settings_manager()
 	if not sm:
 		return
+
+	temp_keybindings = sm.custom_keybindings.duplicate()
 	
 	if master_slider:
 		master_slider.value = sm.master_volume
@@ -109,6 +148,13 @@ func _populate_settings_ui() -> void:
 	if mobile_check:
 		mobile_check.button_pressed = sm.show_mobile_controls
 
+	if spin_key_button:
+		var code = temp_keybindings.get("skill_blade_spin", KEY_2)
+		spin_key_button.text = "[ %s ]" % OS.get_keycode_string(code)
+	if dash_key_button:
+		var code = temp_keybindings.get("utility_dash", KEY_Q)
+		dash_key_button.text = "[ %s ]" % OS.get_keycode_string(code)
+
 func _on_apply_pressed() -> void:
 	var sm = _get_settings_manager()
 	if sm:
@@ -118,12 +164,14 @@ func _on_apply_pressed() -> void:
 		if fullscreen_check: sm.fullscreen = fullscreen_check.button_pressed
 		if shake_slider: sm.screen_shake_scale = shake_slider.value
 		if mobile_check: sm.show_mobile_controls = mobile_check.button_pressed
+		sm.custom_keybindings = temp_keybindings.duplicate()
 		sm.save_settings()
 		
 	settings_panel.visible = false
 	main_panel.visible = true
 
 func _on_cancel_pressed() -> void:
+	active_rebind_action = ""
 	settings_panel.visible = false
 	main_panel.visible = true
 
