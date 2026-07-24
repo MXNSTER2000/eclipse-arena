@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3 uid="uid://cyber_wave_scene_001"]
+
+[ext_resource type="Script" path="res://scenes/items/cyber_wave.gd" id="1_cyber_wave_script"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_wave"]
+radius = 16.0
+height = 64.0
+
+[node name="CyberWave" type="Area2D"]
+z_index = 5
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_cyber_wave_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_wave")
+
+[node name="WaveVisual" type="Line2D" parent="."]
+points = PackedVector2Array(-8, -28, 8, -14, 16, 0, 8, 14, -8, 28)
+width = 4.0
+default_color = Color(1, 0.85, 0.1, 0.95)
+
+[node name="CoreGlow" type="Polygon2D" parent="."]
+color = Color(0, 0.95, 1, 0.85)
+polygon = PackedVector2Array(-4, -18, 12, 0, -4, 18, 2, 0)

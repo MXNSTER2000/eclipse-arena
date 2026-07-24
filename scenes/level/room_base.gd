@@ -17,6 +17,8 @@ var player: Player = null
 @onready var dash_cd_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash/CooldownLabel") as Label
 @onready var spin_cd_overlay: ColorRect = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownOverlay") as ColorRect
 @onready var spin_cd_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownLabel") as Label
+@onready var ult_cd_overlay: ColorRect = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate/UltCooldownOverlay") as ColorRect
+@onready var ult_cd_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate/UltCooldownLabel") as Label
 
 @onready var game_over_overlay: Control = get_node_or_null("UI/GameOverOverlay") as Control
 @onready var pause_menu: Control = get_node_or_null("UI/PauseMenu") as Control
@@ -53,6 +55,8 @@ func _ready() -> void:
 		player.health_changed.connect(_on_player_health_changed)
 		player.dash_charges_updated.connect(_on_dash_charges_updated)
 		player.blade_spin_cooldown_updated.connect(_on_blade_spin_cooldown_updated)
+		if player.has_signal("ultimate_cooldown_updated"):
+			player.ultimate_cooldown_updated.connect(_on_ultimate_cooldown_updated)
 		if player.has_signal("hit_impact_occurred"):
 			player.hit_impact_occurred.connect(trigger_camera_shake)
 			
@@ -211,6 +215,23 @@ func _on_blade_spin_cooldown_updated(remaining: float, _duration: float) -> void
 		else:
 			spin_cd_overlay.visible = false
 			spin_cd_label.text = ""
+
+func _on_ultimate_cooldown_updated(remaining: float, duration: float, active_left: float) -> void:
+	if is_instance_valid(ult_cd_overlay) and is_instance_valid(ult_cd_label):
+		if active_left > 0.0:
+			ult_cd_overlay.visible = true
+			ult_cd_overlay.anchor_top = 0.0
+			ult_cd_overlay.color = Color(1.0, 0.85, 0.1, 0.45)
+			ult_cd_label.text = "HYPER %.1fs" % active_left
+		elif remaining > 0.0:
+			ult_cd_overlay.visible = true
+			ult_cd_overlay.color = Color(0, 0, 0, 0.75)
+			var ratio = remaining / duration
+			ult_cd_overlay.anchor_top = 1.0 - ratio
+			ult_cd_label.text = "%.1fs" % remaining
+		else:
+			ult_cd_overlay.visible = false
+			ult_cd_label.text = "READY"
 
 func _on_player_died() -> void:
 	if game_over_overlay and game_over_overlay.has_method("show_game_over"):

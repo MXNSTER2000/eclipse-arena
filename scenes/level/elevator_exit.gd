@@ -30,7 +30,7 @@ func unlock() -> void:
 		return
 	_set_locked_state(false)
 
-	FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -50), "ELEVATOR UNLOCKED!", Color(0.1, 1.0, 0.4), true)
+	FloatingText.spawn(get_tree().current_scene, "ELEVATOR UNLOCKED!", global_position + Vector2(0, -50), FloatingText.TextType.HEAL)
 
 func _on_body_entered(body: Node2D) -> void:
 	if not is_locked and body.is_in_group("player"):
@@ -39,6 +39,6 @@ func _on_body_entered(body: Node2D) -> void:
 		var cm = get_node_or_null("/root/CampaignManager")
 		if cm:
 			if cm.is_campaign_mode:
-				cm.go_to_elevator_hub()
+				cm.call_deferred("go_to_elevator_hub")
 			else:
-				cm.load_next_floor()
+				cm.call_deferred("load_next_floor")

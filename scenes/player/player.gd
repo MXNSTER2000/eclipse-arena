@@ -11,10 +11,14 @@ signal dash_charges_updated(current_charges: int, max_charges: int, recharge_pro
 signal dagger_marks_changed(current_marks: int, max_marks: int)
 ## Emitted every frame while Blade Spin (Skill 2) is on cooldown.
 signal blade_spin_cooldown_updated(current_cooldown: float, max_cooldown: float)
+## Emitted every frame for Skill 3 / Ultimate cooldown and active duration.
+signal ultimate_cooldown_updated(current_cooldown: float, max_cooldown: float, active_time_left: float)
 ## Emitted when player right-clicks to move (target position).
 signal right_click_moved(target_position: Vector2)
 ## Emitted on hit impact for screen shake camera juice.
 signal hit_impact_occurred(intensity: float)
+
+const CYBER_WAVE_SCENE = preload("res://scenes/items/cyber_wave.tscn")
 
 @export var max_health: int = 100
 @export var current_health: int = 100:
@@ -49,6 +53,13 @@ var dagger_marks: int = 0:
 
 var blade_spin_cooldown_timer: float = 0.0
 
+# Skill 3 / Ultimate: Cyber Overclock Mode (Hyper Awakening)
+@export var ultimate_cooldown: float = 15.0
+var ultimate_cooldown_timer: float = 0.0
+var overclock_duration: float = 6.0
+var overclock_active_timer: float = 0.0
+var is_overclock_active: bool = false
+
 @onready var basic_attack_area: Area2D = $IsoGroundContainer/BasicAttackArea
 @onready var blade_spin_area: Area2D = $IsoGroundContainer/BladeSpinArea
 @onready var dash_hitbox_area: Area2D = $DashHitboxArea
@@ -63,12 +74,14 @@ var spin_tween: Tween = null
 var invincibility_timer: float = 0.0
 var trail_spawn_timer: float = 0.0
 
-# Basic Attack Pause State
+# Basic Attack 3-Hit Combo State
 var is_attacking: bool = false
 var attack_timer: float = 0.0
 var attack_duration: float = 0.14
 var attack_cooldown_timer: float = 0.0
 var attack_cooldown: float = 0.22
+var combo_step: int = 0 # 0: Quick Slash, 1: Reverse Cleave, 2: Heavy Spin Finisher
+var combo_reset_timer: float = 0.0
 
 # Click to Move & Mobile Analog variables
 var target_move_position: Vector2 = Vector2.ZERO
@@ -98,6 +111,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("skill_blade_spin"):
 		if not is_dashing and blade_spin_cooldown_timer <= 0.0:
 			_perform_blade_spin()
+	elif event.is_action_pressed("skill_nova") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_E or event.keycode == KEY_3)):
+		if not is_dashing and ultimate_cooldown_timer <= 0.0:
+			_perform_ultimate()
 	elif event.is_action_pressed("move_click"):
 		_set_move_target(get_global_mouse_position())
 
@@ -110,7 +126,7 @@ func _process(_delta: float) -> void:
 	if Input.is_action_pressed("basic_attack") and not is_dashing and attack_cooldown_timer <= 0.0:
 		_perform_basic_attack()
 
-	# Aim attack arc and facing indicator toward mouse position
+	# Aim attack arc and facing indicator toward target or mouse position
 	var mouse_pos = get_global_mouse_position()
 	var facing_dir = (mouse_pos - global_position).normalized()
 	if facing_dir.length_squared() > 0.01:
@@ -122,6 +138,30 @@ func _process(_delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if invincibility_timer > 0.0:
 		invincibility_timer -= delta
+
+	# Combo reset window handling
+	if combo_reset_timer > 0.0:
+		combo_reset_timer -= delta
+		if combo_reset_timer <= 0.0:
+			combo_step = 0
+
+	# Cyber Overclock Mode handling
+	if overclock_active_timer > 0.0:
+		overclock_active_timer -= delta
+		is_overclock_active = true
+		if overclock_active_timer <= 0.0:
+			is_overclock_active = false
+			modulate = Color.WHITE
+			FloatingText.spawn(get_tree().current_scene, "OVERCLOCK ENDED", global_position + Vector2(0, -32), FloatingText.TextType.NORMAL)
+	else:
+		is_overclock_active = false
+
+	# Ultimate Cooldown System
+	if ultimate_cooldown_timer > 0.0:
+		ultimate_cooldown_timer -= delta
+		ultimate_cooldown_updated.emit(ultimate_cooldown_timer, ultimate_cooldown, overclock_active_timer)
+	else:
+		ultimate_cooldown_updated.emit(0.0, ultimate_cooldown, overclock_active_timer)
 
 	# Utility Dash Charge Recharge System
 	if current_dash_charges < max_dash_charges:
@@ -163,7 +203,7 @@ func _process_attack_pause(delta: float) -> void:
 
 func take_damage(amount: int, knockback_vector: Vector2 = Vector2.ZERO) -> void:
 	if is_dashing or invincibility_timer > 0.0:
-		return # Invincible during dash or iframe
+		return
 		
 	invincibility_timer = 0.4
 	current_health -= amount
@@ -175,7 +215,7 @@ func take_damage(amount: int, knockback_vector: Vector2 = Vector2.ZERO) -> void:
 	hit_impact_occurred.emit(8.0)
 	_apply_hitstop(0.04)
 	
-	FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -22), "-%d" % amount, Color(1.0, 0.15, 0.2), true)
+	FloatingText.spawn(get_tree().current_scene, "-%d" % amount, global_position + Vector2(0, -22), FloatingText.TextType.CRIT)
 	
 	var tween = create_tween()
 	tween.tween_property(self, "modulate", Color(3.0, 0.2, 0.2, 1.0), 0.06)
@@ -190,18 +230,19 @@ func _set_move_target(target_pos: Vector2) -> void:
 	right_click_moved.emit(target_pos)
 
 func _handle_movement() -> void:
+	var move_spd = max_speed * (1.30 if is_overclock_active else (1.15 if is_flow_active else 1.0))
 	if analog_input_vector != Vector2.ZERO:
 		is_moving_to_target = false
-		velocity = analog_input_vector.normalized() * max_speed
+		velocity = analog_input_vector.normalized() * move_spd
 	elif is_moving_to_target:
 		var to_target = target_move_position - global_position
 		if to_target.length() <= move_arrival_threshold:
 			is_moving_to_target = false
 			velocity = Vector2.ZERO
 		else:
-			velocity = to_target.normalized() * max_speed
+			velocity = to_target.normalized() * move_spd
 	else:
-		velocity = velocity.move_toward(Vector2.ZERO, max_speed * 10.0 * get_physics_process_delta_time())
+		velocity = velocity.move_toward(Vector2.ZERO, move_spd * 10.0 * get_physics_process_delta_time())
 
 	move_and_slide()
 
@@ -210,27 +251,76 @@ func _stop_movement_on_cast() -> void:
 	target_move_position = global_position
 	velocity = Vector2.ZERO
 
+func _find_nearest_target_in_range(range_px: float = 280.0) -> Node2D:
+	var nearest: Node2D = null
+	var min_dist: float = range_px
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and enemy.visible:
+			var dist = global_position.distance_to(enemy.global_position)
+			if dist < min_dist:
+				min_dist = dist
+				nearest = enemy
+	return nearest
+
 func _perform_basic_attack() -> void:
 	if is_attacking or attack_cooldown_timer > 0.0:
 		return
 
 	_stop_movement_on_cast()
 	is_attacking = true
-	attack_timer = attack_duration
-	attack_cooldown_timer = attack_cooldown
 
-	var mouse_pos = get_global_mouse_position()
-	var facing_dir = (mouse_pos - global_position).normalized()
+	# Overclock Mode grants +40% faster attack speed
+	var cur_cooldown = attack_cooldown * (0.60 if is_overclock_active else 1.0)
+	var cur_duration = attack_duration * (0.60 if is_overclock_active else 1.0)
+	attack_timer = cur_duration
+	attack_cooldown_timer = cur_cooldown
+
+	# TARGET-LOCK MAGNET: Auto-aim & Magnet step toward nearest enemy
+	var nearest_enemy = _find_nearest_target_in_range(300.0)
+	var facing_dir: Vector2
+	if is_instance_valid(nearest_enemy):
+		facing_dir = (nearest_enemy.global_position - global_position).normalized()
+		# Magnet step 24px towards nearest target
+		global_position += facing_dir * 24.0
+	else:
+		var mouse_pos = get_global_mouse_position()
+		facing_dir = (mouse_pos - global_position).normalized()
+
 	if facing_dir.length_squared() > 0.01:
 		basic_attack_area.rotation = facing_dir.angle()
+		if facing_indicator:
+			facing_indicator.rotation = facing_dir.angle()
+
 	# LAM CORE LOOP: If player has Dagger Marks, execute Enhanced Dash-Slash!
 	if dagger_marks > 0:
 		_execute_lam_enhanced_dash_slash(facing_dir)
 		return
 
-	# Standard 90° Cleave Attack
+	# Fire Cyber Shockwave Wave during Cyber Overclock Mode
+	if is_overclock_active:
+		_fire_cyber_wave(facing_dir)
+
+	# 3-HIT COMBO BASIC ATTACK LOGIC
+	var damage_multiplier: float = 1.0
+	var is_finisher: bool = false
+
+	match combo_step:
+		0:
+			damage_multiplier = 1.0
+			attack_duration = 0.12
+		1:
+			damage_multiplier = 1.25
+			attack_duration = 0.14
+		2:
+			damage_multiplier = 1.85
+			is_finisher = true
+			attack_duration = 0.18
+
+	combo_step = (combo_step + 1) % 3
+	combo_reset_timer = 1.0
+
+	# Area damage detection
 	var bodies = basic_attack_area.get_overlapping_bodies()
-	
 	var col_poly = basic_attack_area.get_node_or_null("CollisionPolygon2D") as CollisionPolygon2D
 	if col_poly and col_poly.polygon.size() > 0:
 		var query = PhysicsShapeQueryParameters2D.new()
@@ -251,22 +341,35 @@ func _perform_basic_attack() -> void:
 	for body in bodies:
 		if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
 			var knock_dir = (body.global_position - global_position).normalized()
-			var is_crit = false
-			var dmg = 1
-			if "health" in body and "max_health" in body and body.health <= float(body.max_health) * 0.3:
-				is_crit = true
-				dmg = 3
-				FloatingText.spawn(get_tree().current_scene, body.global_position + Vector2(0, -28), "EXECUTE!", Color(1.0, 0.0, 0.8), true)
-			elif randf() < 0.20:
-				is_crit = true
-				dmg = 2
+			var base_dmg = int(round(35 * damage_multiplier))
+			var is_crit = is_finisher or (randf() < 0.25)
+			var final_dmg = base_dmg * (2 if is_crit else 1)
 
-			body.take_damage(dmg, is_crit, knock_dir * 280.0)
-			hit_impact_occurred.emit(6.0 if is_crit else 4.0)
+			body.take_damage(final_dmg if is_crit else base_dmg, is_crit, knock_dir * (380.0 if is_finisher else 240.0))
+			hit_impact_occurred.emit(7.0 if is_finisher else 4.0)
 
-	# 90° Cleave visual sweep flash
+			# Lifesteal during Overclock Mode
+			if is_overclock_active and current_health < max_health:
+				var heal = int(round(final_dmg * 0.15))
+				if heal > 0:
+					current_health += heal
+					FloatingText.spawn(get_tree().current_scene, "+%d" % heal, global_position + Vector2(0, -18), FloatingText.TextType.HEAL)
+
+			FloatingText.spawn(get_tree().current_scene, str(final_dmg), body.global_position, FloatingText.TextType.CRIT if is_crit else FloatingText.TextType.NORMAL)
+
+	# 3rd Hit Finisher grants 1 bonus Dagger Mark!
+	if is_finisher:
+		dagger_marks = min(max_dagger_marks, dagger_marks + 1)
+		_apply_hitstop(0.04)
+
+	# Visual flash for Basic Attack Combo
 	basic_attack_area.visible = true
-	basic_attack_area.modulate = Color(1.0, 0.0, 0.8, 0.95) if randf() < 0.3 else Color(0.0, 0.95, 1.0, 0.95)
+	if is_overclock_active:
+		basic_attack_area.modulate = Color(1.0, 0.85, 0.1, 0.95)
+	elif is_finisher:
+		basic_attack_area.modulate = Color(1.0, 0.0, 0.8, 0.95)
+	else:
+		basic_attack_area.modulate = Color(0.0, 0.95, 1.0, 0.90)
 	
 	if attack_tween and attack_tween.is_running():
 		attack_tween.kill()
@@ -276,6 +379,15 @@ func _perform_basic_attack() -> void:
 	attack_tween.tween_callback(func():
 		basic_attack_area.visible = false
 	)
+
+func _fire_cyber_wave(dir: Vector2) -> void:
+	if CYBER_WAVE_SCENE:
+		var wave_inst = CYBER_WAVE_SCENE.instantiate() as Node2D
+		if is_instance_valid(wave_inst):
+			wave_inst.global_position = global_position + dir * 20.0
+			if wave_inst.has_method("setup"):
+				wave_inst.setup(dir, 45, self)
+			get_tree().current_scene.add_child(wave_inst)
 
 func _execute_lam_enhanced_dash_slash(facing_dir: Vector2) -> void:
 	dagger_marks -= 1
@@ -296,32 +408,35 @@ func _execute_lam_enhanced_dash_slash(facing_dir: Vector2) -> void:
 		for e in enemies:
 			if e is Enemy:
 				var dist = global_position.distance_to(e.global_position)
-				if dist < 320.0 and dist < min_dist:
+				if dist < 360.0 and dist < min_dist:
 					min_dist = dist
 					target_enemy = e
 
 	# Teleport/Dash behind target enemy or forward
+	var dash_dmg = 60
 	if target_enemy:
 		var dash_behind_pos = target_enemy.global_position + (target_enemy.global_position - global_position).normalized() * 32.0
 		var slash_dir = (target_enemy.global_position - global_position).normalized()
 		global_position = dash_behind_pos
-		target_enemy.take_damage(2, true, slash_dir * 380.0)
-		hit_impact_occurred.emit(7.0)
-		
-		# Lam HP Heal & Cooldown Reset Mechanic (High-Flow Reset Loop)
-		current_health += 3
-		blade_spin_cooldown_timer = maxf(0.0, blade_spin_cooldown_timer - 1.5)
-		FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -26), "DASH SLASH! +3 HP", Color(0.0, 1.0, 0.5), true)
+		target_enemy.take_damage(dash_dmg, true, slash_dir * 400.0)
+		hit_impact_occurred.emit(8.0)
+		FloatingText.spawn(get_tree().current_scene, str(dash_dmg), target_enemy.global_position, FloatingText.TextType.MARK_DASH)
 	else:
-		global_position += facing_dir * 120.0
-		blade_spin_cooldown_timer = maxf(0.0, blade_spin_cooldown_timer - 1.5)
+		global_position += facing_dir * 130.0
 
+	# Lam HP Heal & Cooldown Reset Loop
+	var heal_val = 5 if is_overclock_active else 3
+	if current_health < max_health:
+		current_health += heal_val
+		FloatingText.spawn(get_tree().current_scene, "+%d HP" % heal_val, global_position + Vector2(0, -26), FloatingText.TextType.HEAL)
+
+	blade_spin_cooldown_timer = maxf(0.0, blade_spin_cooldown_timer - 1.0)
 	_spawn_dash_trail_ghost()
 	_apply_hitstop(0.04)
 
 	# Visual flash for Enhanced Dash Slash
 	basic_attack_area.visible = true
-	basic_attack_area.modulate = Color(1.0, 0.0, 0.8, 1.0)
+	basic_attack_area.modulate = Color(0.0, 0.95, 1.0, 1.0)
 	
 	if attack_tween and attack_tween.is_running():
 		attack_tween.kill()
@@ -345,7 +460,6 @@ func _perform_blade_spin() -> void:
 	var enemies_hit_count: int = 0
 	var bodies = blade_spin_area.get_overlapping_bodies()
 	
-	# Direct physics space query for 360° spin
 	var query = PhysicsShapeQueryParameters2D.new()
 	var circle = CircleShape2D.new()
 	circle.radius = 190.0
@@ -361,17 +475,18 @@ func _perform_blade_spin() -> void:
 
 	for body in bodies:
 		if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
-			body.take_damage(1, false)
+			var spin_dmg = 45
+			body.take_damage(spin_dmg, false)
 			enemies_hit_count += 1
+			FloatingText.spawn(get_tree().current_scene, str(spin_dmg), body.global_position, FloatingText.TextType.MARK_DASH)
 
 	# Grant Dagger Marks based on enemies hit (1 to 3 marks)
 	if enemies_hit_count > 0:
 		dagger_marks = min(max_dagger_marks, dagger_marks + min(3, enemies_hit_count))
-		FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -24), "%d MARKS READY!" % dagger_marks, Color(0.0, 0.95, 1.0), true)
+		FloatingText.spawn(get_tree().current_scene, "%d MARKS READY!" % dagger_marks, global_position + Vector2(0, -24), FloatingText.TextType.MARK_DASH)
 	else:
 		dagger_marks = min(max_dagger_marks, dagger_marks + 1)
 
-	# 360° Cyber Blade Spin visual animation (Inside IsoGroundContainer)
 	blade_spin_area.visible = true
 	blade_spin_area.modulate = Color(0.0, 0.95, 1.0, 0.95)
 	blade_spin_area.scale = Vector2(0.3, 0.3)
@@ -386,6 +501,29 @@ func _perform_blade_spin() -> void:
 	spin_tween.chain().tween_callback(func():
 		blade_spin_area.visible = false
 	)
+
+func _perform_ultimate() -> void:
+	if ultimate_cooldown_timer > 0.0:
+		return
+		
+	_stop_movement_on_cast()
+	ultimate_cooldown_timer = ultimate_cooldown
+	overclock_active_timer = overclock_duration
+	is_overclock_active = true
+	invincibility_timer = 0.5
+	
+	# Instantly fill Dagger Marks to 3 on Ultimate cast!
+	dagger_marks = max_dagger_marks
+	
+	hit_impact_occurred.emit(10.0)
+	_apply_hitstop(0.08)
+	
+	FloatingText.spawn(get_tree().current_scene, "CYBER OVERCLOCK ACTIVATED!", global_position + Vector2(0, -38), FloatingText.TextType.CRIT)
+	
+	# Electric Cyan Aura animation
+	var tween = create_tween()
+	tween.tween_property(self, "modulate", Color(0.2, 1.5, 2.0, 1.0), 0.15)
+	tween.tween_property(self, "modulate", Color(0.8, 1.2, 1.5, 1.0), 0.35)
 
 func _start_dash() -> void:
 	if current_dash_charges <= 0:
@@ -405,7 +543,7 @@ func _start_dash() -> void:
 
 	is_dashing = true
 	is_attacking = false
-	invincibility_timer = 0.15 # Pure mobility i-frame
+	invincibility_timer = 0.15
 	dash_timer = dash_duration
 	trail_spawn_timer = 0.0
 	_spawn_dash_trail_ghost()
@@ -415,7 +553,6 @@ func _process_dash(delta: float) -> void:
 	velocity = dash_direction * dash_speed
 	move_and_slide()
 
-	# Sideways Scatter & Stun logic to clear path
 	if dash_hitbox_area:
 		dash_hitbox_area.rotation = dash_direction.angle()
 		var right_vec = Vector2(-dash_direction.y, dash_direction.x)
@@ -454,7 +591,7 @@ func _spawn_dash_trail_ghost() -> void:
 	if capsule:
 		ghost.add_child(capsule.duplicate())
 		
-	ghost.modulate = Color(0.0, 0.95, 1.0, 0.75)
+	ghost.modulate = Color(1.0, 0.85, 0.1, 0.85) if is_overclock_active else Color(0.0, 0.95, 1.0, 0.75)
 	scene.add_child(ghost)
 	
 	var tween = ghost.create_tween()
@@ -489,7 +626,7 @@ func set_flow_buff(active: bool) -> void:
 		if is_flow_active:
 			max_speed = 287.5
 			attack_cooldown = 0.18
-			FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -36), "FLOW STATE ACTIVE! +15% SPEED", Color(0.0, 1.0, 0.8), true)
+			FloatingText.spawn(get_tree().current_scene, "FLOW STATE ACTIVE! +15% SPEED", global_position + Vector2(0, -36), FloatingText.TextType.MARK_DASH)
 		else:
 			max_speed = 250.0
 			attack_cooldown = 0.22

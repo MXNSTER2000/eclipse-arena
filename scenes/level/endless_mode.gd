@@ -20,6 +20,8 @@ extends Node2D
 @onready var dash_cd_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash/CooldownLabel") as Label
 @onready var spin_cd_overlay: ColorRect = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownOverlay") as ColorRect
 @onready var spin_cd_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownLabel") as Label
+@onready var ult_cd_overlay: ColorRect = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate/UltCooldownOverlay") as ColorRect
+@onready var ult_cd_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate/UltCooldownLabel") as Label
 @onready var soul_orbs_container: HBoxContainer = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/RightWing/SoulOrbsContainer") as HBoxContainer
 
 @onready var mobile_layout: Control = $UI/Control/MobileLayout
@@ -59,6 +61,8 @@ func _ready() -> void:
 		player.dash_charges_updated.connect(_on_dash_charges_updated)
 		player.dagger_marks_changed.connect(_on_dagger_marks_changed)
 		player.blade_spin_cooldown_updated.connect(_on_blade_spin_cooldown_updated)
+		if player.has_signal("ultimate_cooldown_updated"):
+			player.ultimate_cooldown_updated.connect(_on_ultimate_cooldown_updated)
 		player.right_click_moved.connect(_on_right_click_moved)
 		if player.has_signal("hit_impact_occurred"):
 			player.hit_impact_occurred.connect(trigger_camera_shake)
@@ -400,3 +404,22 @@ func _on_dagger_marks_changed(current: int, _max_val: int) -> void:
 					orb.modulate = Color(0.0, 0.95, 1.0, 1.0) # Neon Cyan Dagger Marks
 				else:
 					orb.modulate = Color(0.15, 0.2, 0.3, 0.4)
+
+func _on_ultimate_cooldown_updated(current: float, max_val: float, active_left: float) -> void:
+	if not is_instance_valid(ult_cd_overlay) or not is_instance_valid(ult_cd_label):
+		return
+
+	if active_left > 0.0:
+		ult_cd_overlay.visible = true
+		ult_cd_overlay.anchor_top = 0.0
+		ult_cd_overlay.color = Color(1.0, 0.85, 0.1, 0.45) # Active Overclock Mode Gold Glow
+		ult_cd_label.text = "HYPER %.1fs" % active_left
+	elif current > 0.0:
+		ult_cd_overlay.visible = true
+		ult_cd_overlay.color = Color(0, 0, 0, 0.75)
+		var ratio = current / max_val
+		ult_cd_overlay.anchor_top = 1.0 - ratio
+		ult_cd_label.text = "%.1fs" % current
+	else:
+		ult_cd_overlay.visible = false
+		ult_cd_label.text = "READY"
