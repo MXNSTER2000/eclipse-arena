@@ -38,7 +38,6 @@ extends Node2D
 @onready var kill_streak_banner: Label = get_node_or_null("UI/Control/KillStreakBanner") as Label
 
 const CYBER_ORB_SCENE = preload("res://scenes/items/cyber_orb.tscn")
-const ProceduralGenerator = preload("res://scenes/level/procedural_generator.gd")
 
 var enemies_defeated: int = 0
 var next_boss_kill_milestone: int = 50
@@ -53,23 +52,9 @@ func _get_settings_manager() -> Node:
 	return get_node_or_null("/root/SettingsManager")
 
 func _ready() -> void:
-	var cm = get_node_or_null("/root/CampaignManager")
-	if cm and cm.is_campaign_mode:
-		if wave_timer:
-			wave_timer.stop()
-			
-		var gen = ProceduralGenerator.generate_level(self, cm.current_floor)
-		if is_instance_valid(player):
-			player.global_position = gen["player_start"]
-			
-		var header_text = "ECLIPSE TOWER - FLOOR %d / 10" % cm.current_floor
-		if cm.current_floor == 10:
-			header_text = "ECLIPSE PENTHOUSE - FINAL BOSS!"
-		FloatingText.spawn(get_tree().current_scene, player.global_position + Vector2(0, -60), header_text, Color(1.0, 0.85, 0.1), true)
-	else:
-		if wave_timer:
-			wave_timer.timeout.connect(_on_wave_timer_timeout)
-			wave_timer.start(1.8)
+	if wave_timer:
+		wave_timer.timeout.connect(_on_wave_timer_timeout)
+		wave_timer.start(1.8)
 	
 	if is_instance_valid(player):
 		player.player_died.connect(_on_player_died)

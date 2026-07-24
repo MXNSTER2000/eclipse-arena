@@ -1,33 +1,81 @@
-[gd_scene load_steps=7 format=3 uid="uid://campaign_level_scene_001"]
+[gd_scene load_steps=8 format=3 uid="uid://room_template_a_scene_001"]
 
-[ext_resource type="Script" path="res://scenes/level/campaign_level.gd" id="1_campaign_level_script"]
+[ext_resource type="Script" path="res://scenes/level/room_base.gd" id="1_room_base_script"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player_scene"]
-[ext_resource type="PackedScene" path="res://scenes/ui/mobile_layout.tscn" id="3_mobile_layout_scene"]
-[ext_resource type="PackedScene" path="res://scenes/ui/game_over_overlay.tscn" id="4_game_over_scene"]
-[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="5_pause_menu_scene"]
+[ext_resource type="PackedScene" path="res://scenes/level/elevator_exit.tscn" id="3_elevator_exit_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/mobile_layout.tscn" id="4_mobile_layout_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/game_over_overlay.tscn" id="5_game_over_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="6_pause_menu_scene"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/swarm_enemy.tscn" id="7_swarm_scene"]
 
-[sub_resource type="TileSet" id="TileSet_arena"]
-tile_size = Vector2i(64, 64)
-
-[node name="CampaignLevel" type="Node2D"]
+[node name="RoomTemplateA" type="Node2D"]
 y_sort_enabled = true
-script = ExtResource("1_campaign_level_script")
+script = ExtResource("1_room_base_script")
+enemy_scene = ExtResource("7_swarm_scene")
 
 [node name="DarkBackground" type="ColorRect" parent="."]
 z_index = -10
-offset_left = -4000.0
-offset_top = -4000.0
-offset_right = 4000.0
-offset_bottom = 4000.0
+offset_left = -3000.0
+offset_top = -3000.0
+offset_right = 3000.0
+offset_bottom = 3000.0
 mouse_filter = 2
 color = Color(0.04, 0.04, 0.07, 1)
 
-[node name="Player" parent="." instance=ExtResource("2_player_scene")]
+[node name="FloorVisual" type="Polygon2D" parent="."]
+z_index = -5
+color = Color(0.12, 0.1, 0.16, 0.98)
+polygon = PackedVector2Array(0, -500, 1000, 0, 0, 500, -1000, 0)
+
+[node name="FloorBorder" type="Line2D" parent="FloorVisual"]
+points = PackedVector2Array(0, -500, 1000, 0, 0, 500, -1000, 0, 0, -500)
+width = 4.0
+default_color = Color(0, 0.95, 1, 0.6)
+
+[node name="WallCollisions" type="StaticBody2D" parent="."]
+
+[node name="WallCol1" type="CollisionPolygon2D" parent="WallCollisions"]
+polygon = PackedVector2Array(0, -500, 1000, 0, 1030, 0, 0, -530)
+
+[node name="WallCol2" type="CollisionPolygon2D" parent="WallCollisions"]
+polygon = PackedVector2Array(1000, 0, 0, 500, 0, 530, 1030, 0)
+
+[node name="WallCol3" type="CollisionPolygon2D" parent="WallCollisions"]
+polygon = PackedVector2Array(0, 500, -1000, 0, -1030, 0, 0, 530)
+
+[node name="WallCol4" type="CollisionPolygon2D" parent="WallCollisions"]
+polygon = PackedVector2Array(-1000, 0, 0, -500, 0, -530, -1030, 0)
 
 [node name="Camera2D" type="Camera2D" parent="."]
-zoom = Vector2(1.7, 1.7)
+zoom = Vector2(1.5, 1.5)
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
+
+[node name="YSortContainer" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="ElevatorExit" parent="YSortContainer" instance=ExtResource("3_elevator_exit_scene")]
+position = Vector2(0, -380)
+
+[node name="Player" parent="YSortContainer" instance=ExtResource("2_player_scene")]
+position = Vector2(0, 200)
+
+[node name="EnemySpawns" type="Node2D" parent="YSortContainer"]
+
+[node name="Marker1" type="Marker2D" parent="YSortContainer/EnemySpawns" groups=["spawn_points"]]
+position = Vector2(-400, -100)
+
+[node name="Marker2" type="Marker2D" parent="YSortContainer/EnemySpawns" groups=["spawn_points"]]
+position = Vector2(400, -100)
+
+[node name="Marker3" type="Marker2D" parent="YSortContainer/EnemySpawns" groups=["spawn_points"]]
+position = Vector2(-300, 100)
+
+[node name="Marker4" type="Marker2D" parent="YSortContainer/EnemySpawns" groups=["spawn_points"]]
+position = Vector2(300, 100)
+
+[node name="Marker5" type="Marker2D" parent="YSortContainer/EnemySpawns" groups=["spawn_points"]]
+position = Vector2(0, -200)
 
 [node name="UI" type="CanvasLayer" parent="."]
 
@@ -311,28 +359,8 @@ theme_override_font_sizes/font_size = 11
 text = "R-Click: Move
 ESC / P: Pause"
 
-[node name="KillStreakBanner" type="Label" parent="UI/Control"]
-visible = false
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -200.0
-offset_top = 60.0
-offset_right = 200.0
-offset_bottom = 100.0
-grow_horizontal = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.1, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
-theme_override_constants/shadow_offset_x = 2
-theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 28
-text = "DOUBLE KILL!"
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="MobileLayout" parent="UI/Control" instance=ExtResource("4_mobile_layout_scene")]
 
-[node name="MobileLayout" parent="UI/Control" instance=ExtResource("3_mobile_layout_scene")]
+[node name="GameOverOverlay" parent="UI" instance=ExtResource("5_game_over_scene")]
 
-[node name="GameOverOverlay" parent="UI" instance=ExtResource("4_game_over_scene")]
-
-[node name="PauseMenu" parent="UI" instance=ExtResource("5_pause_menu_scene")]
+[node name="PauseMenu" parent="UI" instance=ExtResource("6_pause_menu_scene")]

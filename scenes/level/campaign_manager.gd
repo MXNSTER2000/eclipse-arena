@@ -3,6 +3,8 @@ extends Node
 signal floor_changed(floor_num: int)
 signal campaign_completed
 
+@export var available_rooms: Array[PackedScene] = []
+
 var is_campaign_mode: bool = false
 var current_floor: int = 1
 var max_floors: int = 10
@@ -25,20 +27,34 @@ func start_campaign() -> void:
 	bonus_max_hp = 0
 	bonus_crit_chance = 0.0
 	
-	get_tree().change_scene_to_file("res://scenes/level/campaign_level.tscn")
+	_load_current_floor_room()
 
 func go_to_elevator_hub() -> void:
 	get_tree().change_scene_to_file("res://scenes/level/elevator_hub.tscn")
+
+func load_next_floor() -> void:
+	advance_floor()
 
 func advance_floor() -> void:
 	if current_floor < max_floors:
 		current_floor += 1
 		floor_changed.emit(current_floor)
-		get_tree().change_scene_to_file("res://scenes/level/campaign_level.tscn")
+		_load_current_floor_room()
 	else:
 		campaign_completed.emit()
 		is_campaign_mode = false
 		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
+
+func _load_current_floor_room() -> void:
+	if available_rooms.size() > 0:
+		var room_idx = randi() % available_rooms.size()
+		var chosen_room = available_rooms[room_idx]
+		if chosen_room:
+			get_tree().change_scene_to_packed(chosen_room)
+			return
+			
+	# Fallback if available_rooms is empty
+	get_tree().change_scene_to_file("res://scenes/level/room_template_a.tscn")
 
 func reset_campaign() -> void:
 	is_campaign_mode = false

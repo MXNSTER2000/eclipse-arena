@@ -1,10 +1,10 @@
-class_name CampaignLevel
+class_name RoomBase
 extends Node2D
 
-const CYBER_ORB_SCENE = preload("res://scenes/items/cyber_orb.tscn")
+@export var enemy_scene: PackedScene = preload("res://scenes/enemy/swarm_enemy.tscn")
 
-@onready var camera: Camera2D = $Camera2D
-@onready var player: Player = $Player
+@onready var camera: Camera2D = get_node_or_null("Camera2D") as Camera2D
+@onready var player: Player = get_node_or_null("YSortContainer/Player") as Player
 
 # HUD Node References
 @onready var floor_header_label: Label = get_node_or_null("UI/Control/TopHeaderCard/VBox/FloorHeaderLabel") as Label
@@ -18,10 +18,11 @@ const CYBER_ORB_SCENE = preload("res://scenes/items/cyber_orb.tscn")
 @onready var spin_cd_overlay: ColorRect = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownOverlay") as ColorRect
 @onready var spin_cd_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownLabel") as Label
 
-@onready var kill_streak_banner: Label = get_node_or_null("UI/Control/KillStreakBanner") as Label
-@onready var game_over_overlay: Control = $UI/GameOverOverlay
+@onready var game_over_overlay: Control = get_node_or_null("UI/GameOverOverlay") as Control
 @onready var pause_menu: Control = get_node_or_null("UI/PauseMenu") as Control
 
+var spawn_markers: Array[Marker2D] = []
+var alive_enemies_count: int = 0
 var enemies_defeated_this_floor: int = 0
 var combo_count: int = 0
 var combo_timer: float = 0.0
@@ -33,13 +34,9 @@ func _get_settings_manager() -> Node:
 func _ready() -> void:
 	var cm = get_node_or_null("/root/CampaignManager")
 	var current_fl = cm.current_floor if cm else 1
-	
-	# Generate Procedural Floor Level
-	var gen = ProceduralGenerator.generate_level(self, current_fl)
-	if is_instance_valid(player):
-		player.global_position = gen["player_start"]
-		if cm:
-			cm.apply_buffs_to_player(player)
+
+	if is_instance_valid(player) and cm:
+		cm.apply_buffs_to_player(player)
 
 	# Connect Player Signals
 	if is_instance_valid(player):
@@ -53,11 +50,70 @@ func _ready() -> void:
 		_on_player_health_changed(player.current_health, player.max_health)
 		_on_dash_charges_updated(player.current_dash_charges, player.max_dash_charges, 1.0)
 
-	# Update Sector Header Card
-	_update_floor_sector_header(current_fl)
-	_update_ui()
+	_update_floor_header(current_fl)
+	_collect_spawn_markers()
+	_spawn_enemies_at_markers(current_fl)
 
-func _update_floor_sector_header(floor_num: int) -> void:
+func _collect_spawn_markers() -> void:
+	spawn_markers.clear()
+	var spawn_parent = get_node_or_null("YSortContainer/EnemySpawns")
+	if is_instance_valid(spawn_parent):
+		for child in spawn_parent.get_children():
+			if child is Marker2D:
+				spawn_markers.append(child)
+				
+	if spawn_markers.is_empty():
+		for node in get_tree().get_nodes_in_group("spawn_points"):
+			if node is Marker2D:
+				spawn_markers.append(node)
+
+func _spawn_enemies_at_markers(floor_num: int) -> void:
+	alive_enemies_count = 0
+	var ysort_container = get_node_or_null("YSortContainer")
+	if not is_instance_valid(ysort_container):
+		ysort_container = self
+
+	for marker in spawn_markers:
+		var scene_to_spawn = enemy_scene
+		if not is_instance_valid(scene_to_spawn):
+			scene_to_spawn = preload("res://scenes/enemy/swarm_enemy.tscn")
+			
+		var enemy_inst = scene_to_spawn.instantiate() as Node2D
+		if is_instance_valid(enemy_inst):
+			enemy_inst.global_position = marker.global_position
+			
+			# Scale enemy health/damage with floor
+			if "max_health" in enemy_inst:
+				enemy_inst.max_health += (floor_num - 1) * 15
+				enemy_inst.current_health = enemy_inst.max_health
+			if "attack_damage" in enemy_inst:
+				enemy_inst.attack_damage += (floor_num - 1) * 2
+
+			ysort_container.add_child(enemy_inst)
+			alive_enemies_count += 1
+
+			if enemy_inst.has_signal("died"):
+				enemy_inst.died.connect(_on_enemy_died)
+
+	_update_ui()
+	
+	if alive_enemies_count == 0:
+		_unlock_elevator()
+
+func _on_enemy_died(_inst: Node) -> void:
+	alive_enemies_count -= 1
+	enemies_defeated_this_floor += 1
+	_update_ui()
+	
+	if alive_enemies_count <= 0:
+		_unlock_elevator()
+
+func _unlock_elevator() -> void:
+	var elevator = find_child("ElevatorExit", true, false)
+	if is_instance_valid(elevator) and elevator.has_method("unlock"):
+		elevator.unlock()
+
+func _update_floor_header(floor_num: int) -> void:
 	var sector_name = "SECURITY SECTOR"
 	if floor_num >= 4 and floor_num <= 6:
 		sector_name = "R&D CYBERNETICS LAB"
