@@ -6,6 +6,7 @@ signal quit_requested
 
 @onready var stats_label: Label = $CenterContainer/VBoxContainer/StatsLabel
 @onready var restart_button: Button = $CenterContainer/VBoxContainer/RestartButton
+@onready var main_menu_button: Button = get_node_or_null("CenterContainer/VBoxContainer/MainMenuButton") as Button
 @onready var quit_button: Button = $CenterContainer/VBoxContainer/QuitButton
 
 func _ready() -> void:
@@ -13,6 +14,8 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	if restart_button:
 		restart_button.pressed.connect(_on_restart_pressed)
+	if main_menu_button:
+		main_menu_button.pressed.connect(_on_main_menu_pressed)
 	if quit_button:
 		quit_button.pressed.connect(_on_quit_pressed)
 
@@ -33,6 +36,10 @@ func _on_restart_pressed() -> void:
 	restart_requested.emit()
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+func _on_main_menu_pressed() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 
 func _on_quit_pressed() -> void:
 	quit_requested.emit()

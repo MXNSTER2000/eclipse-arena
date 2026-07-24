@@ -11,6 +11,7 @@ signal pause_state_changed(is_paused: bool)
 @onready var resume_button: Button = $CenterContainer/MainPanel/ResumeButton
 @onready var settings_button: Button = $CenterContainer/MainPanel/SettingsButton
 @onready var restart_button: Button = $CenterContainer/MainPanel/RestartButton
+@onready var main_menu_button: Button = get_node_or_null("CenterContainer/MainPanel/MainMenuButton") as Button
 @onready var quit_button: Button = $CenterContainer/MainPanel/QuitButton
 
 # Settings Panel Controls
@@ -47,6 +48,8 @@ func _ready() -> void:
 		settings_button.pressed.connect(_on_settings_pressed)
 	if restart_button:
 		restart_button.pressed.connect(_on_restart_pressed)
+	if main_menu_button:
+		main_menu_button.pressed.connect(_on_main_menu_pressed)
 	if quit_button:
 		quit_button.pressed.connect(_on_quit_pressed)
 		
@@ -184,6 +187,10 @@ func _on_reset_pressed() -> void:
 func _on_restart_pressed() -> void:
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+func _on_main_menu_pressed() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 
 func _on_quit_pressed() -> void:
 	get_tree().paused = false
