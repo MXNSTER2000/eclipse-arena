@@ -146,9 +146,9 @@ func take_damage(amount: int, is_crit: bool = false, knockback_dir: Vector2 = Ve
 		knockback_velocity = knockback_dir.normalized() * 320.0
 
 	# Spawn Floating Combat Text
-	var text_color = Color(1.0, 0.3, 0.15) if is_crit else Color(1.0, 0.85, 0.25)
 	var text_str = "CRIT %d!" % amount if is_crit else "%d" % amount
-	FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -18), text_str, text_color, is_crit)
+	var text_type = FloatingText.TextType.CRIT if is_crit else FloatingText.TextType.NORMAL
+	FloatingText.spawn(get_tree().current_scene, text_str, global_position + Vector2(0, -18), text_type)
 
 	# Visual hit flash
 	if visual_capsule:
@@ -169,7 +169,7 @@ func apply_stun(duration: float = 0.5, scatter_impulse: Vector2 = Vector2.ZERO) 
 	if scatter_impulse.length_squared() > 0.01:
 		knockback_velocity = scatter_impulse
 	state_timer = duration
-	FloatingText.spawn(get_tree().current_scene, global_position + Vector2(0, -18), "STUNNED!", Color(0.9, 0.9, 0.2), false)
+	FloatingText.spawn(get_tree().current_scene, "STUNNED!", global_position + Vector2(0, -18), FloatingText.TextType.NORMAL)
 	if visual_capsule:
 		var tween = create_tween()
 		tween.tween_property(visual_capsule, "modulate", Color(0.6, 0.6, 0.6, 1.0), 0.08)

@@ -53,11 +53,11 @@ func _on_body_entered(body: Node2D) -> void:
 		if type == OrbType.HEALTH:
 			if "current_health" in body and "max_health" in body:
 				body.current_health = min(body.max_health, body.current_health + 5)
-				FloatingText.spawn(get_tree().current_scene, global_position, "+5 HP", Color(0.0, 0.95, 1.0), true)
+				FloatingText.spawn(get_tree().current_scene, "+5 HP", global_position, FloatingText.TextType.HEAL)
 		else:
 			var main_scene = get_tree().current_scene
 			if "enemies_defeated" in main_scene:
-				FloatingText.spawn(get_tree().current_scene, global_position, "+25 ENERGY", Color(1.0, 0.85, 0.1), true)
+				FloatingText.spawn(get_tree().current_scene, "+25 ENERGY", global_position, FloatingText.TextType.MARK_DASH)
 
 		# Shrink pickup animation
 		var tween = create_tween()
