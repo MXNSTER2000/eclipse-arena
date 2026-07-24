@@ -15,6 +15,7 @@ var screen_shake_scale: float = 1.0
 
 # UI
 var show_mobile_controls: bool = false
+var basic_attack_auto_lock: bool = true
 
 # Input Keybindings Dictionary (action_name -> Keycode int)
 var custom_keybindings: Dictionary = {
@@ -53,6 +54,7 @@ func load_settings() -> void:
 		fullscreen = config.get_value("video", "fullscreen", false)
 		screen_shake_scale = config.get_value("video", "screen_shake_scale", 1.0)
 		show_mobile_controls = config.get_value("ui", "show_mobile_controls", false)
+		basic_attack_auto_lock = config.get_value("gameplay", "basic_attack_auto_lock", true)
 
 		for action in custom_keybindings.keys():
 			var saved_code = config.get_value("input", action, custom_keybindings[action])
@@ -66,6 +68,7 @@ func save_settings() -> void:
 	config.set_value("video", "fullscreen", fullscreen)
 	config.set_value("video", "screen_shake_scale", screen_shake_scale)
 	config.set_value("ui", "show_mobile_controls", show_mobile_controls)
+	config.set_value("gameplay", "basic_attack_auto_lock", basic_attack_auto_lock)
 
 	for action in custom_keybindings.keys():
 		config.set_value("input", action, custom_keybindings[action])
@@ -80,6 +83,7 @@ func reset_to_defaults() -> void:
 	fullscreen = false
 	screen_shake_scale = 1.0
 	show_mobile_controls = false
+	basic_attack_auto_lock = true
 	custom_keybindings = {
 		"move_left": KEY_A,
 		"move_right": KEY_D,

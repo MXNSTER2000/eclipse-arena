@@ -26,6 +26,7 @@ signal pause_state_changed(is_paused: bool)
 @onready var shake_slider: HSlider = $CenterContainer/SettingsPanel/GridContainer/ShakeSlider
 @onready var shake_val_label: Label = $CenterContainer/SettingsPanel/GridContainer/ShakeValLabel
 @onready var mobile_check: CheckBox = $CenterContainer/SettingsPanel/GridContainer/MobileCheck
+@onready var basic_auto_lock_check: CheckBox = $CenterContainer/SettingsPanel/GridContainer/BasicAutoLockCheck
 
 @onready var spin_key_button: Button = $CenterContainer/SettingsPanel/GridContainer/SpinKeyButton
 @onready var dash_key_button: Button = $CenterContainer/SettingsPanel/GridContainer/DashKeyButton
@@ -150,6 +151,8 @@ func _populate_settings_ui() -> void:
 		if shake_val_label: shake_val_label.text = "%d%%" % int(sm.screen_shake_scale * 100)
 	if mobile_check:
 		mobile_check.button_pressed = sm.show_mobile_controls
+	if basic_auto_lock_check:
+		basic_auto_lock_check.button_pressed = sm.basic_attack_auto_lock
 
 	if spin_key_button:
 		var code = temp_keybindings.get("skill_blade_spin", KEY_2)
@@ -167,6 +170,7 @@ func _on_apply_pressed() -> void:
 		if fullscreen_check: sm.fullscreen = fullscreen_check.button_pressed
 		if shake_slider: sm.screen_shake_scale = shake_slider.value
 		if mobile_check: sm.show_mobile_controls = mobile_check.button_pressed
+		if basic_auto_lock_check: sm.basic_attack_auto_lock = basic_auto_lock_check.button_pressed
 		sm.custom_keybindings = temp_keybindings.duplicate()
 		sm.save_settings()
 		

@@ -82,6 +82,8 @@ var attack_cooldown_timer: float = 0.0
 var attack_cooldown: float = 0.22
 var combo_step: int = 0 # 0: Quick Slash, 1: Reverse Cleave, 2: Heavy Spin Finisher
 var combo_reset_timer: float = 0.0
+var attack_facing_direction: Vector2 = Vector2.RIGHT
+var basic_finisher_aoe_radius: float = 115.0
 
 # Click to Move & Mobile Analog variables
 var target_move_position: Vector2 = Vector2.ZERO
@@ -126,14 +128,14 @@ func _process(_delta: float) -> void:
 	if Input.is_action_pressed("basic_attack") and not is_dashing and attack_cooldown_timer <= 0.0:
 		_perform_basic_attack()
 
-	# Aim attack arc and facing indicator toward target or mouse position
+	if is_attacking:
+		_apply_facing_direction(attack_facing_direction)
+		return
+
+	# Aim attack arc and facing indicator toward mouse position when not attacking
 	var mouse_pos = get_global_mouse_position()
 	var facing_dir = (mouse_pos - global_position).normalized()
-	if facing_dir.length_squared() > 0.01:
-		var angle = facing_dir.angle()
-		basic_attack_area.rotation = angle
-		if facing_indicator:
-			facing_indicator.rotation = angle
+	_apply_facing_direction(facing_dir)
 
 func _physics_process(delta: float) -> void:
 	if invincibility_timer > 0.0:
@@ -262,6 +264,23 @@ func _find_nearest_target_in_range(range_px: float = 280.0) -> Node2D:
 				nearest = enemy
 	return nearest
 
+func _is_basic_attack_auto_lock_enabled() -> bool:
+	var sm = get_node_or_null("/root/SettingsManager")
+	if sm and "basic_attack_auto_lock" in sm:
+		return sm.basic_attack_auto_lock
+
+	return true
+
+func _apply_facing_direction(facing_dir: Vector2) -> void:
+	if facing_dir.length_squared() <= 0.01:
+		return
+
+	attack_facing_direction = facing_dir.normalized()
+	var angle = attack_facing_direction.angle()
+	basic_attack_area.rotation = angle
+	if facing_indicator:
+		facing_indicator.rotation = angle
+
 func _perform_basic_attack() -> void:
 	if is_attacking or attack_cooldown_timer > 0.0:
 		return
@@ -275,8 +294,8 @@ func _perform_basic_attack() -> void:
 	attack_timer = cur_duration
 	attack_cooldown_timer = cur_cooldown
 
-	# TARGET-LOCK MAGNET: Auto-aim & Magnet step toward nearest enemy
-	var nearest_enemy = _find_nearest_target_in_range(300.0)
+	# TARGET-LOCK MAGNET: Auto-aim & Magnet step toward nearest enemy when enabled.
+	var nearest_enemy = _find_nearest_target_in_range(300.0) if _is_basic_attack_auto_lock_enabled() else null
 	var facing_dir: Vector2
 	if is_instance_valid(nearest_enemy):
 		facing_dir = (nearest_enemy.global_position - global_position).normalized()
@@ -286,10 +305,7 @@ func _perform_basic_attack() -> void:
 		var mouse_pos = get_global_mouse_position()
 		facing_dir = (mouse_pos - global_position).normalized()
 
-	if facing_dir.length_squared() > 0.01:
-		basic_attack_area.rotation = facing_dir.angle()
-		if facing_indicator:
-			facing_indicator.rotation = facing_dir.angle()
+	_apply_facing_direction(facing_dir)
 
 	# LAM CORE LOOP: If player has Dagger Marks, execute Enhanced Dash-Slash!
 	if dagger_marks > 0:
@@ -319,10 +335,28 @@ func _perform_basic_attack() -> void:
 	combo_step = (combo_step + 1) % 3
 	combo_reset_timer = 1.0
 
-	# Area damage detection
-	var bodies = basic_attack_area.get_overlapping_bodies()
+	# Area damage detection. Hits 1-2 use the directional cleave, hit 3 uses a radial AoE.
+	var bodies: Array = []
+	if is_finisher:
+		var aoe_query = PhysicsShapeQueryParameters2D.new()
+		var circle_shape = CircleShape2D.new()
+		circle_shape.radius = basic_finisher_aoe_radius
+		aoe_query.shape = circle_shape
+		aoe_query.transform = Transform2D(0.0, global_position)
+		aoe_query.collision_mask = basic_attack_area.collision_mask
+		aoe_query.collide_with_bodies = true
+		aoe_query.collide_with_areas = false
+
+		var aoe_results = get_world_2d().direct_space_state.intersect_shape(aoe_query)
+		for res in aoe_results:
+			var collider = res.get("collider")
+			if collider and not bodies.has(collider):
+				bodies.append(collider)
+	else:
+		bodies = basic_attack_area.get_overlapping_bodies()
+
 	var col_poly = basic_attack_area.get_node_or_null("CollisionPolygon2D") as CollisionPolygon2D
-	if col_poly and col_poly.polygon.size() > 0:
+	if not is_finisher and col_poly and col_poly.polygon.size() > 0:
 		var query = PhysicsShapeQueryParameters2D.new()
 		var poly_shape = ConvexPolygonShape2D.new()
 		poly_shape.points = col_poly.polygon
@@ -357,28 +391,46 @@ func _perform_basic_attack() -> void:
 
 			FloatingText.spawn(get_tree().current_scene, str(final_dmg), body.global_position, FloatingText.TextType.CRIT if is_crit else FloatingText.TextType.NORMAL)
 
-	# 3rd Hit Finisher grants 1 bonus Dagger Mark!
+	# 3rd Hit Finisher is a radial AoE burst.
 	if is_finisher:
-		dagger_marks = min(max_dagger_marks, dagger_marks + 1)
 		_apply_hitstop(0.04)
 
-	# Visual flash for Basic Attack Combo
-	basic_attack_area.visible = true
-	if is_overclock_active:
-		basic_attack_area.modulate = Color(1.0, 0.85, 0.1, 0.95)
-	elif is_finisher:
-		basic_attack_area.modulate = Color(1.0, 0.0, 0.8, 0.95)
-	else:
-		basic_attack_area.modulate = Color(0.0, 0.95, 1.0, 0.90)
-	
 	if attack_tween and attack_tween.is_running():
 		attack_tween.kill()
-		
+
+	basic_attack_area.visible = false
+	blade_spin_area.visible = false
+
 	attack_tween = create_tween()
-	attack_tween.tween_property(basic_attack_area, "modulate:a", 0.0, 0.14)
-	attack_tween.tween_callback(func():
-		basic_attack_area.visible = false
-	)
+	if is_finisher:
+		# Visual flash for the 3rd-hit AoE finisher.
+		var finisher_visual_scale = basic_finisher_aoe_radius / 190.0
+		blade_spin_area.visible = true
+		blade_spin_area.scale = Vector2(finisher_visual_scale * 0.45, finisher_visual_scale * 0.45)
+		blade_spin_area.modulate = Color(1.0, 0.0, 0.8, 0.95)
+
+		if spin_tween and spin_tween.is_running():
+			spin_tween.kill()
+
+		attack_tween.set_parallel(true)
+		attack_tween.tween_property(blade_spin_area, "scale", Vector2(finisher_visual_scale, finisher_visual_scale), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		attack_tween.tween_property(blade_spin_area, "modulate:a", 0.0, 0.16)
+		attack_tween.chain().tween_callback(func():
+			blade_spin_area.visible = false
+			blade_spin_area.scale = Vector2.ONE
+		)
+	else:
+		# Visual flash for normal directional cleaves.
+		basic_attack_area.visible = true
+		if is_overclock_active:
+			basic_attack_area.modulate = Color(1.0, 0.85, 0.1, 0.95)
+		else:
+			basic_attack_area.modulate = Color(0.0, 0.95, 1.0, 0.90)
+
+		attack_tween.tween_property(basic_attack_area, "modulate:a", 0.0, 0.14)
+		attack_tween.tween_callback(func():
+			basic_attack_area.visible = false
+		)
 
 func _fire_cyber_wave(dir: Vector2) -> void:
 	if CYBER_WAVE_SCENE:
