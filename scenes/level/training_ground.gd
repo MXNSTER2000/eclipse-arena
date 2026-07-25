@@ -72,9 +72,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_reset_cooldowns_pressed()
 
 func trigger_camera_shake(intensity: float = 6.0) -> void:
-	camera_shake_intensity = maxf(camera_shake_intensity, intensity)
+	if is_instance_valid(player) and is_instance_valid(player.camera) and player.camera.has_method("trigger_shake"):
+		player.camera.trigger_shake(intensity)
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	# Keep Overclock active if Infinite Overclock mode is enabled
 	if is_infinite_overclock and is_instance_valid(player) and is_instance_valid(player.skills):
 		player.skills.overclock_active_timer = 999.0
@@ -89,19 +90,6 @@ func _process(delta: float) -> void:
 	damage_entries = valid_entries
 
 	_update_stats_ui()
-
-	if is_instance_valid(player) and is_instance_valid(camera):
-		var mouse_pos = get_global_mouse_position()
-		var look_ahead = (mouse_pos - player.global_position) * 0.15
-		look_ahead = look_ahead.limit_length(100.0)
-		var target_pos = player.global_position + look_ahead
-		camera.global_position = camera.global_position.lerp(target_pos, 10.0 * delta)
-		
-		if camera_shake_intensity > 0.0:
-			camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * camera_shake_intensity
-			camera_shake_intensity = move_toward(camera_shake_intensity, 0.0, 30.0 * delta)
-		else:
-			camera.offset = Vector2.ZERO
 
 func record_damage(amount: int, _is_crit: bool) -> void:
 	total_damage_dealt += amount

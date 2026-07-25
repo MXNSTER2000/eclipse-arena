@@ -57,8 +57,14 @@ func _ready() -> void:
 		player.blade_spin_cooldown_updated.connect(_on_blade_spin_cooldown_updated)
 		if player.has_signal("ultimate_cooldown_updated"):
 			player.ultimate_cooldown_updated.connect(_on_ultimate_cooldown_updated)
-		if player.has_signal("hit_impact_occurred"):
-			player.hit_impact_occurred.connect(trigger_camera_shake)
+		if is_instance_valid(player.combat):
+			if player.combat.has_signal("hit_impact_occurred"):
+				player.combat.hit_impact_occurred.connect(trigger_camera_shake)
+			if player.combat.has_signal("combo_updated"):
+				player.combat.connect("combo_updated", func(count, _tier):
+					combo_count = count
+					_update_ui()
+				)
 			
 		_on_player_health_changed(player.current_health, player.max_health)
 		_on_dash_charges_updated(player.current_dash_charges, player.max_dash_charges, 1.0)
@@ -142,6 +148,8 @@ func _apply_floor_scaling_to_enemy(enemy_inst: Node2D, floor_num: int) -> void:
 func _on_enemy_died(_inst: Node) -> void:
 	alive_enemies_count -= 1
 	enemies_defeated_this_floor += 1
+	if is_instance_valid(player) and is_instance_valid(player.combat) and player.combat.has_method("register_combo_hit"):
+		player.combat.register_combo_hit(1)
 	_update_ui()
 	
 	if alive_enemies_count <= 0:
@@ -165,32 +173,16 @@ func _update_floor_header(floor_num: int) -> void:
 	if is_instance_valid(floor_header_label):
 		floor_header_label.text = text
 
-func _process(delta: float) -> void:
-	if combo_timer > 0.0:
-		combo_timer -= delta
-		if combo_timer <= 0.0:
-			combo_count = 0
-			_update_ui()
-			if is_instance_valid(player) and player.has_method("set_flow_buff"):
-				player.set_flow_buff(false)
-
-	if is_instance_valid(player) and is_instance_valid(camera):
-		var mouse_pos = get_global_mouse_position()
-		var look_ahead = (mouse_pos - player.global_position) * 0.15
-		look_ahead = look_ahead.limit_length(100.0)
-		var target_pos = player.global_position + look_ahead
-		camera.global_position = camera.global_position.lerp(target_pos, 10.0 * delta)
-		
-		if camera_shake_intensity > 0.0:
-			camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * camera_shake_intensity
-			camera_shake_intensity = move_toward(camera_shake_intensity, 0.0, 30.0 * delta)
-		else:
-			camera.offset = Vector2.ZERO
+func _process(_delta: float) -> void:
+	pass
 
 func trigger_camera_shake(intensity: float = 6.0) -> void:
-	var sm = _get_settings_manager()
-	var scale_factor = sm.screen_shake_scale if is_instance_valid(sm) else 1.0
-	camera_shake_intensity = maxf(camera_shake_intensity, intensity * scale_factor)
+	if is_instance_valid(player) and is_instance_valid(player.camera) and player.camera.has_method("trigger_shake"):
+		player.camera.trigger_shake(intensity)
+	else:
+		var sm = _get_settings_manager()
+		var scale_factor = sm.screen_shake_scale if is_instance_valid(sm) else 1.0
+		camera_shake_intensity = maxf(camera_shake_intensity, intensity * scale_factor)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:

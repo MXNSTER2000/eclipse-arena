@@ -5,7 +5,7 @@ extends Node2D
 @export var charger_enemy_scene: PackedScene = preload("res://scenes/enemy/charger_enemy.tscn")
 @export var swarm_enemy_scene: PackedScene = preload("res://scenes/enemy/swarm_enemy.tscn")
 @export var mini_boss_scene: PackedScene = preload("res://scenes/enemy/mini_boss.tscn")
-@export var camera_zoom: Vector2 = Vector2(1.0, 1.0)
+@export var camera_zoom: Vector2 = Vector2(1.7, 1.7)
 
 @onready var camera: Camera2D = $Camera2D
 @onready var player: Player = $Player

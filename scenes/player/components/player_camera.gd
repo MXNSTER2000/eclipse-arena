@@ -1,7 +1,7 @@
 class_name PlayerCamera
 extends Camera2D
 
-@export var zoom_level: Vector2 = Vector2(1.0, 1.0)
+@export var zoom_level: Vector2 = Vector2(1.7, 1.7)
 @export var look_ahead_max: float = 100.0
 @export var look_ahead_factor: float = 0.15
 
