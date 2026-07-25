@@ -2,6 +2,7 @@ class_name PlayerCombat
 extends Node
 
 signal combo_tier_changed(tier: int)
+signal combo_updated(count: int, tier: int)
 signal hit_impact_occurred(intensity: float)
 
 @export var attack_cooldown: float = 0.22
@@ -30,6 +31,8 @@ var parry_punish_timer: float = 0.0
 
 # Combo Tiers: 0: None, 1: Flow (5), 2: Frenzy (10), 3: Bloodlust (15), 4: Overdrive (25), 5: Untouchable (50)
 var combo_tier: int = 0
+var combo_count: int = 0
+var combo_timer: float = 0.0
 
 func _ready() -> void:
 	if player == null and get_parent() is Player:
@@ -59,6 +62,13 @@ func process_combat(_delta: float) -> void:
 		apply_facing_direction(attack_facing_direction)
 
 func physics_process_combat(delta: float) -> void:
+	# Combo Timer Decay
+	if combo_timer > 0.0:
+		combo_timer -= delta
+		if combo_timer <= 0.0:
+			combo_count = 0
+			update_combo_tier(combo_count)
+
 	# Timers
 	if combo_reset_timer > 0.0:
 		combo_reset_timer -= delta
@@ -133,8 +143,10 @@ func perform_basic_attack() -> void:
 	apply_facing_direction(facing_dir)
 
 	if is_instance_valid(player.skills) and player.skills.dagger_marks > 0:
-		player.skills.execute_lam_enhanced_dash_slash(facing_dir)
-		return
+		var dash_target = _find_nearest_target_in_range(player.skills.enhanced_dash_target_range)
+		if is_instance_valid(dash_target):
+			player.skills.execute_lam_enhanced_dash_slash(dash_target)
+			return
 
 	if is_instance_valid(player.skills) and player.skills.is_overclock_active:
 		player.skills.fire_cyber_wave(facing_dir)
@@ -355,7 +367,13 @@ func perform_execution(target: Node2D) -> void:
 				if enemy.has_method("apply_stun"):
 					enemy.apply_stun(1.0, fear_dir * 400.0)
 
+func register_combo_hit(amount: int = 1) -> void:
+	combo_count += amount
+	combo_timer = 2.5
+	update_combo_tier(combo_count)
+
 func update_combo_tier(count: int) -> void:
+	combo_count = count
 	var old_tier = combo_tier
 	if count >= 50:
 		combo_tier = 5
@@ -371,6 +389,7 @@ func update_combo_tier(count: int) -> void:
 		combo_tier = 0
 
 	combo_tier_changed.emit(combo_tier)
+	combo_updated.emit(combo_count, combo_tier)
 
 	if old_tier != combo_tier and combo_tier > 0:
 		var banner = ""

@@ -28,6 +28,8 @@ var knockback_velocity: Vector2 = Vector2.ZERO
 @onready var telegraph_indicator: Polygon2D = get_node_or_null("IsoGroundContainer/TelegraphIndicator")
 @onready var visual_swipe: Polygon2D = get_node_or_null("IsoGroundContainer/VisualSwipe")
 @onready var visual_capsule: Polygon2D = get_node_or_null("VisualCapsule")
+const BUTTON_PROMPT_SCENE = preload("res://scenes/ui/button_prompt.tscn")
+var prompt_inst: Node2D = null
 
 func _ready() -> void:
 	add_to_group("enemies")
@@ -36,11 +38,29 @@ func _ready() -> void:
 	if visual_swipe:
 		visual_swipe.visible = false
 
+	if BUTTON_PROMPT_SCENE:
+		prompt_inst = BUTTON_PROMPT_SCENE.instantiate() as Node2D
+		if prompt_inst:
+			prompt_inst.position = Vector2(0, -42)
+			prompt_inst.visible = false
+			add_child(prompt_inst)
+
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target_player):
 		var players = get_tree().get_nodes_in_group("player")
 		if players.size() > 0:
 			target_player = players[0]
+
+	if is_instance_valid(prompt_inst):
+		if health <= 5:
+			if prompt_inst.has_method("show_prompt"):
+				prompt_inst.show_prompt("[F]", "EXECUTE", Color(1.0, 0.2, 0.3, 1.0))
+		elif current_state == State.TELEGRAPHING:
+			if prompt_inst.has_method("show_prompt"):
+				prompt_inst.show_prompt("[F]", "PARRY!", Color(1.0, 0.85, 0.1, 1.0))
+		else:
+			if prompt_inst.has_method("hide_prompt"):
+				prompt_inst.hide_prompt()
 
 	match current_state:
 		State.CHASING:

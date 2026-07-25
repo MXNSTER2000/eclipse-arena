@@ -282,13 +282,18 @@ func perform_blade_spin() -> void:
 			player.blade_spin_area.visible = false
 	)
 
-func execute_lam_enhanced_dash_slash(facing_dir: Vector2) -> void:
+func execute_lam_enhanced_dash_slash(target_or_dir) -> void:
 	dagger_marks -= 1
 
-	var target = player.combat._find_nearest_target_in_range(enhanced_dash_target_range)
-	var dash_dir = facing_dir
-	if is_instance_valid(target):
-		dash_dir = (target.global_position - player.global_position).normalized()
+	var dash_dir = Vector2.RIGHT
+	if target_or_dir is Node2D and is_instance_valid(target_or_dir):
+		dash_dir = (target_or_dir.global_position - player.global_position).normalized()
+	elif target_or_dir is Vector2:
+		dash_dir = target_or_dir.normalized()
+	else:
+		var target = player.combat._find_nearest_target_in_range(enhanced_dash_target_range)
+		if is_instance_valid(target):
+			dash_dir = (target.global_position - player.global_position).normalized()
 
 	player.global_position += dash_dir * enhanced_dash_distance
 

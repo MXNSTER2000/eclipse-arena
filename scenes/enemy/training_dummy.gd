@@ -19,10 +19,19 @@ var attack_timer: float = 0.0
 @onready var type_label: Label = get_node_or_null("TypeLabel")
 
 const ENEMY_PROJECTILE_SCENE = preload("res://scenes/enemy/projectile/enemy_projectile.tscn")
+const BUTTON_PROMPT_SCENE = preload("res://scenes/ui/button_prompt.tscn")
+var prompt_inst: Node2D = null
 
 func _ready() -> void:
 	add_to_group("enemies")
 	add_to_group("training_dummies")
+	
+	if BUTTON_PROMPT_SCENE:
+		prompt_inst = BUTTON_PROMPT_SCENE.instantiate() as Node2D
+		if prompt_inst:
+			prompt_inst.position = Vector2(0, -68)
+			prompt_inst.visible = false
+			add_child(prompt_inst)
 	
 	match dummy_type:
 		DummyType.STATIC:
@@ -58,6 +67,17 @@ func _physics_process(delta: float) -> void:
 		if attack_timer >= attack_cooldown:
 			attack_timer = 0.0
 			_perform_dummy_attack()
+
+	if is_instance_valid(prompt_inst):
+		if dummy_type == DummyType.LOW_HP or (health <= float(max_health) * 0.25 and dummy_type != DummyType.STATIC):
+			if prompt_inst.has_method("show_prompt"):
+				prompt_inst.show_prompt("[F]", "EXECUTE", Color(1.0, 0.2, 0.3, 1.0))
+		elif dummy_type == DummyType.ATTACKING and attack_timer >= attack_cooldown - 0.6:
+			if prompt_inst.has_method("show_prompt"):
+				prompt_inst.show_prompt("[F]", "PARRY!", Color(1.0, 0.85, 0.1, 1.0))
+		else:
+			if prompt_inst.has_method("hide_prompt"):
+				prompt_inst.hide_prompt()
 
 func _perform_dummy_attack() -> void:
 	if not is_instance_valid(target_player):

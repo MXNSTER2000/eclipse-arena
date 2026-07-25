@@ -26,10 +26,12 @@ var spin_tween: Tween = null
 const PlayerMovementScript = preload("res://scenes/player/components/player_movement.gd")
 const PlayerCombatScript = preload("res://scenes/player/components/player_combat.gd")
 const PlayerSkillsScript = preload("res://scenes/player/components/player_skills.gd")
+const PlayerCameraScript = preload("res://scenes/player/components/player_camera.gd")
 
 @onready var movement: Node = $PlayerMovement
 @onready var combat: Node = $PlayerCombat
 @onready var skills: Node = $PlayerSkills
+@onready var camera: Node = get_node_or_null("PlayerCamera")
 
 @onready var basic_attack_area: Area2D = $IsoGroundContainer/BasicAttackArea
 @onready var blade_spin_area: Area2D = $IsoGroundContainer/BladeSpinArea

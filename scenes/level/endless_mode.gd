@@ -5,6 +5,7 @@ extends Node2D
 @export var charger_enemy_scene: PackedScene = preload("res://scenes/enemy/charger_enemy.tscn")
 @export var swarm_enemy_scene: PackedScene = preload("res://scenes/enemy/swarm_enemy.tscn")
 @export var mini_boss_scene: PackedScene = preload("res://scenes/enemy/mini_boss.tscn")
+@export var camera_zoom: Vector2 = Vector2(1.0, 1.0)
 
 @onready var camera: Camera2D = $Camera2D
 @onready var player: Player = $Player
@@ -51,6 +52,9 @@ func _get_settings_manager() -> Node:
 	return get_node_or_null("/root/SettingsManager")
 
 func _ready() -> void:
+	if is_instance_valid(camera):
+		camera.zoom = camera_zoom
+
 	if wave_timer:
 		wave_timer.timeout.connect(_on_wave_timer_timeout)
 		wave_timer.start(1.8)
@@ -72,6 +76,11 @@ func _ready() -> void:
 
 		if is_instance_valid(player.combat):
 			player.combat.hit_impact_occurred.connect(trigger_camera_shake)
+			if player.combat.has_signal("combo_updated"):
+				player.combat.connect("combo_updated", func(count, _tier):
+					combo_count = count
+					_update_ui()
+				)
 
 		_on_player_health_changed(player.current_health, player.max_health)
 
@@ -111,9 +120,12 @@ func _on_settings_changed() -> void:
 		mobile_layout.visible = sm.show_mobile_controls
 
 func trigger_camera_shake(intensity: float = 6.0) -> void:
-	var sm = _get_settings_manager()
-	var scale_factor = sm.screen_shake_scale if is_instance_valid(sm) else 1.0
-	camera_shake_intensity = maxf(camera_shake_intensity, intensity * scale_factor)
+	if is_instance_valid(player) and is_instance_valid(player.camera) and player.camera.has_method("trigger_shake"):
+		player.camera.trigger_shake(intensity)
+	else:
+		var sm = _get_settings_manager()
+		var scale_factor = sm.screen_shake_scale if is_instance_valid(sm) else 1.0
+		camera_shake_intensity = maxf(camera_shake_intensity, intensity * scale_factor)
 
 func _update_wave_spawn_rate() -> void:
 	if not is_instance_valid(wave_timer):
@@ -129,34 +141,10 @@ func _update_wave_spawn_rate() -> void:
 
 @onready var cyber_circuits: Node2D = get_node_or_null("DungeonPlatform/PlatformVisual/CyberCircuits") as Node2D
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if is_instance_valid(cyber_circuits):
 		var pulse = (sin(Time.get_ticks_msec() / 1000.0 * 2.5) + 1.0) / 2.0
 		cyber_circuits.modulate.a = 0.45 + pulse * 0.45
-
-	if combo_timer > 0.0:
-		combo_timer -= delta
-		if combo_timer <= 0.0:
-			combo_count = 0
-			_update_ui()
-			if is_instance_valid(player):
-				if player.has_method("update_combo_tier"):
-					player.update_combo_tier(0)
-				elif player.has_method("set_flow_buff"):
-					player.set_flow_buff(false)
-
-	if is_instance_valid(player) and is_instance_valid(camera):
-		var mouse_pos = get_global_mouse_position()
-		var look_ahead = (mouse_pos - player.global_position) * 0.15
-		look_ahead = look_ahead.limit_length(100.0)
-		var target_pos = player.global_position + look_ahead
-		camera.global_position = camera.global_position.lerp(target_pos, 10.0 * delta)
-		
-		if camera_shake_intensity > 0.0:
-			camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * camera_shake_intensity
-			camera_shake_intensity = move_toward(camera_shake_intensity, 0.0, 30.0 * delta)
-		else:
-			camera.offset = Vector2.ZERO
 
 func _on_wave_timer_timeout() -> void:
 	if not is_instance_valid(player):
@@ -272,13 +260,8 @@ func _on_enemy_died(enemy_inst = null) -> void:
 	_update_ui()
 	_update_wave_spawn_rate()
 	
-	combo_count += 1
-	combo_timer = 3.0
-	if is_instance_valid(player):
-		if player.has_method("update_combo_tier"):
-			player.update_combo_tier(combo_count)
-		elif player.has_method("set_flow_buff"):
-			player.set_flow_buff(combo_count >= 5)
+	if is_instance_valid(player) and is_instance_valid(player.combat) and player.combat.has_method("register_combo_hit"):
+		player.combat.register_combo_hit(1)
 
 	if is_instance_valid(enemy_inst):
 		var pos = enemy_inst.global_position
