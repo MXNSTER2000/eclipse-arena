@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://crdle2mgkk0iy" path="res://scenes/player/components/player_movement.gd" id="3_movement_script"]
 [ext_resource type="Script" uid="uid://dqln20egeh1es" path="res://scenes/player/components/player_combat.gd" id="4_combat_script"]
 [ext_resource type="Script" uid="uid://c3nprk3sk8fmt" path="res://scenes/player/components/player_skills.gd" id="5_skills_script"]
+[ext_resource type="Script" uid="uid://cyc8roloj67r6" path="res://scenes/player/components/skill_debug_gizmo.gd" id="6_gizmo_script"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_player_footprint"]
 radius = 7.0
@@ -80,7 +81,6 @@ color = Color(0, 0.95, 1, 1)
 polygon = PackedVector2Array(-10, -26, -11, -22, -7, -20, 0, -24, 7, -20, 11, -22, 10, -26, 6, -29, 0, -30, -6, -29)
 
 [node name="ChestPlate" type="Polygon2D" parent="VisualCapsule" unique_id=1760856116]
-visible = false
 color = Color(0.2, 0.25, 0.35, 1)
 polygon = PackedVector2Array(-6, -18, 0, -21, 6, -18, 5, -8, 0, -6, -5, -8)
 
@@ -143,5 +143,8 @@ script = ExtResource("3_movement_script")
 [node name="PlayerCombat" type="Node" parent="." unique_id=1606427250]
 script = ExtResource("4_combat_script")
 
-[node name="PlayerSkills" type="Node" parent="." unique_id=1594909009]
+[node name="PlayerSkills" type="Node" parent="." unique_id=2081519782]
 script = ExtResource("5_skills_script")
+
+[node name="SkillDebugGizmo" type="Node2D" parent="." unique_id=1812335609]
+script = ExtResource("6_gizmo_script")

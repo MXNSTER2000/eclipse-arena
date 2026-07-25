@@ -17,6 +17,14 @@ signal ultimate_cooldown_updated(current_cooldown: float, max_cooldown: float, a
 @export var ultimate_cooldown: float = 15.0
 @export var overclock_duration: float = 6.0
 
+# Skill Ranges & AoE Radii
+@export var blade_spin_radius: float = 120.0
+@export var enhanced_dash_target_range: float = 120.0
+@export var enhanced_dash_distance: float = 80.0
+@export var momentum_slash_step_distance: float = 36.0
+@export var momentum_slash_knockback: float = 360.0
+@export var cyber_wave_spawn_offset: float = 20.0
+
 @onready var player: Player = owner as Player
 
 # Dash State
@@ -175,7 +183,7 @@ func try_momentum_slash() -> void:
 			attack_dir = (mouse_pos - player.global_position).normalized()
 
 	player.combat.apply_facing_direction(attack_dir)
-	player.global_position += attack_dir * 36.0
+	player.global_position += attack_dir * momentum_slash_step_distance
 
 	var base_dmg = player.scaled_player_damage(int(round(player.base_attack_damage * 1.5)))
 	var is_crit = (randf() < player.crit_chance * 1.5)
@@ -188,7 +196,7 @@ func try_momentum_slash() -> void:
 	for body in bodies:
 		if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
 			var knock_dir = (body.global_position - player.global_position).normalized()
-			body.take_damage(final_dmg, is_crit, knock_dir * 450.0)
+			body.take_damage(final_dmg, is_crit, knock_dir * momentum_slash_knockback)
 			if is_instance_valid(player.combat) and player.combat.combo_tier >= 3 and player.current_health < player.max_health:
 				player.current_health = min(player.max_health, player.current_health + 1)
 
@@ -277,12 +285,12 @@ func perform_blade_spin() -> void:
 func execute_lam_enhanced_dash_slash(facing_dir: Vector2) -> void:
 	dagger_marks -= 1
 
-	var target = player.combat._find_nearest_target_in_range(360.0)
+	var target = player.combat._find_nearest_target_in_range(enhanced_dash_target_range)
 	var dash_dir = facing_dir
 	if is_instance_valid(target):
 		dash_dir = (target.global_position - player.global_position).normalized()
 
-	player.global_position += dash_dir * 80.0
+	player.global_position += dash_dir * enhanced_dash_distance
 
 	var heal_amount = 5 if is_overclock_active else 3
 	if player.current_health < player.max_health:
@@ -336,7 +344,7 @@ func fire_cyber_wave(dir: Vector2) -> void:
 	if player.CYBER_WAVE_SCENE:
 		var wave_inst = player.CYBER_WAVE_SCENE.instantiate() as Node2D
 		if is_instance_valid(wave_inst):
-			wave_inst.global_position = player.global_position + dir * 20.0
+			wave_inst.global_position = player.global_position + dir * cyber_wave_spawn_offset
 			if wave_inst.has_method("setup"):
 				wave_inst.setup(dir, player.scaled_player_damage(45), player)
 			player.get_tree().current_scene.add_child(wave_inst)

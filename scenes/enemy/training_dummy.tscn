@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://training_dummy_001"]
+
+[ext_resource type="Script" path="res://scenes/enemy/training_dummy.gd" id="1_dummy_script"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_dummy"]
+radius = 12.0
+height = 36.0
+
+[node name="TrainingDummy" type="CharacterBody2D" groups=["enemies", "training_dummies"]]
+y_sort_enabled = true
+collision_layer = 2
+collision_mask = 3
+script = ExtResource("1_dummy_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 0)
+shape = SubResource("CapsuleShape2D_dummy")
+
+[node name="IsoGroundContainer" type="Node2D" parent="."]
+scale = Vector2(1, 0.5)
+
+[node name="Shadow" type="Polygon2D" parent="IsoGroundContainer"]
+color = Color(0, 0, 0, 0.45)
+polygon = PackedVector2Array(-16, 0, -10, -10, 0, -14, 10, -10, 16, 0, 10, 10, 0, 14, -10, 10)
+
+[node name="VisualSwipe" type="Polygon2D" parent="IsoGroundContainer"]
+visible = false
+color = Color(1, 0.25, 0.1, 0.95)
+polygon = PackedVector2Array(0, 0, 48, -24, 60, 0, 48, 24)
+
+[node name="VisualCapsule" type="Polygon2D" parent="."]
+color = Color(0.2, 0.8, 1, 1)
+polygon = PackedVector2Array(-10, -32, -14, -16, -14, 0, 14, 0, 14, -16, 10, -32, 0, -36)
+
+[node name="TypeLabel" type="Label" parent="."]
+offset_left = -60.0
+offset_top = -52.0
+offset_right = 60.0
+offset_bottom = -36.0
+theme_override_colors/font_color = Color(1, 1, 1, 0.9)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
+text = "TARGET DUMMY"
+horizontal_alignment = 1

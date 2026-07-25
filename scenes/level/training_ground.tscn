@@ -1,0 +1,256 @@
+[gd_scene format=3 uid="uid://training_ground_001"]
+
+[ext_resource type="Script" path="res://scenes/level/training_ground.gd" id="1_tg_script"]
+[ext_resource type="PackedScene" uid="uid://ve4t1ockjpdy" path="res://scenes/player/player.tscn" id="2_player_scene"]
+[ext_resource type="Script" path="res://addons/lit/nodes/lit_point_light_2d.gd" id="3_lit_point_light"]
+
+[node name="TrainingGround" type="Node2D"]
+script = ExtResource("1_tg_script")
+
+[node name="DungeonPlatform" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="PlatformVisual" type="Polygon2D" parent="DungeonPlatform"]
+color = Color(0.08, 0.1, 0.14, 1)
+polygon = PackedVector2Array(0, -420, 840, 0, 0, 420, -840, 0)
+
+[node name="PlatformBorder" type="Line2D" parent="DungeonPlatform/PlatformVisual"]
+points = PackedVector2Array(0, -420, 840, 0, 0, 420, -840, 0, 0, -420)
+width = 6.0
+default_color = Color(0, 0.95, 1, 0.9)
+
+[node name="CyberCircuits" type="Node2D" parent="DungeonPlatform/PlatformVisual"]
+
+[node name="RingOuter" type="Line2D" parent="DungeonPlatform/PlatformVisual/CyberCircuits"]
+points = PackedVector2Array(0, -280, 560, 0, 0, 280, -560, 0, 0, -280)
+width = 2.0
+default_color = Color(0, 0.95, 1, 0.4)
+
+[node name="RingInner" type="Line2D" parent="DungeonPlatform/PlatformVisual/CyberCircuits"]
+points = PackedVector2Array(0, -140, 280, 0, 0, 140, -280, 0, 0, -140)
+width = 2.0
+default_color = Color(1, 0, 0.8, 0.4)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position_smoothing_enabled = true
+
+[node name="ArenaLight" type="Node2D" parent="."]
+position = Vector2(0, -50)
+script = ExtResource("3_lit_point_light")
+color = Color(0, 0.95, 1, 1)
+energy = 2.0
+range = 750.0
+
+[node name="Player" parent="." instance=ExtResource("2_player_scene")]
+position = Vector2(0, 80)
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Control" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TrainingConsole" type="PanelContainer" parent="UI/Control"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -320.0
+offset_top = 16.0
+offset_right = 320.0
+offset_bottom = 96.0
+grow_horizontal = 2
+
+[node name="Margin" type="MarginContainer" parent="UI/Control/TrainingConsole"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="UI/Control/TrainingConsole/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="StatsRow" type="HBoxContainer" parent="UI/Control/TrainingConsole/Margin/VBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="DPSLabel" type="Label" parent="UI/Control/TrainingConsole/Margin/VBox/StatsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "DPS: 0.0"
+horizontal_alignment = 1
+
+[node name="MaxHitLabel" type="Label" parent="UI/Control/TrainingConsole/Margin/VBox/StatsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0, 0.8, 1)
+theme_override_font_sizes/font_size = 14
+text = "MAX HIT: 0"
+horizontal_alignment = 1
+
+[node name="TotalDmgLabel" type="Label" parent="UI/Control/TrainingConsole/Margin/VBox/StatsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.85, 0.1, 1)
+theme_override_font_sizes/font_size = 14
+text = "TOTAL DMG: 0"
+horizontal_alignment = 1
+
+[node name="ButtonsRow" type="HBoxContainer" parent="UI/Control/TrainingConsole/Margin/VBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="ResetCDButton" type="Button" parent="UI/Control/TrainingConsole/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+text = "Reset Cooldowns (R)"
+
+[node name="ResetDPSButton" type="Button" parent="UI/Control/TrainingConsole/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+text = "Clear DPS"
+
+[node name="InfiniteUltButton" type="Button" parent="UI/Control/TrainingConsole/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+text = "INF OVERCLOCK: OFF"
+
+[node name="RespawnDummiesButton" type="Button" parent="UI/Control/TrainingConsole/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+text = "Respawn Dummies"
+
+[node name="MenuButton" type="Button" parent="UI/Control/TrainingConsole/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+text = "Main Menu"
+
+[node name="DotaConsole" type="PanelContainer" parent="UI/Control"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_left_right = 0.5
+anchor_bottom = 1.0
+offset_left = -280.0
+offset_top = -80.0
+offset_right = 280.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="UI/Control/DotaConsole"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="UI/Control/DotaConsole/Margin"]
+layout_mode = 2
+
+[node name="TopHP" type="HBoxContainer" parent="UI/Control/DotaConsole/Margin/VBox"]
+layout_mode = 2
+
+[node name="PlayerHPBar" type="ProgressBar" parent="UI/Control/DotaConsole/Margin/VBox/TopHP"]
+layout_mode = 2
+size_flags_horizontal = 3
+value = 100.0
+show_percentage = false
+
+[node name="HealthLabel" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/TopHP"]
+layout_mode = 2
+text = "HEALTH: 100 / 100"
+
+[node name="BottomRow" type="HBoxContainer" parent="UI/Control/DotaConsole/Margin/VBox"]
+layout_mode = 2
+
+[node name="CenterSkills" type="HBoxContainer" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="SlotDash" type="Panel" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills"]
+custom_minimum_size = Vector2(40, 32)
+layout_mode = 2
+
+[node name="CooldownLabel" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -20.0
+offset_top = -11.5
+offset_right = 20.0
+offset_bottom = 11.5
+grow_horizontal = 2
+grow_vertical = 2
+text = "3/3"
+horizontal_alignment = 1
+
+[node name="SlotBladeSpin" type="Panel" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills"]
+custom_minimum_size = Vector2(50, 32)
+layout_mode = 2
+
+[node name="SpinCooldownLabel" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -25.0
+offset_top = -11.5
+offset_right = 25.0
+offset_bottom = 11.5
+grow_horizontal = 2
+grow_vertical = 2
+text = "READY"
+horizontal_alignment = 1
+
+[node name="SlotUltimate" type="Panel" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills"]
+custom_minimum_size = Vector2(65, 32)
+layout_mode = 2
+
+[node name="UltCooldownLabel" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -30.0
+offset_top = -11.5
+offset_right = 30.0
+offset_bottom = 11.5
+grow_horizontal = 2
+grow_vertical = 2
+text = "READY"
+horizontal_alignment = 1
+
+[node name="RightWing" type="HBoxContainer" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow"]
+layout_mode = 2
+
+[node name="SoulOrbsContainer" type="HBoxContainer" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/RightWing"]
+layout_mode = 2
+
+[node name="Orb1" type="ColorRect" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/RightWing/SoulOrbsContainer"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+color = Color(0, 0.95, 1, 1)
+
+[node name="Orb2" type="ColorRect" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/RightWing/SoulOrbsContainer"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+color = Color(0, 0.95, 1, 1)
+
+[node name="Orb3" type="ColorRect" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/RightWing/SoulOrbsContainer"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+color = Color(0, 0.95, 1, 1)

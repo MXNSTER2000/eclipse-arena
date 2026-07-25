@@ -3,6 +3,7 @@ extends Control
 
 @onready var campaign_button: Button = get_node_or_null("CenterContainer/VBoxContainer/CampaignButton") as Button
 @onready var endless_button: Button = get_node_or_null("CenterContainer/VBoxContainer/EndlessButton") as Button
+@onready var training_button: Button = get_node_or_null("CenterContainer/VBoxContainer/TrainingButton") as Button
 @onready var settings_button: Button = $CenterContainer/VBoxContainer/SettingsButton
 @onready var quit_button: Button = $CenterContainer/VBoxContainer/QuitButton
 @onready var pause_menu: PauseMenu = get_node_or_null("PauseMenu") as PauseMenu
@@ -13,6 +14,8 @@ func _ready() -> void:
 		campaign_button.pressed.connect(_on_campaign_pressed)
 	if endless_button:
 		endless_button.pressed.connect(_on_endless_pressed)
+	if training_button:
+		training_button.pressed.connect(_on_training_pressed)
 	if settings_button:
 		settings_button.pressed.connect(_on_settings_pressed)
 	if quit_button:
@@ -35,6 +38,9 @@ func _on_endless_pressed() -> void:
 	if cm:
 		cm.is_campaign_mode = false
 	get_tree().change_scene_to_file("res://scenes/level/endless_mode.tscn")
+
+func _on_training_pressed() -> void:
+	get_tree().change_scene_to_file("res://scenes/level/training_ground.tscn")
 
 func _on_settings_pressed() -> void:
 	if is_instance_valid(pause_menu):
