@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://d2m4pmwgafs8i"]
 
-[ext_resource type="Script" path="res://scenes/level/endless_mode.gd" id="1_main_script"]
+[ext_resource type="Script" uid="uid://bji7ityd6onad" path="res://scenes/level/endless_mode.gd" id="1_main_script"]
 [ext_resource type="Script" uid="uid://cpa2qb3trjq4k" path="res://addons/lit/nodes/lit_point_light_2d.gd" id="2_lit_point_light"]
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player_scene"]
+[ext_resource type="PackedScene" uid="uid://ve4t1ockjpdy" path="res://scenes/player/player.tscn" id="3_player_scene"]
 [ext_resource type="PackedScene" path="res://scenes/ui/mobile_layout.tscn" id="4_mobile_layout_scene"]
 [ext_resource type="PackedScene" path="res://scenes/ui/game_over_overlay.tscn" id="5_game_over_scene"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="8_pause_menu_scene"]
@@ -175,7 +175,6 @@ color = Color(1, 0, 0.8, 1)
 energy = 1.2
 range = 320.0
 
-
 [node name="Player" parent="." unique_id=236508289 instance=ExtResource("3_player_scene")]
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=56738277]
@@ -189,9 +188,10 @@ autostart = true
 
 [node name="UI" type="CanvasLayer" parent="." unique_id=1923649133]
 
-[node name="GameHUD" parent="UI" instance=ExtResource("9_game_hud_scene")]
+[node name="GameHUD" parent="UI" unique_id=1791413946 instance=ExtResource("9_game_hud_scene")]
 
 [node name="Control" type="Control" parent="UI" unique_id=304474930]
+visible = false
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

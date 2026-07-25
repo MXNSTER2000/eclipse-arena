@@ -1,0 +1,310 @@
+extends Node2D
+
+@export var enemy_scene: PackedScene = preload("res://scenes/enemy/enemy.tscn")
+@export var ranged_enemy_scene: PackedScene = preload("res://scenes/enemy/ranged_enemy.tscn")
+@export var charger_enemy_scene: PackedScene = preload("res://scenes/enemy/charger_enemy.tscn")
+@export var swarm_enemy_scene: PackedScene = preload("res://scenes/enemy/swarm_enemy.tscn")
+@export var mini_boss_scene: PackedScene = preload("res://scenes/enemy/mini_boss.tscn")
+@export var camera_zoom: Vector2 = Vector2(1.7, 1.7)
+
+@onready var player: Player = $Player
+@onready var camera: Camera2D = get_node_or_null("Player/PlayerCamera") as Camera2D if get_node_or_null("Player/PlayerCamera") else get_node_or_null("Camera2D") as Camera2D
+@onready var game_hud: GameHUD = get_node_or_null("UI/GameHUD") as GameHUD
+@onready var wave_timer: Timer = get_node_or_null("WaveSpawner/Timer") as Timer
+
+@onready var mobile_layout: Control = $UI/Control/MobileLayout
+
+# Boss Health Bar UI References (Safe Null-Check)
+@onready var boss_health_bar: Control = get_node_or_null("UI/Control/BossHealthBar") as Control
+@onready var boss_hp_bar: ProgressBar = get_node_or_null("UI/Control/BossHealthBar/VBoxContainer/ProgressBar") as ProgressBar
+@onready var boss_hp_label: Label = get_node_or_null("UI/Control/BossHealthBar/VBoxContainer/HPTextLabel") as Label
+
+# Game Over & Pause Menu Reference
+@onready var game_over_overlay: Control = $UI/GameOverOverlay
+@onready var pause_menu: Control = get_node_or_null("UI/PauseMenu") as Control
+@onready var kill_streak_banner: Label = get_node_or_null("UI/Control/KillStreakBanner") as Label
+
+const CYBER_ORB_SCENE = preload("res://scenes/items/cyber_orb.tscn")
+
+var enemies_defeated: int = 0
+var next_boss_kill_milestone: int = 50
+var active_boss: Node = null
+var camera_shake_intensity: float = 0.0
+
+var combo_count: int = 0
+var combo_timer: float = 0.0
+
+func _get_settings_manager() -> Node:
+	return get_node_or_null("/root/SettingsManager")
+
+func _ready() -> void:
+	if is_instance_valid(camera):
+		camera.zoom = camera_zoom
+
+	if is_instance_valid(wave_timer):
+		wave_timer.timeout.connect(_on_wave_timer_timeout)
+		wave_timer.start(1.8)
+	
+	if is_instance_valid(player):
+		player.player_died.connect(_on_player_died)
+
+		if is_instance_valid(player.combat):
+			player.combat.hit_impact_occurred.connect(trigger_camera_shake)
+			if player.combat.has_signal("combo_updated"):
+				player.combat.connect("combo_updated", func(count, _tier):
+					combo_count = count
+					_update_ui()
+				)
+
+	if is_instance_valid(mobile_layout) and is_instance_valid(player):
+		if mobile_layout.has_signal("analog_vector_changed"):
+			mobile_layout.connect("analog_vector_changed", func(vec: Vector2):
+				if is_instance_valid(player) and is_instance_valid(player.movement):
+					player.movement.analog_input_vector = vec
+			)
+
+	if is_instance_valid(boss_health_bar):
+		boss_health_bar.visible = false
+
+	var sm = _get_settings_manager()
+	if is_instance_valid(sm):
+		sm.settings_changed.connect(_on_settings_changed)
+		_on_settings_changed()
+
+	if is_instance_valid(player) and is_instance_valid(camera):
+		camera.global_position = player.global_position
+		camera.make_current()
+
+	_update_ui()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE or event.keycode == KEY_P:
+			if is_instance_valid(game_over_overlay) and game_over_overlay.visible:
+				return
+			if is_instance_valid(pause_menu) and pause_menu.has_method("toggle_pause"):
+				pause_menu.toggle_pause()
+				get_viewport().set_input_as_handled()
+
+func _on_settings_changed() -> void:
+	var sm = _get_settings_manager()
+	if is_instance_valid(mobile_layout) and is_instance_valid(sm):
+		mobile_layout.visible = sm.show_mobile_controls
+
+func trigger_camera_shake(intensity: float = 6.0) -> void:
+	if is_instance_valid(player) and is_instance_valid(player.camera) and player.camera.has_method("trigger_shake"):
+		player.camera.trigger_shake(intensity)
+	else:
+		var sm = _get_settings_manager()
+		var scale_factor = sm.screen_shake_scale if is_instance_valid(sm) else 1.0
+		camera_shake_intensity = maxf(camera_shake_intensity, intensity * scale_factor)
+
+func _update_wave_spawn_rate() -> void:
+	if not is_instance_valid(wave_timer):
+		return
+	if enemies_defeated >= 45:
+		wave_timer.wait_time = 0.8
+	elif enemies_defeated >= 25:
+		wave_timer.wait_time = 1.0
+	elif enemies_defeated >= 10:
+		wave_timer.wait_time = 1.4
+	else:
+		wave_timer.wait_time = 1.8
+
+@onready var cyber_circuits: Node2D = get_node_or_null("DungeonPlatform/PlatformVisual/CyberCircuits") as Node2D
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(cyber_circuits):
+		var pulse = (sin(Time.get_ticks_msec() / 1000.0 * 2.5) + 1.0) / 2.0
+		cyber_circuits.modulate.a = 0.45 + pulse * 0.45
+
+func _on_wave_timer_timeout() -> void:
+	if not is_instance_valid(player):
+		return
+	
+	_spawn_enemy()
+
+func _get_random_spawn_pos() -> Vector2:
+	var best_pos: Vector2 = Vector2.ZERO
+	var min_dist_to_player: float = 240.0
+
+	for attempts in range(25):
+		var rx: float = randf_range(-0.85, 0.85)
+		var max_ry: float = (1.0 - absf(rx)) * 0.85
+		var ry: float = randf_range(-max_ry, max_ry)
+
+		var candidate = Vector2(rx * 840.0, ry * 420.0)
+
+		if is_instance_valid(player):
+			if candidate.distance_to(player.global_position) >= min_dist_to_player:
+				return candidate
+			best_pos = candidate
+		else:
+			return candidate
+
+	return best_pos
+
+func _spawn_enemy() -> void:
+	# Select enemy scene based on kill count (gradual ramp-up)
+	var scene_to_spawn: PackedScene = enemy_scene
+	var spawn_count: int = 1
+	
+	if enemies_defeated >= 30: # Tier 4: Melee (35%), Ranged (25%), Charger (20%), Swarm (20%)
+		var roll = randf()
+		if roll < 0.35:
+			scene_to_spawn = enemy_scene
+		elif roll < 0.60:
+			scene_to_spawn = ranged_enemy_scene
+		elif roll < 0.80:
+			scene_to_spawn = charger_enemy_scene
+		else:
+			scene_to_spawn = swarm_enemy_scene
+			spawn_count = randi_range(3, 5) # Swarms appear in groups!
+	elif enemies_defeated >= 20: # Tier 3: Melee (50%), Ranged (30%), Charger (20%)
+		var roll = randf()
+		if roll < 0.50:
+			scene_to_spawn = enemy_scene
+		elif roll < 0.80:
+			scene_to_spawn = ranged_enemy_scene
+		else:
+			scene_to_spawn = charger_enemy_scene
+	elif enemies_defeated >= 10: # Tier 2: Melee (70%), Ranged (30%)
+		if randf() < 0.30:
+			scene_to_spawn = ranged_enemy_scene
+		else:
+			scene_to_spawn = enemy_scene
+	else: # Tier 1: Melee only (0..9 kills)
+		scene_to_spawn = enemy_scene
+
+	if scene_to_spawn == null:
+		scene_to_spawn = enemy_scene
+
+	for i in range(spawn_count):
+		var enemy_inst = scene_to_spawn.instantiate()
+		if enemy_inst:
+			enemy_inst.global_position = _get_random_spawn_pos()
+			enemy_inst.target_player = player
+			enemy_inst.died.connect(_on_enemy_died)
+			if enemies_defeated >= 40 and randf() < 0.15 and enemy_inst.has_method("make_elite"):
+				enemy_inst.make_elite()
+			add_child(enemy_inst)
+
+func _spawn_mini_boss() -> void:
+	if mini_boss_scene == null or not is_instance_valid(player):
+		return
+		
+	var boss_inst = mini_boss_scene.instantiate()
+	if boss_inst:
+		boss_inst.global_position = _get_random_spawn_pos()
+		boss_inst.target_player = player
+		boss_inst.died.connect(_on_enemy_died)
+		
+		# Connect boss health bar events
+		boss_inst.boss_health_changed.connect(_on_boss_health_changed)
+		boss_inst.boss_defeated.connect(_on_boss_defeated)
+		
+		active_boss = boss_inst
+		
+		if is_instance_valid(boss_health_bar):
+			boss_health_bar.visible = true
+			if is_instance_valid(boss_hp_bar):
+				boss_hp_bar.max_value = boss_inst.max_health
+				boss_hp_bar.value = boss_inst.health
+			if is_instance_valid(boss_hp_label):
+				boss_hp_label.text = "HP: %d / %d" % [boss_inst.health, boss_inst.max_health]
+				
+		add_child(boss_inst)
+
+func _on_boss_health_changed(current: int, max_val: int) -> void:
+	if is_instance_valid(boss_hp_bar):
+		boss_hp_bar.max_value = max_val
+		boss_hp_bar.value = current
+	if is_instance_valid(boss_hp_label):
+		boss_hp_label.text = "HP: %d / %d" % [current, max_val]
+
+func _on_boss_defeated() -> void:
+	active_boss = null
+	if is_instance_valid(boss_health_bar):
+		boss_health_bar.visible = false
+
+func _on_enemy_died(enemy_inst = null) -> void:
+	enemies_defeated += 1
+	_update_ui()
+	_update_wave_spawn_rate()
+	
+	if is_instance_valid(player) and is_instance_valid(player.combat) and player.combat.has_method("register_combo_hit"):
+		player.combat.register_combo_hit(1)
+
+	if is_instance_valid(enemy_inst):
+		var pos = enemy_inst.global_position
+		_spawn_death_particle_burst(pos)
+		
+		# 40% Chance to drop Cyber Orbs (HP or Overclock)
+		if randf() < 0.40:
+			var orb = CYBER_ORB_SCENE.instantiate()
+			orb.global_position = pos
+			orb.type = CyberOrb.OrbType.HEALTH if randf() < 0.6 else CyberOrb.OrbType.OVERCLOCK
+			call_deferred("add_child", orb)
+
+	var announcement = ""
+	match combo_count:
+		2: announcement = "DOUBLE KILL!"
+		3: announcement = "TRIPLE KILL!"
+		5: announcement = "PENTA KILL!"
+		10: announcement = "RAMPAGE x10!"
+		20: announcement = "GODLIKE x20!"
+
+	if announcement != "":
+		_show_kill_streak_banner(announcement)
+	
+	# Check mini-boss spawn milestone (every 50 kills)
+	if enemies_defeated >= next_boss_kill_milestone:
+		next_boss_kill_milestone += 50
+		_spawn_mini_boss()
+
+func _show_kill_streak_banner(text: String) -> void:
+	if not is_instance_valid(kill_streak_banner):
+		return
+	kill_streak_banner.text = text
+	kill_streak_banner.visible = true
+	kill_streak_banner.modulate.a = 1.0
+	kill_streak_banner.scale = Vector2(1.25, 1.25)
+	
+	var tween = kill_streak_banner.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(kill_streak_banner, "scale", Vector2(1.0, 1.0), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(kill_streak_banner, "modulate:a", 0.0, 0.28).set_delay(0.85)
+	tween.chain().tween_callback(func(): if is_instance_valid(kill_streak_banner): kill_streak_banner.visible = false)
+
+func _spawn_death_particle_burst(pos: Vector2) -> void:
+	var ring = Line2D.new()
+	var points = PackedVector2Array()
+	var num_pts = 12
+	for i in range(num_pts + 1):
+		var angle = (i % num_pts) * (TAU / num_pts)
+		points.append(Vector2(cos(angle), sin(angle)) * 8.0)
+	ring.points = points
+	ring.width = 3.0
+	ring.default_color = Color(1.0, 0.25, 0.15, 0.95)
+	ring.global_position = pos
+	ring.scale = Vector2(1.0, 0.5) # Iso 2:1 ground alignment!
+	add_child(ring)
+	
+	var tween = ring.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(ring, "scale", Vector2(3.5, 1.75), 0.25)
+	tween.tween_property(ring, "modulate:a", 0.0, 0.25)
+	tween.chain().tween_callback(ring.queue_free)
+
+func _update_ui() -> void:
+	if is_instance_valid(game_hud):
+		game_hud.update_score(enemies_defeated)
+
+func _on_player_died() -> void:
+	if game_over_overlay and game_over_overlay.has_method("show_game_over"):
+		game_over_overlay.show_game_over(enemies_defeated)
+
+
+
+
+
