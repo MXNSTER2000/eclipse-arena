@@ -32,7 +32,6 @@ var damage_entries: Array = [] # Array of Dictionary {time: float, damage: int}
 var is_infinite_overclock: bool = false
 
 func _ready() -> void:
-
 	if is_instance_valid(player):
 		player.player_died.connect(_on_player_died)
 		player.health_changed.connect(_on_player_health_changed)
@@ -41,7 +40,8 @@ func _ready() -> void:
 			player.skills.dash_charges_updated.connect(_on_dash_charges_updated)
 			player.skills.dagger_marks_changed.connect(_on_dagger_marks_changed)
 			player.skills.blade_spin_cooldown_updated.connect(_on_blade_spin_cooldown_updated)
-			player.skills.ultimate_cooldown_updated.connect(_on_ultimate_cooldown_updated)
+			player.skills.overclock_gauge_changed.connect(_on_overclock_gauge_changed)
+			player.skills.overclock_active_updated.connect(_on_overclock_active_updated)
 
 		if is_instance_valid(player.combat):
 			player.combat.hit_impact_occurred.connect(trigger_camera_shake)
@@ -148,7 +148,7 @@ func _spawn_all_dummies() -> void:
 func _on_reset_cooldowns_pressed() -> void:
 	if is_instance_valid(player) and is_instance_valid(player.skills):
 		player.skills.blade_spin_cooldown_timer = 0.0
-		player.skills.ultimate_cooldown_timer = 0.0
+		player.skills.overclock_gauge = 1.0
 		player.skills.current_dash_charges = player.skills.max_dash_charges
 		player.skills.dagger_marks = player.skills.max_dagger_marks
 		player.current_health = player.max_health
@@ -209,11 +209,15 @@ func _on_dagger_marks_changed(current: int, _max_val: int) -> void:
 			if orb:
 				orb.modulate = Color(0.0, 0.95, 1.0, 1.0) if i < current else Color(0.15, 0.2, 0.3, 0.4)
 
-func _on_ultimate_cooldown_updated(current: float, _max_val: float, active_left: float) -> void:
+func _on_overclock_gauge_changed(gauge: float) -> void:
+	if ult_cd_label:
+		if gauge >= 1.0:
+			ult_cd_label.text = "STANDBY"
+		else:
+			var pct = ceil(gauge * 100)
+			ult_cd_label.text = "%d%%" % pct
+
+func _on_overclock_active_updated(active_left: float, _duration: float) -> void:
 	if ult_cd_label:
 		if active_left > 0.0:
 			ult_cd_label.text = "HYPER %.1fs" % active_left
-		elif current > 0.0:
-			ult_cd_label.text = "%.1fs" % current
-		else:
-			ult_cd_label.text = "READY"

@@ -56,8 +56,10 @@ func _ready() -> void:
 
 		if is_instance_valid(player.skills):
 			player.skills.dash_charges_updated.connect(_on_dash_charges_updated)
+			player.skills.dagger_marks_changed.connect(_on_dagger_marks_changed)
 			player.skills.blade_spin_cooldown_updated.connect(_on_blade_spin_cooldown_updated)
-			player.skills.ultimate_cooldown_updated.connect(_on_ultimate_cooldown_updated)
+			player.skills.overclock_gauge_changed.connect(_on_overclock_gauge_changed)
+			player.skills.overclock_active_updated.connect(_on_overclock_active_updated)
 			_on_dash_charges_updated(player.skills.current_dash_charges, player.skills.max_dash_charges, 1.0)
 
 		if is_instance_valid(player.combat):
@@ -230,22 +232,30 @@ func _on_blade_spin_cooldown_updated(remaining: float, _duration: float) -> void
 			spin_cd_overlay.visible = false
 			spin_cd_label.text = ""
 
-func _on_ultimate_cooldown_updated(remaining: float, duration: float, active_left: float) -> void:
+func _on_dagger_marks_changed(_current: int, _max_val: int) -> void:
+	pass
+
+func _on_overclock_gauge_changed(gauge: float) -> void:
 	if is_instance_valid(ult_cd_overlay) and is_instance_valid(ult_cd_label):
-		if active_left > 0.0:
+		if gauge >= 1.0:
 			ult_cd_overlay.visible = true
+			ult_cd_overlay.modulate = Color(0.2, 1.0, 0.5, 0.3)
 			ult_cd_overlay.anchor_top = 0.0
-			ult_cd_overlay.color = Color(1.0, 0.85, 0.1, 0.45)
-			ult_cd_label.text = "HYPER %.1fs" % active_left
-		elif remaining > 0.0:
-			ult_cd_overlay.visible = true
-			ult_cd_overlay.color = Color(0, 0, 0, 0.75)
-			var ratio = remaining / duration
-			ult_cd_overlay.anchor_top = 1.0 - ratio
-			ult_cd_label.text = "%.1fs" % remaining
+			ult_cd_label.text = "STANDBY"
 		else:
-			ult_cd_overlay.visible = false
-			ult_cd_label.text = "READY"
+			ult_cd_overlay.visible = true
+			ult_cd_overlay.modulate = Color(0.0, 0.6, 1.0, 0.35)
+			ult_cd_overlay.anchor_top = 1.0 - gauge
+			var pct = ceil(gauge * 100)
+			ult_cd_label.text = "%d%%" % pct
+
+func _on_overclock_active_updated(time_left: float, _duration: float) -> void:
+	if is_instance_valid(ult_cd_overlay) and is_instance_valid(ult_cd_label):
+		if time_left > 0.0:
+			ult_cd_overlay.visible = true
+			ult_cd_overlay.modulate = Color(0.2, 1.0, 1.5, 0.4)
+			ult_cd_overlay.anchor_top = 0.0
+			ult_cd_label.text = "HYPER %.1fs" % time_left
 
 func _on_player_died() -> void:
 	if game_over_overlay and game_over_overlay.has_method("show_game_over"):
