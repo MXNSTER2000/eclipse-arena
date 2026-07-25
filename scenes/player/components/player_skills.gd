@@ -1,4 +1,4 @@
-﻿class_name PlayerSkills
+class_name PlayerSkills
 extends Node
 
 signal dash_charges_updated(current_charges: int, max_charges: int, recharge_progress: float)
@@ -134,9 +134,13 @@ func start_dash() -> void:
 	if move_input != Vector2.ZERO:
 		dash_direction = move_input.normalized()
 	else:
-		dash_direction = (mouse_pos - player.global_position).normalized()
-		if dash_direction == Vector2.RIGHT or dash_direction == Vector2.ZERO:
-			dash_direction = (mouse_pos - player.global_position).normalized()
+		var dir_to_mouse = (mouse_pos - player.global_position).normalized()
+		if dir_to_mouse != Vector2.ZERO:
+			dash_direction = dir_to_mouse
+		elif is_instance_valid(player.combat) and player.combat.facing_direction != Vector2.ZERO:
+			dash_direction = player.combat.facing_direction
+		else:
+			dash_direction = Vector2.RIGHT
 
 	is_dashing = true
 	if is_instance_valid(player.combat):
@@ -146,7 +150,7 @@ func start_dash() -> void:
 
 	player.velocity = dash_direction * dash_speed
 
-	if player.dash_hitbox_area:
+	if is_instance_valid(player.dash_hitbox_area):
 		player.dash_hitbox_area.visible = true
 		player.dash_hitbox_area.rotation = dash_direction.angle()
 
@@ -154,7 +158,7 @@ func start_dash() -> void:
 	_spawn_dash_trail()
 	trail_spawn_timer = 0.0
 
-	if player.combat:
+	if is_instance_valid(player.combat):
 		player.combat.hit_impact_occurred.emit(5.0)
 
 func _process_dash(delta: float) -> void:
@@ -165,34 +169,43 @@ func _process_dash(delta: float) -> void:
 		_spawn_dash_trail()
 
 	# Hit enemies during dash (scatter/stun)
-	var bodies = player.dash_hitbox_area.get_overlapping_bodies()
-	for body in bodies:
-		if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
-			var push_dir = (body.global_position - player.global_position).normalized()
-			if body.has_method("apply_stun"):
-				body.apply_stun(0.15, push_dir * 280.0)
+	if is_instance_valid(player.dash_hitbox_area):
+		var bodies = player.dash_hitbox_area.get_overlapping_bodies()
+		for body in bodies:
+			if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
+				var push_dir = (body.global_position - player.global_position).normalized()
+				if body.has_method("apply_stun"):
+					body.apply_stun(0.15, push_dir * 280.0)
 
 	if dash_timer <= 0.0:
 		is_dashing = false
 		player.velocity = Vector2.ZERO
-		if player.dash_hitbox_area:
+		if is_instance_valid(player.dash_hitbox_area):
 			player.dash_hitbox_area.visible = false
 
 func _spawn_dash_trail() -> void:
 	if not is_instance_valid(player):
 		return
-	var trail = Sprite2D.new()
-	trail.texture = preload("res://icon.svg") if false else null
-	trail.modulate = Color(0.0, 0.95, 1.0, 0.6)
-	trail.scale = player.scale * Vector2(0.8, 0.8)
-	trail.global_position = player.global_position
-	trail.rotation = player.rotation
-	trail.top_level = true
-	player.get_tree().current_scene.add_child(trail)
 
-	var tween = trail.create_tween()
-	tween.tween_property(trail, "modulate:a", 0.0, 0.15)
-	tween.chain().tween_callback(trail.queue_free)
+	var ghost = Polygon2D.new()
+	ghost.color = Color(0.0, 0.95, 1.0, 0.6)
+	var player_capsule = player.get_node_or_null("VisualCapsule") as Polygon2D
+	if is_instance_valid(player_capsule):
+		ghost.polygon = player_capsule.polygon
+		ghost.global_position = player_capsule.global_position
+		ghost.rotation = player_capsule.global_rotation
+		ghost.scale = player_capsule.global_scale
+	else:
+		ghost.polygon = PackedVector2Array([-10, -10, -10, -26, 0, -37, 10, -26, 10, -10, 0, 0])
+		ghost.global_position = player.global_position
+		ghost.scale = Vector2.ONE
+
+	ghost.top_level = true
+	player.get_tree().current_scene.add_child(ghost)
+
+	var tween = ghost.create_tween()
+	tween.tween_property(ghost, "modulate:a", 0.0, 0.15)
+	tween.chain().tween_callback(ghost.queue_free)
 
 func try_momentum_slash() -> void:
 	if not is_dashing:

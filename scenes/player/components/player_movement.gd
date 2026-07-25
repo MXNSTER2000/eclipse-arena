@@ -56,6 +56,7 @@ func physics_process_movement(delta: float) -> void:
 		return
 
 	if is_instance_valid(player.skills) and player.skills.is_dashing:
+		player.move_and_slide()
 		return
 
 	if is_instance_valid(player.combat) and player.combat.is_attacking:
