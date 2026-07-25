@@ -7,8 +7,8 @@ extends Node2D
 @export var mini_boss_scene: PackedScene = preload("res://scenes/enemy/mini_boss.tscn")
 @export var camera_zoom: Vector2 = Vector2(1.7, 1.7)
 
-@onready var camera: Camera2D = $Camera2D
 @onready var player: Player = $Player
+@onready var camera: Camera2D = get_node_or_null("Player/PlayerCamera") as Camera2D if get_node_or_null("Player/PlayerCamera") else get_node_or_null("Camera2D") as Camera2D
 @onready var wave_timer: Timer = $WaveSpawner/Timer
 @onready var score_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/LeftWing/ScoreLabel") as Label
 @onready var health_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/TopHP/HealthLabel") as Label

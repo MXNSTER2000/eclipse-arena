@@ -53,10 +53,13 @@ func _ready() -> void:
 	if is_instance_valid(player):
 		player.player_died.connect(_on_player_died)
 		player.health_changed.connect(_on_player_health_changed)
-		player.dash_charges_updated.connect(_on_dash_charges_updated)
-		player.blade_spin_cooldown_updated.connect(_on_blade_spin_cooldown_updated)
-		if player.has_signal("ultimate_cooldown_updated"):
-			player.ultimate_cooldown_updated.connect(_on_ultimate_cooldown_updated)
+
+		if is_instance_valid(player.skills):
+			player.skills.dash_charges_updated.connect(_on_dash_charges_updated)
+			player.skills.blade_spin_cooldown_updated.connect(_on_blade_spin_cooldown_updated)
+			player.skills.ultimate_cooldown_updated.connect(_on_ultimate_cooldown_updated)
+			_on_dash_charges_updated(player.skills.current_dash_charges, player.skills.max_dash_charges, 1.0)
+
 		if is_instance_valid(player.combat):
 			if player.combat.has_signal("hit_impact_occurred"):
 				player.combat.hit_impact_occurred.connect(trigger_camera_shake)
@@ -65,9 +68,10 @@ func _ready() -> void:
 					combo_count = count
 					_update_ui()
 				)
-			
+
 		_on_player_health_changed(player.current_health, player.max_health)
-		_on_dash_charges_updated(player.current_dash_charges, player.max_dash_charges, 1.0)
+		if is_instance_valid(player.camera):
+			camera = player.camera as Camera2D
 		if is_instance_valid(camera):
 			camera.global_position = player.global_position
 			camera.make_current()

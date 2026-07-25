@@ -7,6 +7,8 @@ extends Node2D
 func _ready() -> void:
 	if is_instance_valid(player):
 		player.global_position = Vector2.ZERO
+		if is_instance_valid(player.camera):
+			player.camera.make_current()
 		
 	var cm = get_node_or_null("/root/CampaignManager")
 	if cm:
