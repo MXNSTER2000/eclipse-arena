@@ -60,9 +60,29 @@ func _update_wave_spawn_rate() -> void:
 		timer.wait_time = 1.8
 
 func _get_random_spawn_pos() -> Vector2:
-	var center = target_player.global_position if is_instance_valid(target_player) else global_position
-	var angle = randf() * TAU
-	return center + Vector2(cos(angle), sin(angle)) * spawn_radius
+	var max_x = 750.0
+	var max_y = 350.0
+	var min_dist_from_player = 220.0
+	var best_pos = global_position
+	var max_found_dist = -1.0
+
+	var player_pos = target_player.global_position if is_instance_valid(target_player) else Vector2.ZERO
+
+	for i in range(30):
+		var rx = randf_range(-max_x, max_x)
+		var limit_y = max_y * (1.0 - abs(rx) / max_x)
+		var ry = randf_range(-limit_y, limit_y)
+		var candidate = Vector2(rx, ry)
+
+		var dist = candidate.distance_to(player_pos)
+		if dist >= min_dist_from_player:
+			return candidate
+
+		if dist > max_found_dist:
+			max_found_dist = dist
+			best_pos = candidate
+
+	return best_pos
 
 func _spawn_regular_enemy() -> void:
 	var pool = [enemy_scene, enemy_scene, enemy_scene]

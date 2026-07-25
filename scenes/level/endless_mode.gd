@@ -447,13 +447,29 @@ func _on_enemy_died(enemy_inst = null) -> void:
 # ─── UTILITY ─────────────────────────────────────────────────────────────────
 
 func _get_random_spawn_pos() -> Vector2:
-	if not is_instance_valid(player):
-		return global_position
-	var angle = randf() * TAU
-	var min_dist = 600.0
-	var max_dist = 800.0
-	var dist = randf_range(min_dist, max_dist)
-	return player.global_position + Vector2(cos(angle), sin(angle)) * dist
+	var max_x = 750.0
+	var max_y = 350.0
+	var min_dist_from_player = 220.0
+	var best_pos = global_position
+	var max_found_dist = -1.0
+
+	var player_pos = player.global_position if is_instance_valid(player) else Vector2.ZERO
+
+	for i in range(30):
+		var rx = randf_range(-max_x, max_x)
+		var limit_y = max_y * (1.0 - abs(rx) / max_x)
+		var ry = randf_range(-limit_y, limit_y)
+		var candidate = Vector2(rx, ry)
+
+		var dist = candidate.distance_to(player_pos)
+		if dist >= min_dist_from_player:
+			return candidate
+
+		if dist > max_found_dist:
+			max_found_dist = dist
+			best_pos = candidate
+
+	return best_pos
 
 func _spawn_death_particle_burst(pos: Vector2) -> void:
 	var ring = Line2D.new()
