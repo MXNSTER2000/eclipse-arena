@@ -42,8 +42,6 @@ func _on_body_entered(body: Node2D) -> void:
 				player_ref.current_health += heal_amount
 				FloatingText.spawn(get_parent(), "+%d" % heal_amount, player_ref.global_position, FloatingText.TextType.HEAL)
 
-		FloatingText.spawn(get_parent(), str(damage), body.global_position, FloatingText.TextType.CRIT)
-		
 		# Impact visual particle ring
 		_spawn_impact_visual(body.global_position)
 

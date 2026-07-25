@@ -1,47 +1,46 @@
-# Eclipse Arena ⚔️⚡
+# Eclipse Arena
 
-**Eclipse Arena** adalah game Top-Down Cyberpunk Action RPG berbasis **Godot Engine 4.7** yang menampilkan pertempuran cepat di atas platform lift meluncur (*Elevator Arena*). Game ini menggunakan mekanisme kontrol hibrida, sistem energi *Cyber Charge*, *Chain-Reset Dash*, dan skill *Soul Nova*.
+**Eclipse Arena** adalah game top-down cyberpunk action RPG berbasis **Godot Engine 4.7**. Combat saat ini berpusat pada movement cepat, 3-hit cleave combo, Dagger Marks dari Blade Spin, Enhanced Dash Slash, dan Cyber Overclock.
 
----
-
-## 🎮 Kontrol Game
+## Kontrol Game
 
 | Aksi | Tombol / Input | Deskripsi |
 | :--- | :--- | :--- |
-| **Movement (WASD)** | `W`, `A`, `S`, `D` | Pergerakan bebas 8 arah |
-| **Click to Move** | `Klik Kanan` (Hold / Click) | Navigasi otomatis ke lokasi kursor |
-| **Basic Cleave Attack** | `Klik Kiri` | Tebasan busur 90° ke arah kursor (Gain 1 Cyber Charge on hit) |
-| **Powered Dash** | `Q` atau `Spasi` | Dash cepat. Mengonsumsi 1 Charge untuk merusak musuh. **Reset CD on kill!** |
-| **Soul Nova (Ultimate)** | `E` | Melancarkan ledakan 360° (membutuhkan 3 Cyber Charges) |
+| Movement | `W`, `A`, `S`, `D` | Pergerakan bebas 8 arah |
+| Click to Move | `Klik Kanan` | Bergerak ke posisi kursor |
+| Basic Cleave | `Klik Kiri` | 3-hit combo dengan crit chance dan finisher AoE |
+| Utility Dash | `Q` atau `Space` | Dash 3 charge, recharge otomatis, memberi i-frame dan scatter/stun ringan ke musuh |
+| Blade Spin | `2` | AoE damage yang memberi Dagger Marks |
+| Cyber Overclock | `E` atau `3` | Mode hyper sementara: speed, attack speed, Cyber Wave, lifesteal, dan full Dagger Marks |
 
----
+## Sistem Combat Aktif
 
-## 📁 Struktur Proyek
+- Player HP dasar: `100`.
+- Base movement speed: `250`.
+- Basic Cleave: base damage `35`, crit chance `25%`, crit multiplier `2x`.
+- 3-hit combo: hit 1 `1.0x`, hit 2 `1.25x`, hit 3 `1.85x` dan radial AoE.
+- Blade Spin: cooldown `5s`, radius `190px`, base damage `45`, memberi `1-3` Dagger Marks.
+- Enhanced Dash Slash: konsumsi 1 Dagger Mark, base damage `60`, heal `3 HP` atau `5 HP` saat Overclock, mengurangi cooldown Blade Spin `1s`.
+- Cyber Overclock: cooldown `15s`, durasi `6s`, mengisi 3 Dagger Marks, memberi `+30%` speed, attack cooldown `40%` lebih cepat, Cyber Wave `45` damage, dan lifesteal `15%`.
+- Flow State: aktif saat combo kill mencapai 5, memberi `+15%` speed selama combo timer masih aktif.
 
-- 📜 **`PROJECT_SUMMARY.md`**: Dokumentasi detail mengenai fitur, arsitektur, dan status progress proyek.
-- 🎮 **`scenes/level/endless_mode.tscn`**: Scene Endless Mode tempat arena spawner, kamera, dan UI Action Bar.
-- 🗡️ **`scenes/player/player.gd`**: Karakter utama dengan sistem movement, combat cleave, dash, charge, dan soul nova.
-- 👾 **`scenes/enemy/enemy.gd`**: AI musuh pelacak player dan mekanisme menerima damage/kematian.
-- 🎨 **`shaders/elevator_background.gdshader`**: Shader latar belakang lift isometrik 2:1 berkecepatan tinggi.
+## Struktur Proyek
 
----
+- `PROJECT_SUMMARY.md`: dokumentasi sistem dan balancing.
+- `scenes/player/player.gd`: movement, HP, combo, dash, Blade Spin, Dagger Marks, Overclock.
+- `scenes/enemy/`: variasi enemy, projectile, dan mini-boss.
+- `scenes/level/endless_mode.gd`: endless spawner, kill combo, Flow State, boss milestone.
+- `scenes/level/room_base.gd`: campaign room, spawn marker, floor scaling.
+- `scenes/level/campaign_manager.gd`: floor progression dan upgrade persistent campaign.
+- `scenes/ui/`: HUD, pause menu, settings, floating combat text, game over.
 
-## 🚀 Cara Menjalankan Project
+## Cara Menjalankan Project
 
 1. Buka **Godot Engine 4.7+**.
-2. Impor atau buka proyek pada direktori `eclipse-arena`.
-3. Tekan **F5** atau klik tombol **Play** di kanan atas editor (Scene utama: `res://scenes/ui/main_menu.tscn` / `res://scenes/level/endless_mode.tscn`).
+2. Buka direktori project `eclipse-arena`.
+3. Jalankan dari main menu atau langsung scene `res://scenes/level/endless_mode.tscn`.
 
----
+## Status Singkat
 
-## 📋 Status Progress Singkat
-
-- ✅ Movement Hybrid WASD + Click-to-Move
-- ✅ Basic 90° Cleave Attack + Charge Generation
-- ✅ Powered Dash + Instant Reset On Kill
-- ✅ Soul Nova 360° Ultimate
-- ✅ Spawner Wave Melingkar
-- ✅ HUD Action Bar & Cooldown Overlay
-- ✅ Elevator Background Shader Isometrik
-- 🔲 Sistem HP Player & Game Over (*In Progress*)
-- 🔲 SFX Audio & GPU Particle Effects (*In Progress*)
+- Selesai: hybrid movement, click-to-move, cleave combo, dash, Blade Spin, Dagger Marks, Cyber Overclock, enemy variety, mini-boss, HUD cooldown, HP/game over, campaign upgrade, room floor scaling.
+- Belum utama: SFX, polish particle/VFX lanjutan, balancing playtest final.

@@ -103,14 +103,10 @@ func _spawn_enemies_at_markers(floor_num: int) -> void:
 		if is_instance_valid(enemy_inst):
 			enemy_inst.global_position = marker.global_position
 			
-			# Scale enemy health/damage with floor
-			if "max_health" in enemy_inst:
-				enemy_inst.max_health += (floor_num - 1) * 15
-				enemy_inst.current_health = enemy_inst.max_health
-			if "attack_damage" in enemy_inst:
-				enemy_inst.attack_damage += (floor_num - 1) * 2
-
 			ysort_container.add_child(enemy_inst)
+			_apply_floor_scaling_to_enemy(enemy_inst, floor_num)
+			if "target_player" in enemy_inst:
+				enemy_inst.target_player = player
 			alive_enemies_count += 1
 
 			if enemy_inst.has_signal("died"):
@@ -120,6 +116,28 @@ func _spawn_enemies_at_markers(floor_num: int) -> void:
 	
 	if alive_enemies_count == 0:
 		_unlock_elevator()
+
+func _apply_floor_scaling_to_enemy(enemy_inst: Node2D, floor_num: int) -> void:
+	var health_bonus := maxi(0, floor_num - 1) * 15
+	var damage_bonus := maxi(0, floor_num - 1) * 2
+
+	if health_bonus > 0:
+		if "max_health" in enemy_inst:
+			enemy_inst.max_health += health_bonus
+			if "health" in enemy_inst:
+				enemy_inst.health = enemy_inst.max_health
+			elif "current_health" in enemy_inst:
+				enemy_inst.current_health = enemy_inst.max_health
+		elif "health" in enemy_inst:
+			enemy_inst.health += health_bonus
+
+	if damage_bonus > 0:
+		if "attack_damage" in enemy_inst:
+			enemy_inst.attack_damage += damage_bonus
+		if "charge_damage" in enemy_inst:
+			enemy_inst.charge_damage += damage_bonus
+		if "slam_damage" in enemy_inst:
+			enemy_inst.slam_damage += damage_bonus
 
 func _on_enemy_died(_inst: Node) -> void:
 	alive_enemies_count -= 1

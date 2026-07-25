@@ -27,6 +27,10 @@ const CYBER_WAVE_SCENE = preload("res://scenes/items/cyber_wave.tscn")
 		health_changed.emit(current_health, max_health)
 
 @export var max_speed: float = 250.0
+@export var base_attack_damage: int = 35
+@export_range(0.0, 1.0, 0.01) var crit_chance: float = 0.25
+
+var attack_damage_multiplier: float = 1.0
 
 # Skill 1: Utility Dash (3 Charges, 0 Damage)
 @export var max_dash_charges: int = 3
@@ -248,6 +252,9 @@ func _handle_movement() -> void:
 
 	move_and_slide()
 
+func _scaled_player_damage(base_damage: int) -> int:
+	return maxi(1, int(round(float(base_damage) * attack_damage_multiplier)))
+
 func _stop_movement_on_cast() -> void:
 	is_moving_to_target = false
 	target_move_position = global_position
@@ -375,11 +382,11 @@ func _perform_basic_attack() -> void:
 	for body in bodies:
 		if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
 			var knock_dir = (body.global_position - global_position).normalized()
-			var base_dmg = int(round(35 * damage_multiplier))
-			var is_crit = is_finisher or (randf() < 0.25)
+			var base_dmg = _scaled_player_damage(int(round(base_attack_damage * damage_multiplier)))
+			var is_crit = is_finisher or (randf() < crit_chance)
 			var final_dmg = base_dmg * (2 if is_crit else 1)
 
-			body.take_damage(final_dmg if is_crit else base_dmg, is_crit, knock_dir * (380.0 if is_finisher else 240.0))
+			body.take_damage(final_dmg, is_crit, knock_dir * (380.0 if is_finisher else 240.0))
 			hit_impact_occurred.emit(7.0 if is_finisher else 4.0)
 
 			# Lifesteal during Overclock Mode
@@ -388,8 +395,6 @@ func _perform_basic_attack() -> void:
 				if heal > 0:
 					current_health += heal
 					FloatingText.spawn(get_tree().current_scene, "+%d" % heal, global_position + Vector2(0, -18), FloatingText.TextType.HEAL)
-
-			FloatingText.spawn(get_tree().current_scene, str(final_dmg), body.global_position, FloatingText.TextType.CRIT if is_crit else FloatingText.TextType.NORMAL)
 
 	# 3rd Hit Finisher is a radial AoE burst.
 	if is_finisher:
@@ -438,7 +443,7 @@ func _fire_cyber_wave(dir: Vector2) -> void:
 		if is_instance_valid(wave_inst):
 			wave_inst.global_position = global_position + dir * 20.0
 			if wave_inst.has_method("setup"):
-				wave_inst.setup(dir, 45, self)
+				wave_inst.setup(dir, _scaled_player_damage(45), self)
 			get_tree().current_scene.add_child(wave_inst)
 
 func _execute_lam_enhanced_dash_slash(facing_dir: Vector2) -> void:
@@ -465,14 +470,13 @@ func _execute_lam_enhanced_dash_slash(facing_dir: Vector2) -> void:
 					target_enemy = e
 
 	# Teleport/Dash behind target enemy or forward
-	var dash_dmg = 60
+	var dash_dmg = _scaled_player_damage(60)
 	if target_enemy:
 		var dash_behind_pos = target_enemy.global_position + (target_enemy.global_position - global_position).normalized() * 32.0
 		var slash_dir = (target_enemy.global_position - global_position).normalized()
 		global_position = dash_behind_pos
 		target_enemy.take_damage(dash_dmg, true, slash_dir * 400.0)
 		hit_impact_occurred.emit(8.0)
-		FloatingText.spawn(get_tree().current_scene, str(dash_dmg), target_enemy.global_position, FloatingText.TextType.MARK_DASH)
 	else:
 		global_position += facing_dir * 130.0
 
@@ -527,10 +531,9 @@ func _perform_blade_spin() -> void:
 
 	for body in bodies:
 		if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
-			var spin_dmg = 45
+			var spin_dmg = _scaled_player_damage(45)
 			body.take_damage(spin_dmg, false)
 			enemies_hit_count += 1
-			FloatingText.spawn(get_tree().current_scene, str(spin_dmg), body.global_position, FloatingText.TextType.MARK_DASH)
 
 	# Grant Dagger Marks based on enemies hit (1 to 3 marks)
 	if enemies_hit_count > 0:
@@ -676,9 +679,4 @@ func set_flow_buff(active: bool) -> void:
 	if is_flow_active != active:
 		is_flow_active = active
 		if is_flow_active:
-			max_speed = 287.5
-			attack_cooldown = 0.18
 			FloatingText.spawn(get_tree().current_scene, "FLOW STATE ACTIVE! +15% SPEED", global_position + Vector2(0, -36), FloatingText.TextType.MARK_DASH)
-		else:
-			max_speed = 250.0
-			attack_cooldown = 0.22

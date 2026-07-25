@@ -69,12 +69,19 @@ func apply_buffs_to_player(player: Node2D) -> void:
 	if not is_instance_valid(player):
 		return
 		
-	if "attack_damage" in player:
-		player.attack_damage = int(round(player.attack_damage * bonus_damage_multiplier))
-	if "speed" in player:
+	if "attack_damage_multiplier" in player:
+		player.attack_damage_multiplier = bonus_damage_multiplier
+	elif "base_attack_damage" in player:
+		player.base_attack_damage = int(round(player.base_attack_damage * bonus_damage_multiplier))
+
+	if "max_speed" in player:
+		player.max_speed *= bonus_speed_multiplier
+	elif "speed" in player:
 		player.speed *= bonus_speed_multiplier
+
 	if "max_health" in player and bonus_max_hp > 0:
 		player.max_health += bonus_max_hp
 		player.current_health = player.max_health
+
 	if "crit_chance" in player:
 		player.crit_chance = clampf(player.crit_chance + bonus_crit_chance, 0.0, 1.0)
