@@ -135,8 +135,11 @@ func _process(delta: float) -> void:
 		if combo_timer <= 0.0:
 			combo_count = 0
 			_update_ui()
-			if is_instance_valid(player) and player.has_method("set_flow_buff"):
-				player.set_flow_buff(false)
+			if is_instance_valid(player):
+				if player.has_method("update_combo_tier"):
+					player.update_combo_tier(0)
+				elif player.has_method("set_flow_buff"):
+					player.set_flow_buff(false)
 
 	if is_instance_valid(player) and is_instance_valid(camera):
 		var mouse_pos = get_global_mouse_position()
@@ -218,6 +221,8 @@ func _spawn_enemy() -> void:
 			enemy_inst.global_position = _get_random_spawn_pos()
 			enemy_inst.target_player = player
 			enemy_inst.died.connect(_on_enemy_died)
+			if enemies_defeated >= 40 and randf() < 0.15 and enemy_inst.has_method("make_elite"):
+				enemy_inst.make_elite()
 			add_child(enemy_inst)
 
 func _spawn_mini_boss() -> void:
@@ -265,8 +270,11 @@ func _on_enemy_died(enemy_inst = null) -> void:
 	
 	combo_count += 1
 	combo_timer = 3.0
-	if is_instance_valid(player) and player.has_method("set_flow_buff"):
-		player.set_flow_buff(combo_count >= 5)
+	if is_instance_valid(player):
+		if player.has_method("update_combo_tier"):
+			player.update_combo_tier(combo_count)
+		elif player.has_method("set_flow_buff"):
+			player.set_flow_buff(combo_count >= 5)
 
 	if is_instance_valid(enemy_inst):
 		var pos = enemy_inst.global_position

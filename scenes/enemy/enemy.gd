@@ -12,7 +12,13 @@ signal died(enemy_instance: Enemy)
 @export var knockback_force: float = 380.0
 
 enum State {CHASING, TELEGRAPHING, ATTACKING, RECOVERING, KNOCKBACK}
+enum EliteModifier { NONE, SHIELDED, BERSERKER, REFLECTIVE, SUMMONER, VAMPIRIC }
+
 var current_state: State = State.CHASING
+var elite_modifier: EliteModifier = EliteModifier.NONE
+var shield_hits_left: int = 0
+var has_reflected_damage: bool = false
+var is_elite: bool = false
 
 var target_player: Node2D = null
 var state_timer: float = 0.0
@@ -112,6 +118,9 @@ func _execute_attack_swipe() -> void:
 		if dist <= attack_range + 18.0:
 			if target_player.has_method("take_damage"):
 				target_player.take_damage(attack_damage, attack_dir * knockback_force)
+				if is_elite and elite_modifier == EliteModifier.VAMPIRIC:
+					health += 1
+					FloatingText.spawn(get_tree().current_scene, "+1 HP VAMP", global_position + Vector2(0, -18), FloatingText.TextType.HEAL)
 
 func _process_attacking(delta: float) -> void:
 	state_timer -= delta
@@ -139,6 +148,18 @@ func _process_knockback(delta: float) -> void:
 
 ## Applies damage and optional knockback impulse to the enemy.
 func take_damage(amount: int, is_crit: bool = false, knockback_dir: Vector2 = Vector2.ZERO) -> bool:
+	if is_elite:
+		if elite_modifier == EliteModifier.SHIELDED and shield_hits_left > 0:
+			shield_hits_left -= 1
+			FloatingText.spawn(get_tree().current_scene, "SHIELDED (%d)" % shield_hits_left, global_position + Vector2(0, -18), FloatingText.TextType.NORMAL)
+			return false
+
+		if elite_modifier == EliteModifier.REFLECTIVE and not has_reflected_damage:
+			has_reflected_damage = true
+			if is_instance_valid(target_player) and target_player.has_method("take_damage"):
+				target_player.take_damage(int(round(float(amount) * 0.5)), Vector2.ZERO)
+				FloatingText.spawn(get_tree().current_scene, "REFLECT!", global_position + Vector2(0, -18), FloatingText.TextType.CRIT)
+
 	health -= amount
 
 	if knockback_dir.length_squared() > 0.01:
@@ -157,6 +178,14 @@ func take_damage(amount: int, is_crit: bool = false, knockback_dir: Vector2 = Ve
 		tween.tween_property(visual_capsule, "modulate", Color.WHITE, 0.05)
 
 	if health <= 0:
+		if is_elite and elite_modifier == EliteModifier.SUMMONER:
+			var swarm_scene = load("res://scenes/enemy/swarm_enemy.tscn") as PackedScene
+			if swarm_scene:
+				for i in range(2):
+					var sw = swarm_scene.instantiate()
+					sw.global_position = global_position + Vector2(randf_range(-20, 20), randf_range(-20, 20))
+					get_tree().current_scene.call_deferred("add_child", sw)
+
 		died.emit(self)
 		queue_free()
 		return true
@@ -174,3 +203,28 @@ func apply_stun(duration: float = 0.5, scatter_impulse: Vector2 = Vector2.ZERO) 
 		var tween = create_tween()
 		tween.tween_property(visual_capsule, "modulate", Color(0.6, 0.6, 0.6, 1.0), 0.08)
 		tween.tween_property(visual_capsule, "modulate", Color.WHITE, 0.08)
+
+func make_elite(mod_type: EliteModifier = EliteModifier.NONE) -> void:
+	is_elite = true
+	scale = Vector2(1.25, 1.25)
+	
+	if mod_type == EliteModifier.NONE:
+		var choices = [EliteModifier.SHIELDED, EliteModifier.BERSERKER, EliteModifier.REFLECTIVE, EliteModifier.SUMMONER, EliteModifier.VAMPIRIC]
+		elite_modifier = choices[randi() % choices.size()]
+	else:
+		elite_modifier = mod_type
+
+	match elite_modifier:
+		EliteModifier.SHIELDED:
+			shield_hits_left = 3
+			modulate = Color(0.7, 0.3, 1.0, 1.0)
+		EliteModifier.BERSERKER:
+			speed *= 1.8
+			health = maxi(1, int(round(float(health) * 0.6)))
+			modulate = Color(1.0, 0.2, 0.2, 1.0)
+		EliteModifier.REFLECTIVE:
+			modulate = Color(0.2, 0.8, 1.0, 1.0)
+		EliteModifier.SUMMONER:
+			modulate = Color(1.0, 0.9, 0.2, 1.0)
+		EliteModifier.VAMPIRIC:
+			modulate = Color(0.3, 1.0, 0.3, 1.0)

@@ -19,6 +19,7 @@ signal right_click_moved(target_position: Vector2)
 signal hit_impact_occurred(intensity: float)
 
 const CYBER_WAVE_SCENE = preload("res://scenes/items/cyber_wave.tscn")
+const CYBER_ORB_SCENE = preload("res://scenes/items/cyber_orb.tscn")
 
 @export var max_health: int = 100
 @export var current_health: int = 100:
@@ -78,6 +79,13 @@ var spin_tween: Tween = null
 var invincibility_timer: float = 0.0
 var trail_spawn_timer: float = 0.0
 
+# Parry Stance & Perfect Guard State
+var is_parrying: bool = false
+var is_parrying_successful: bool = false
+var parry_window_timer: float = 0.0
+var parry_cooldown_timer: float = 0.0
+var parry_punish_timer: float = 0.0
+
 # Basic Attack 3-Hit Combo State
 var is_attacking: bool = false
 var attack_timer: float = 0.0
@@ -109,7 +117,9 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("basic_attack"):
-		if not is_dashing and attack_cooldown_timer <= 0.0:
+		if is_dashing:
+			_try_momentum_slash()
+		elif attack_cooldown_timer <= 0.0:
 			_perform_basic_attack()
 	elif event.is_action_pressed("dash"):
 		if not is_dashing and current_dash_charges > 0:
@@ -120,6 +130,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("skill_nova") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_E or event.keycode == KEY_3)):
 		if not is_dashing and ultimate_cooldown_timer <= 0.0:
 			_perform_ultimate()
+	elif (InputMap.has_action("parry") and event.is_action_pressed("parry")) or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F):
+		_perform_parry()
 	elif event.is_action_pressed("move_click"):
 		_set_move_target(get_global_mouse_position())
 
@@ -129,8 +141,11 @@ func _process(_delta: float) -> void:
 		_set_move_target(get_global_mouse_position())
 
 	# Continuous Left-Click Hold to Attack
-	if Input.is_action_pressed("basic_attack") and not is_dashing and attack_cooldown_timer <= 0.0:
-		_perform_basic_attack()
+	if Input.is_action_pressed("basic_attack"):
+		if is_dashing:
+			_try_momentum_slash()
+		elif attack_cooldown_timer <= 0.0:
+			_perform_basic_attack()
 
 	if is_attacking:
 		_apply_facing_direction(attack_facing_direction)
@@ -182,13 +197,27 @@ func _physics_process(delta: float) -> void:
 
 	# Blade Spin Cooldown System
 	if blade_spin_cooldown_timer > 0.0:
-		blade_spin_cooldown_timer -= delta
+		var cd_mult: float = 1.30 if combo_tier >= 4 else 1.0
+		blade_spin_cooldown_timer = maxf(0.0, blade_spin_cooldown_timer - delta * cd_mult)
 		blade_spin_cooldown_updated.emit(blade_spin_cooldown_timer, blade_spin_cooldown)
 	else:
 		blade_spin_cooldown_updated.emit(0.0, blade_spin_cooldown)
 
 	if attack_cooldown_timer > 0.0:
 		attack_cooldown_timer -= delta
+
+	# Parry Stance Timers
+	if parry_window_timer > 0.0:
+		parry_window_timer -= delta
+		if parry_window_timer <= 0.0:
+			is_parrying = false
+			parry_punish_timer = 0.3
+
+	if parry_punish_timer > 0.0:
+		parry_punish_timer -= delta
+
+	if parry_cooldown_timer > 0.0:
+		parry_cooldown_timer -= delta
 
 	if is_dashing:
 		_process_dash(delta)
@@ -207,10 +236,14 @@ func _process_attack_pause(delta: float) -> void:
 	if attack_timer <= 0.0:
 		is_attacking = false
 
-func take_damage(amount: int, knockback_vector: Vector2 = Vector2.ZERO) -> void:
+func take_damage(amount: int, knockback_vector: Vector2 = Vector2.ZERO, attacker_source = null) -> bool:
 	if is_dashing or invincibility_timer > 0.0:
-		return
-		
+		return false
+
+	if is_parrying and parry_window_timer > 0.0:
+		_execute_perfect_parry(attacker_source)
+		return false
+
 	invincibility_timer = 0.4
 	current_health -= amount
 	
@@ -230,12 +263,19 @@ func take_damage(amount: int, knockback_vector: Vector2 = Vector2.ZERO) -> void:
 	if current_health <= 0:
 		player_died.emit()
 
+	return true
+
 func _set_move_target(target_pos: Vector2) -> void:
 	target_move_position = target_pos
 	is_moving_to_target = true
 	right_click_moved.emit(target_pos)
 
 func _handle_movement() -> void:
+	if parry_punish_timer > 0.0:
+		velocity = Vector2.ZERO
+		move_and_slide()
+		return
+
 	var move_spd = max_speed * (1.30 if is_overclock_active else (1.15 if is_flow_active else 1.0))
 	if analog_input_vector != Vector2.ZERO:
 		is_moving_to_target = false
@@ -295,9 +335,15 @@ func _perform_basic_attack() -> void:
 	_stop_movement_on_cast()
 	is_attacking = true
 
-	# Overclock Mode grants +40% faster attack speed
-	var cur_cooldown = attack_cooldown * (0.60 if is_overclock_active else 1.0)
-	var cur_duration = attack_duration * (0.60 if is_overclock_active else 1.0)
+	# Overclock Mode grants +40% faster attack speed, Frenzy (Combo Tier >= 2) grants +20% faster
+	var atk_speed_mult: float = 1.0
+	if is_overclock_active:
+		atk_speed_mult *= 0.60
+	if combo_tier >= 2:
+		atk_speed_mult *= 0.80
+
+	var cur_cooldown = attack_cooldown * atk_speed_mult
+	var cur_duration = attack_duration * atk_speed_mult
 	attack_timer = cur_duration
 	attack_cooldown_timer = cur_cooldown
 
@@ -388,6 +434,11 @@ func _perform_basic_attack() -> void:
 
 			body.take_damage(final_dmg, is_crit, knock_dir * (380.0 if is_finisher else 240.0))
 			hit_impact_occurred.emit(7.0 if is_finisher else 4.0)
+
+			# Bloodlust (Combo Tier >= 3) Heal 1 HP per hit
+			if combo_tier >= 3 and current_health < max_health:
+				current_health = min(max_health, current_health + 1)
+				FloatingText.spawn(get_tree().current_scene, "+1 HP", global_position + Vector2(0, -18), FloatingText.TextType.HEAL)
 
 			# Lifesteal during Overclock Mode
 			if is_overclock_active and current_health < max_health:
@@ -674,9 +725,209 @@ func _update_charge_visuals() -> void:
 			pip.modulate = Color(0.0, 0.95, 1.0, 1.0)
 
 var is_flow_active: bool = false
+var combo_tier: int = 0 # 0: None, 1: Flow (5), 2: Frenzy (10), 3: Bloodlust (15), 4: Overdrive (25), 5: Untouchable (50)
 
 func set_flow_buff(active: bool) -> void:
-	if is_flow_active != active:
-		is_flow_active = active
-		if is_flow_active:
-			FloatingText.spawn(get_tree().current_scene, "FLOW STATE ACTIVE! +15% SPEED", global_position + Vector2(0, -36), FloatingText.TextType.MARK_DASH)
+	if active:
+		update_combo_tier(5)
+	else:
+		update_combo_tier(0)
+
+func update_combo_tier(count: int) -> void:
+	var old_tier = combo_tier
+	if count >= 50:
+		combo_tier = 5
+	elif count >= 25:
+		combo_tier = 4
+	elif count >= 15:
+		combo_tier = 3
+	elif count >= 10:
+		combo_tier = 2
+	elif count >= 5:
+		combo_tier = 1
+	else:
+		combo_tier = 0
+
+	is_flow_active = (combo_tier >= 1)
+
+	if old_tier != combo_tier and combo_tier > 0:
+		var banner = ""
+		match combo_tier:
+			1: banner = "FLOW STATE ACTIVE! (+15% SPEED)"
+			2: banner = "FRENZY! (+20% ATK SPEED)"
+			3: banner = "BLOODLUST! (LIFESTEAL PER HIT)"
+			4: banner = "OVERDRIVE! (-30% SKILL CD)"
+			5: banner = "UNTOUCHABLE! (INVINCIBILITY ON KILL)"
+		FloatingText.spawn(get_tree().current_scene, banner, global_position + Vector2(0, -36), FloatingText.TextType.MARK_DASH)
+	
+	if combo_tier == 5:
+		invincibility_timer = maxf(invincibility_timer, 0.1)
+
+func add_energy_orb(ratio: float = 0.20) -> void:
+	if ultimate_cooldown_timer > 0.0:
+		var cd_reduction = ultimate_cooldown * ratio
+		ultimate_cooldown_timer = maxf(0.0, ultimate_cooldown_timer - cd_reduction)
+		FloatingText.spawn(get_tree().current_scene, "+OVERCLOCK CD", global_position + Vector2(0, -28), FloatingText.TextType.MARK_DASH)
+	else:
+		FloatingText.spawn(get_tree().current_scene, "OVERCLOCK READY!", global_position + Vector2(0, -28), FloatingText.TextType.MARK_DASH)
+
+func _try_momentum_slash() -> void:
+	if not is_dashing or current_dash_charges <= 0:
+		return
+
+	current_dash_charges -= 1
+	is_dashing = false
+	invincibility_timer = 0.0
+	
+	var attack_dir = dash_direction
+	if analog_input_vector != Vector2.ZERO:
+		attack_dir = analog_input_vector.normalized()
+	else:
+		var mouse_pos = get_global_mouse_position()
+		if mouse_pos.distance_to(global_position) > 10.0:
+			attack_dir = (mouse_pos - global_position).normalized()
+
+	_apply_facing_direction(attack_dir)
+	global_position += attack_dir * 36.0
+	
+	var base_dmg = _scaled_player_damage(int(round(base_attack_damage * 1.5)))
+	var is_crit = (randf() < crit_chance * 1.5)
+	var final_dmg = base_dmg * (2 if is_crit else 1)
+
+	FloatingText.spawn(get_tree().current_scene, "MOMENTUM SLASH!", global_position + Vector2(0, -32), FloatingText.TextType.CRIT)
+	hit_impact_occurred.emit(8.0)
+
+	var bodies = basic_attack_area.get_overlapping_bodies()
+	for body in bodies:
+		if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
+			var knock_dir = (body.global_position - global_position).normalized()
+			body.take_damage(final_dmg, is_crit, knock_dir * 450.0)
+			if combo_tier >= 3 and current_health < max_health:
+				current_health = min(max_health, current_health + 1)
+
+	basic_attack_area.visible = true
+	basic_attack_area.modulate = Color(1.0, 0.4, 0.0, 0.95)
+	var tween = create_tween()
+	tween.tween_property(basic_attack_area, "modulate:a", 0.0, 0.16)
+	tween.tween_callback(func(): basic_attack_area.visible = false)
+
+	attack_cooldown_timer = 0.15
+
+func _perform_parry() -> void:
+	if is_dashing or is_parrying or parry_cooldown_timer > 0.0 or parry_punish_timer > 0.0:
+		return
+		
+	# Check if an executable low-HP enemy is nearby first!
+	var exec_target = _find_executable_enemy_in_range(120.0)
+	if is_instance_valid(exec_target):
+		_perform_execution(exec_target)
+		return
+
+	_stop_movement_on_cast()
+	is_parrying = true
+	parry_window_timer = 0.20
+	parry_cooldown_timer = 0.60
+	
+	FloatingText.spawn(get_tree().current_scene, "PARRY STANCE", global_position + Vector2(0, -28), FloatingText.TextType.NORMAL)
+	
+	var aura = Polygon2D.new()
+	var pts = PackedVector2Array()
+	for i in range(8):
+		var a = i * (TAU / 8)
+		pts.append(Vector2(cos(a), sin(a)) * 24.0)
+	aura.polygon = pts
+	aura.color = Color(0.2, 1.0, 0.8, 0.5)
+	aura.position = Vector2.ZERO
+	add_child(aura)
+	
+	var tween = aura.create_tween()
+	tween.tween_property(aura, "scale", Vector2(1.4, 1.4), 0.2)
+	tween.parallel().tween_property(aura, "modulate:a", 0.0, 0.2)
+	tween.chain().tween_callback(aura.queue_free)
+
+func _execute_perfect_parry(_attacker_source = null) -> void:
+	is_parrying = false
+	is_parrying_successful = true
+	parry_window_timer = 0.0
+	invincibility_timer = 0.4
+	
+	# Grant +1 Dagger Mark
+	dagger_marks = min(max_dagger_marks, dagger_marks + 1)
+	
+	hit_impact_occurred.emit(10.0)
+	_apply_hitstop(0.08)
+	
+	FloatingText.spawn(get_tree().current_scene, "PERFECT PARRY! +1 MARK", global_position + Vector2(0, -36), FloatingText.TextType.MARK_DASH)
+	
+	var ring = Line2D.new()
+	var points = PackedVector2Array()
+	for i in range(13):
+		var angle = i * (TAU / 12)
+		points.append(Vector2(cos(angle), sin(angle)) * 12.0)
+	ring.points = points
+	ring.width = 4.0
+	ring.default_color = Color(0.0, 1.0, 0.9, 0.95)
+	ring.global_position = global_position
+	get_tree().current_scene.add_child(ring)
+	
+	var tween = ring.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(ring, "scale", Vector2(3.0, 1.5), 0.20)
+	tween.tween_property(ring, "modulate:a", 0.0, 0.20)
+	tween.chain().tween_callback(ring.queue_free)
+	
+	# Stun nearby enemies in 180px radius
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and enemy.visible:
+			var dist = global_position.distance_to(enemy.global_position)
+			if dist <= 180.0:
+				var push_dir = (enemy.global_position - global_position).normalized()
+				if enemy.has_method("apply_stun"):
+					enemy.apply_stun(1.0, push_dir * 350.0)
+
+	var timer = get_tree().create_timer(0.3)
+	timer.timeout.connect(func(): is_parrying_successful = false)
+
+func _find_executable_enemy_in_range(range_px: float = 120.0) -> Node2D:
+	var nearest: Node2D = null
+	var min_dist: float = range_px
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and enemy.visible:
+			var max_hp = enemy.get("max_health") if "max_health" in enemy else (enemy.get("health") if "health" in enemy else 2)
+			var cur_hp = enemy.get("health") if "health" in enemy else (enemy.get("current_health") if "current_health" in enemy else 0)
+			if cur_hp > 0 and (cur_hp <= maxi(1, int(round(float(max_hp) * 0.25))) or cur_hp <= 5) and max_hp > 5:
+				var dist = global_position.distance_to(enemy.global_position)
+				if dist < min_dist:
+					min_dist = dist
+					nearest = enemy
+	return nearest
+
+func _perform_execution(target: Node2D) -> void:
+	if not is_instance_valid(target):
+		return
+
+	_stop_movement_on_cast()
+	invincibility_timer = 0.6
+	
+	global_position = target.global_position - (target.global_position - global_position).normalized() * 16.0
+	
+	hit_impact_occurred.emit(12.0)
+	_apply_hitstop(0.12)
+	
+	FloatingText.spawn(get_tree().current_scene, "EXECUTION FINISHER!", global_position + Vector2(0, -40), FloatingText.TextType.CRIT)
+
+	if target.has_method("take_damage"):
+		target.take_damage(999, true)
+
+	var orb = CYBER_ORB_SCENE.instantiate()
+	orb.global_position = target.global_position
+	orb.type = CyberOrb.OrbType.HEALTH if randf() < 0.5 else CyberOrb.OrbType.ENERGY
+	get_tree().current_scene.call_deferred("add_child", orb)
+
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and enemy != target and enemy.visible:
+			var dist = global_position.distance_to(enemy.global_position)
+			if dist <= 220.0:
+				var fear_dir = (enemy.global_position - global_position).normalized()
+				if enemy.has_method("apply_stun"):
+					enemy.apply_stun(1.0, fear_dir * 400.0)

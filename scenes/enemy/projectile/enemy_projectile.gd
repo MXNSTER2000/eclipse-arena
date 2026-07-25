@@ -16,5 +16,10 @@ func _process(delta: float) -> void:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player") and body.has_method("take_damage"):
-		body.take_damage(damage)
+		var took_dmg = body.take_damage(damage, Vector2.ZERO, self)
+		if not took_dmg and "is_parrying_successful" in body and body.is_parrying_successful:
+			direction = -direction
+			speed *= 1.6
+			collision_mask = 2 # Hit enemies layer
+			return
 		queue_free()
