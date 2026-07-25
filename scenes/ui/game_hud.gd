@@ -1,0 +1,127 @@
+class_name GameHUD
+extends CanvasLayer
+
+@onready var player_hp_bar: ProgressBar = get_node_or_null("Control/DotaConsole/Margin/VBox/TopHP/PlayerHPBar") as ProgressBar
+@onready var health_label: Label = get_node_or_null("Control/DotaConsole/Margin/VBox/TopHP/HealthLabel") as Label
+
+@onready var dash_cd_overlay: ColorRect = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash/CooldownOverlay") as ColorRect
+@onready var dash_cd_label: Label = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash/CooldownLabel") as Label
+
+@onready var spin_cd_overlay: ColorRect = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownOverlay") as ColorRect
+@onready var spin_cd_label: Label = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownLabel") as Label
+
+@onready var ult_cd_overlay: ColorRect = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate/UltCooldownOverlay") as ColorRect
+@onready var ult_cd_label: Label = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate/UltCooldownLabel") as Label
+
+@onready var soul_orbs_container: HBoxContainer = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/RightWing/SoulOrbsContainer") as HBoxContainer
+@onready var score_label: Label = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/LeftWing/ScoreLabel") as Label
+@onready var combo_badge: Label = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/LeftWing/ComboBadge") as Label
+
+# Boss Health Bar
+@onready var boss_health_bar: Control = get_node_or_null("Control/BossHealthBar") as Control
+@onready var boss_hp_bar: ProgressBar = get_node_or_null("Control/BossHealthBar/VBoxContainer/ProgressBar") as ProgressBar
+@onready var boss_hp_label: Label = get_node_or_null("Control/BossHealthBar/VBoxContainer/HPTextLabel") as Label
+
+var bound_player: Player = null
+
+func _ready() -> void:
+	if is_instance_valid(boss_health_bar):
+		boss_health_bar.visible = false
+
+	# Auto-discover Player in scene
+	call_deferred("_auto_bind_player")
+
+func _auto_bind_player() -> void:
+	var players = get_tree().get_nodes_in_group("player")
+	if players.size() > 0 and is_instance_valid(players[0]):
+		bind_player(players[0] as Player)
+
+func bind_player(player: Player) -> void:
+	if not is_instance_valid(player) or bound_player == player:
+		return
+
+	bound_player = player
+	player.health_changed.connect(update_health)
+
+	if is_instance_valid(player.skills):
+		player.skills.dash_charges_updated.connect(update_dash)
+		player.skills.dagger_marks_changed.connect(update_dagger_marks)
+		player.skills.blade_spin_cooldown_updated.connect(update_spin)
+		player.skills.ultimate_cooldown_updated.connect(update_ultimate)
+		update_dagger_marks(player.skills.dagger_marks, player.skills.max_dagger_marks)
+		update_dash(player.skills.current_dash_charges, player.skills.max_dash_charges, 1.0)
+
+	if is_instance_valid(player.combat):
+		if player.combat.has_signal("combo_updated"):
+			player.combat.combo_updated.connect(update_combo)
+
+	update_health(player.current_health, player.max_health)
+
+func update_health(current: int, max_val: int) -> void:
+	if is_instance_valid(player_hp_bar):
+		player_hp_bar.max_value = max_val
+		player_hp_bar.value = current
+	if health_label:
+		health_label.text = "HEALTH: %d / %d" % [current, max_val]
+
+func update_dash(current: int, max_val: int, progress: float) -> void:
+	if dash_cd_label:
+		dash_cd_label.text = "%d/%d" % [current, max_val]
+	if is_instance_valid(dash_cd_overlay):
+		dash_cd_overlay.visible = (current < max_val)
+		dash_cd_overlay.anchor_top = 1.0 - progress
+
+func update_spin(current: float, max_val: float) -> void:
+	if spin_cd_label:
+		spin_cd_label.text = "%.1fs" % current if current > 0.0 else "READY"
+	if is_instance_valid(spin_cd_overlay):
+		spin_cd_overlay.visible = (current > 0.0)
+		spin_cd_overlay.anchor_top = (current / max_val) if max_val > 0.0 else 0.0
+
+func update_ultimate(current: float, max_val: float, active_left: float) -> void:
+	if ult_cd_label:
+		if active_left > 0.0:
+			ult_cd_label.text = "HYPER %.1fs" % active_left
+		elif current > 0.0:
+			ult_cd_label.text = "%.1fs" % current
+		else:
+			ult_cd_label.text = "READY"
+
+	if is_instance_valid(ult_cd_overlay):
+		ult_cd_overlay.visible = (current > 0.0 or active_left > 0.0)
+		if active_left > 0.0:
+			ult_cd_overlay.modulate = Color(0.2, 1.0, 1.5, 0.4)
+			ult_cd_overlay.anchor_top = 0.0
+		else:
+			ult_cd_overlay.modulate = Color.WHITE
+			ult_cd_overlay.anchor_top = (current / max_val) if max_val > 0.0 else 0.0
+
+func update_dagger_marks(current: int, _max_val: int) -> void:
+	if soul_orbs_container:
+		for i in range(soul_orbs_container.get_child_count()):
+			var orb = soul_orbs_container.get_child(i) as CanvasItem
+			if orb:
+				orb.modulate = Color(0.0, 0.95, 1.0, 1.0) if i < current else Color(0.15, 0.2, 0.3, 0.4)
+
+func update_combo(count: int, tier: int) -> void:
+	if combo_badge:
+		if count > 0:
+			var tier_names = ["", "FLOW", "FRENZY", "BLOODLUST", "OVERDRIVE", "UNTOUCHABLE"]
+			var tier_str = " (%s)" % tier_names[tier] if tier > 0 else ""
+			combo_badge.text = "COMBO x%d%s" % [count, tier_str]
+			combo_badge.visible = true
+		else:
+			combo_badge.visible = false
+
+func update_score(score: int) -> void:
+	if score_label:
+		score_label.text = "KILLS: %d" % score
+
+func update_boss_hp(current: int, max_val: int, visible_state: bool = true) -> void:
+	if is_instance_valid(boss_health_bar):
+		boss_health_bar.visible = visible_state
+	if is_instance_valid(boss_hp_bar):
+		boss_hp_bar.max_value = max_val
+		boss_hp_bar.value = current
+	if is_instance_valid(boss_hp_label):
+		boss_hp_label.text = "HP: %d / %d" % [current, max_val]

@@ -152,3 +152,12 @@ script = ExtResource("6_gizmo_script")
 
 [node name="PlayerCamera" type="Camera2D" parent="." unique_id=1285465018]
 script = ExtResource("7_camera_script")
+[node name="MoveTargetMarker" type="Node2D" parent="." unique_id=1969523224]
+visible = false
+z_index = -1
+scale = Vector2(1, 0.5)
+
+[node name="MarkerRing" type="Line2D" parent="MoveTargetMarker" unique_id=945484336]
+points = PackedVector2Array(-12, 0, -8, -8, 0, -12, 8, -8, 12, 0, 8, 8, 0, 12, -8, 8, -12, 0)
+width = 3.0
+default_color = Color(0.2, 0.95, 0.3, 0.85)

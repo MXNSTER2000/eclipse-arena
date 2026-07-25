@@ -9,21 +9,8 @@ extends Node2D
 
 @onready var player: Player = $Player
 @onready var camera: Camera2D = get_node_or_null("Player/PlayerCamera") as Camera2D if get_node_or_null("Player/PlayerCamera") else get_node_or_null("Camera2D") as Camera2D
-@onready var wave_timer: Timer = $WaveSpawner/Timer
-@onready var score_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/LeftWing/ScoreLabel") as Label
-@onready var health_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/TopHP/HealthLabel") as Label
-@onready var player_hp_bar: ProgressBar = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/TopHP/PlayerHPBar") as ProgressBar
-@onready var combo_badge: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/LeftWing/ComboBadge") as Label
-
-# Dota / Diablo HUD References
-@onready var move_marker: Node2D = $MoveTargetMarker
-@onready var dash_cd_overlay: ColorRect = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash/CooldownOverlay") as ColorRect
-@onready var dash_cd_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash/CooldownLabel") as Label
-@onready var spin_cd_overlay: ColorRect = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownOverlay") as ColorRect
-@onready var spin_cd_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownLabel") as Label
-@onready var ult_cd_overlay: ColorRect = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate/UltCooldownOverlay") as ColorRect
-@onready var ult_cd_label: Label = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate/UltCooldownLabel") as Label
-@onready var soul_orbs_container: HBoxContainer = get_node_or_null("UI/Control/DotaConsole/Margin/VBox/BottomRow/RightWing/SoulOrbsContainer") as HBoxContainer
+@onready var game_hud: GameHUD = get_node_or_null("UI/GameHUD") as GameHUD
+@onready var wave_timer: Timer = get_node_or_null("WaveSpawner/Timer") as Timer
 
 @onready var mobile_layout: Control = $UI/Control/MobileLayout
 
@@ -42,7 +29,6 @@ const CYBER_ORB_SCENE = preload("res://scenes/items/cyber_orb.tscn")
 var enemies_defeated: int = 0
 var next_boss_kill_milestone: int = 50
 var active_boss: Node = null
-var marker_tween: Tween = null
 var camera_shake_intensity: float = 0.0
 
 var combo_count: int = 0
@@ -55,24 +41,12 @@ func _ready() -> void:
 	if is_instance_valid(camera):
 		camera.zoom = camera_zoom
 
-	if wave_timer:
+	if is_instance_valid(wave_timer):
 		wave_timer.timeout.connect(_on_wave_timer_timeout)
 		wave_timer.start(1.8)
 	
 	if is_instance_valid(player):
 		player.player_died.connect(_on_player_died)
-		player.health_changed.connect(_on_player_health_changed)
-
-		if is_instance_valid(player.skills):
-			player.skills.dash_charges_updated.connect(_on_dash_charges_updated)
-			player.skills.dagger_marks_changed.connect(_on_dagger_marks_changed)
-			player.skills.blade_spin_cooldown_updated.connect(_on_blade_spin_cooldown_updated)
-			player.skills.ultimate_cooldown_updated.connect(_on_ultimate_cooldown_updated)
-			_on_dagger_marks_changed(player.skills.dagger_marks, player.skills.max_dagger_marks)
-			_on_dash_charges_updated(player.skills.current_dash_charges, player.skills.max_dash_charges, 1.0)
-
-		if is_instance_valid(player.movement):
-			player.movement.right_click_moved.connect(_on_right_click_moved)
 
 		if is_instance_valid(player.combat):
 			player.combat.hit_impact_occurred.connect(trigger_camera_shake)
@@ -81,8 +55,6 @@ func _ready() -> void:
 					combo_count = count
 					_update_ui()
 				)
-
-		_on_player_health_changed(player.current_health, player.max_health)
 
 	if is_instance_valid(mobile_layout) and is_instance_valid(player):
 		if mobile_layout.has_signal("analog_vector_changed"):
@@ -325,96 +297,13 @@ func _spawn_death_particle_burst(pos: Vector2) -> void:
 	tween.chain().tween_callback(ring.queue_free)
 
 func _update_ui() -> void:
-	if score_label:
-		score_label.text = "💀 SLAIN: %d" % enemies_defeated
-	if is_instance_valid(combo_badge):
-		if combo_count > 0:
-			combo_badge.text = "🔥 %d COMBO" % combo_count
-			if combo_count >= 5:
-				combo_badge.add_theme_color_override("font_color", Color(1.0, 0.85, 0.1))
-			else:
-				combo_badge.add_theme_color_override("font_color", Color(0.0, 0.95, 1.0))
-		else:
-			combo_badge.text = "🔥 0 COMBO"
-			combo_badge.add_theme_color_override("font_color", Color(0.5, 0.6, 0.7))
-
-func _on_player_health_changed(current: int, max_val: int) -> void:
-	if is_instance_valid(player_hp_bar):
-		player_hp_bar.max_value = max_val
-		player_hp_bar.value = current
-	if health_label:
-		health_label.text = "HEALTH: %d / %d" % [current, max_val]
-		if current <= 30:
-			health_label.add_theme_color_override("font_color", Color(1.0, 0.25, 0.25))
-		else:
-			health_label.add_theme_color_override("font_color", Color(0.2, 0.95, 0.4))
+	if is_instance_valid(game_hud):
+		game_hud.update_score(enemies_defeated)
 
 func _on_player_died() -> void:
 	if game_over_overlay and game_over_overlay.has_method("show_game_over"):
 		game_over_overlay.show_game_over(enemies_defeated)
 
-func _on_right_click_moved(target_pos: Vector2) -> void:
-	if move_marker:
-		move_marker.global_position = target_pos
-		move_marker.visible = true
-		move_marker.scale = Vector2(0.6, 0.6)
-		move_marker.modulate = Color(0.0, 0.95, 1.0, 1.0)
-		
-		if marker_tween and marker_tween.is_running():
-			marker_tween.kill()
-			
-		marker_tween = create_tween()
-		marker_tween.set_parallel(true)
-		marker_tween.tween_property(move_marker, "scale", Vector2(1.3, 1.3), 0.25)
-		marker_tween.tween_property(move_marker, "modulate:a", 0.0, 0.25)
-		marker_tween.chain().tween_callback(func(): move_marker.visible = false)
 
-func _on_dash_charges_updated(current: int, max_val: int, _progress: float) -> void:
-	if dash_cd_label:
-		dash_cd_label.text = "%d/%d" % [current, max_val]
-		if current < max_val:
-			dash_cd_label.add_theme_color_override("font_color", Color(0.0, 0.95, 1.0))
-		else:
-			dash_cd_label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
 
-func _on_blade_spin_cooldown_updated(current: float, max_val: float) -> void:
-	if not is_instance_valid(spin_cd_overlay) or not is_instance_valid(spin_cd_label):
-		return
-		
-	if current > 0.0:
-		spin_cd_overlay.visible = true
-		var ratio = current / max_val
-		spin_cd_overlay.anchor_top = 1.0 - ratio
-		spin_cd_label.text = "%.1fs" % current
-	else:
-		spin_cd_overlay.visible = false
-		spin_cd_label.text = "READY"
 
-func _on_dagger_marks_changed(current: int, _max_val: int) -> void:
-	if soul_orbs_container:
-		for i in range(soul_orbs_container.get_child_count()):
-			var orb = soul_orbs_container.get_child(i) as CanvasItem
-			if orb:
-				if i < current:
-					orb.modulate = Color(0.0, 0.95, 1.0, 1.0) # Neon Cyan Dagger Marks
-				else:
-					orb.modulate = Color(0.15, 0.2, 0.3, 0.4)
-
-func _on_ultimate_cooldown_updated(current: float, max_val: float, active_left: float) -> void:
-	if not is_instance_valid(ult_cd_overlay) or not is_instance_valid(ult_cd_label):
-		return
-
-	if active_left > 0.0:
-		ult_cd_overlay.visible = true
-		ult_cd_overlay.anchor_top = 0.0
-		ult_cd_overlay.color = Color(1.0, 0.85, 0.1, 0.45) # Active Overclock Mode Gold Glow
-		ult_cd_label.text = "HYPER %.1fs" % active_left
-	elif current > 0.0:
-		ult_cd_overlay.visible = true
-		ult_cd_overlay.color = Color(0, 0, 0, 0.75)
-		var ratio = current / max_val
-		ult_cd_overlay.anchor_top = 1.0 - ratio
-		ult_cd_label.text = "%.1fs" % current
-	else:
-		ult_cd_overlay.visible = false
-		ult_cd_label.text = "READY"

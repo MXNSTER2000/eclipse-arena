@@ -5,12 +5,16 @@ signal right_click_moved(target_position: Vector2)
 
 @export var max_speed: float = 250.0
 @export var move_arrival_threshold: float = 8.0
+@export var movement_acceleration: float = 1200.0
+@export var analog_deadzone: float = 0.15
 
 @onready var player: Player = owner as Player
+@onready var move_marker: Node2D = owner.get_node("MoveTargetMarker") as Node2D
 
 var target_move_position: Vector2 = Vector2.ZERO
 var is_moving_to_target: bool = false
 var analog_input_vector: Vector2 = Vector2.ZERO
+var marker_tween: Tween = null
 
 func _ready() -> void:
 	if player == null and get_parent() is Player:
@@ -24,12 +28,17 @@ func process_movement(_delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 
+	var is_busy = _is_player_busy()
+
 	# Continuous Right-Click Hold to Move
-	if Input.is_action_pressed("move_click") and not _is_player_busy():
-		set_move_target(player.get_global_mouse_position())
+	if Input.is_action_pressed("move_click") and not is_busy:
+		var mouse_pos = player.get_global_mouse_position()
+		# Only update target when cursor moves significantly to avoid spamming the marker animation
+		if target_move_position.distance_squared_to(mouse_pos) > 16.0:
+			set_move_target(mouse_pos)
 
 	# Aim facing direction toward mouse position when not attacking or dashing
-	if not _is_player_busy():
+	if not is_busy:
 		var mouse_pos = player.get_global_mouse_position()
 		var facing_dir = (mouse_pos - player.global_position).normalized()
 		if is_instance_valid(player.combat):
@@ -57,19 +66,22 @@ func physics_process_movement(delta: float) -> void:
 		speed_mult = 1.15
 
 	var move_spd = max_speed * speed_mult
+	var accel = movement_acceleration * speed_mult
 
-	if analog_input_vector != Vector2.ZERO:
+	if analog_input_vector.length() > analog_deadzone:
 		is_moving_to_target = false
-		player.velocity = analog_input_vector.normalized() * move_spd
+		var target_velocity = analog_input_vector.normalized() * move_spd
+		player.velocity = player.velocity.move_toward(target_velocity, accel * delta)
 	elif is_moving_to_target:
 		var to_target = target_move_position - player.global_position
 		if to_target.length() <= move_arrival_threshold:
 			is_moving_to_target = false
-			player.velocity = Vector2.ZERO
+			player.velocity = player.velocity.move_toward(Vector2.ZERO, accel * delta)
 		else:
-			player.velocity = to_target.normalized() * move_spd
+			var target_velocity = to_target.normalized() * move_spd
+			player.velocity = player.velocity.move_toward(target_velocity, accel * delta)
 	else:
-		player.velocity = player.velocity.move_toward(Vector2.ZERO, move_spd * 10.0 * delta)
+		player.velocity = player.velocity.move_toward(Vector2.ZERO, accel * delta)
 
 	player.move_and_slide()
 
@@ -77,6 +89,25 @@ func set_move_target(target_pos: Vector2) -> void:
 	target_move_position = target_pos
 	is_moving_to_target = true
 	right_click_moved.emit(target_pos)
+
+	# Animate the move target marker at the clicked position
+	if is_instance_valid(move_marker):
+		move_marker.global_position = target_pos
+		move_marker.visible = true
+		move_marker.scale = Vector2(0.6, 0.6)
+		move_marker.modulate = Color(0.0, 0.95, 1.0, 1.0)
+
+		if is_instance_valid(marker_tween) and marker_tween.is_running():
+			marker_tween.kill()
+
+		marker_tween = create_tween()
+		marker_tween.set_parallel(true)
+		marker_tween.tween_property(move_marker, "scale", Vector2(1.3, 1.3), 0.25)
+		marker_tween.tween_property(move_marker, "modulate:a", 0.0, 0.25)
+		marker_tween.chain().tween_callback(func():
+			if is_instance_valid(move_marker):
+				move_marker.visible = false
+		)
 
 func stop_movement_on_cast() -> void:
 	is_moving_to_target = false
