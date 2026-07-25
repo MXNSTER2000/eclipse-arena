@@ -10,6 +10,8 @@ signal right_click_moved(target_position: Vector2)
 
 @onready var player: Player = owner as Player
 @onready var move_marker: Node2D = owner.get_node("MoveTargetMarker") as Node2D
+@onready var marker_ring: Line2D = move_marker.get_node("MarkerRing") as Line2D
+@onready var crosshair: Line2D = move_marker.get_node("Crosshair") as Line2D
 
 var target_move_position: Vector2 = Vector2.ZERO
 var is_moving_to_target: bool = false
@@ -94,15 +96,22 @@ func set_move_target(target_pos: Vector2) -> void:
 	if is_instance_valid(move_marker):
 		move_marker.global_position = target_pos
 		move_marker.visible = true
-		move_marker.scale = Vector2(0.6, 0.6)
 		move_marker.modulate = Color(0.0, 0.95, 1.0, 1.0)
+		# Animate child rings (parent scale stays isometric 2:1)
+		if is_instance_valid(marker_ring):
+			marker_ring.scale = Vector2(0.6, 0.6)
+		if is_instance_valid(crosshair):
+			crosshair.scale = Vector2(0.6, 0.6)
 
 		if is_instance_valid(marker_tween) and marker_tween.is_running():
 			marker_tween.kill()
 
 		marker_tween = create_tween()
 		marker_tween.set_parallel(true)
-		marker_tween.tween_property(move_marker, "scale", Vector2(1.3, 1.3), 0.25)
+		if is_instance_valid(marker_ring):
+			marker_tween.tween_property(marker_ring, "scale", Vector2(1.3, 1.3), 0.25)
+		if is_instance_valid(crosshair):
+			marker_tween.tween_property(crosshair, "scale", Vector2(1.3, 1.3), 0.25)
 		marker_tween.tween_property(move_marker, "modulate:a", 0.0, 0.25)
 		marker_tween.chain().tween_callback(func():
 			if is_instance_valid(move_marker):

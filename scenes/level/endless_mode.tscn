@@ -1,4 +1,4 @@
-up[gd_scene format=3 uid="uid://d2m4pmwgafs8i"]
+[gd_scene format=3 uid="uid://d2m4pmwgafs8i"]
 
 [ext_resource type="Script" path="res://scenes/level/endless_mode.gd" id="1_main_script"]
 [ext_resource type="Script" uid="uid://cpa2qb3trjq4k" path="res://addons/lit/nodes/lit_point_light_2d.gd" id="2_lit_point_light"]

@@ -157,7 +157,12 @@ visible = false
 z_index = -1
 scale = Vector2(1, 0.5)
 
+[node name="Crosshair" type="Line2D" parent="MoveTargetMarker" unique_id=945484337]
+points = PackedVector2Array(0, -14, 0, 14, 0, 0, -14, 0, 14, 0)
+width = 2.0
+default_color = Color(0.0, 0.95, 1.0, 0.6)
+
 [node name="MarkerRing" type="Line2D" parent="MoveTargetMarker" unique_id=945484336]
-points = PackedVector2Array(-12, 0, -8, -8, 0, -12, 8, -8, 12, 0, 8, 8, 0, 12, -8, 8, -12, 0)
-width = 3.0
-default_color = Color(0.2, 0.95, 0.3, 0.85)
+points = PackedVector2Array(12, 0, 11.6, 3.1, 10.4, 6, 8.5, 8.5, 6, 10.4, 3.1, 11.6, 0, 12, -3.1, 11.6, -6, 10.4, -8.5, 8.5, -10.4, 6, -11.6, 3.1, -12, 0, -11.6, -3.1, -10.4, -6, -8.5, -8.5, -6, -10.4, -3.1, -11.6, 0, -12, 3.1, -11.6, 6, -10.4, 8.5, -8.5, 10.4, -6, 11.6, -3.1, 12, 0)
+width = 2.5
+default_color = Color(0.0, 0.95, 1.0, 0.85)

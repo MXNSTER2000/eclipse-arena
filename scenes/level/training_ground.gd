@@ -4,10 +4,8 @@ extends Node2D
 const TrainingDummyScript = preload("res://scenes/enemy/training_dummy.gd")
 
 @export var dummy_scene: PackedScene = preload("res://scenes/enemy/training_dummy.tscn")
-@export var camera_zoom: Vector2 = Vector2(1.0, 1.0)
 
 @onready var player: Player = $Player
-@onready var camera: Camera2D = get_node_or_null("Player/PlayerCamera") as Camera2D if get_node_or_null("Player/PlayerCamera") else get_node_or_null("Camera2D") as Camera2D
 
 # UI HUD References
 @onready var dps_label: Label = get_node_or_null("UI/Control/TrainingConsole/Margin/VBox/StatsRow/DPSLabel") as Label
@@ -32,11 +30,8 @@ var total_damage_dealt: int = 0
 var max_single_hit: int = 0
 var damage_entries: Array = [] # Array of Dictionary {time: float, damage: int}
 var is_infinite_overclock: bool = false
-var camera_shake_intensity: float = 0.0
 
 func _ready() -> void:
-	if is_instance_valid(camera):
-		camera.zoom = camera_zoom
 
 	if is_instance_valid(player):
 		player.player_died.connect(_on_player_died)

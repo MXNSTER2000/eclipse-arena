@@ -31,8 +31,6 @@ points = PackedVector2Array(0, -140, 280, 0, 0, 140, -280, 0, 0, -140)
 width = 2.0
 default_color = Color(1, 0, 0.8, 0.4)
 
-[node name="Camera2D" type="Camera2D" parent="." unique_id=746297114]
-position_smoothing_enabled = true
 
 [node name="ArenaLight" type="Node2D" parent="." unique_id=1530787155]
 position = Vector2(0, -50)
