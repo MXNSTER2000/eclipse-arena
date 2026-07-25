@@ -74,7 +74,9 @@ func apply_buffs_to_player(player: Node2D) -> void:
 	elif "base_attack_damage" in player:
 		player.base_attack_damage = int(round(player.base_attack_damage * bonus_damage_multiplier))
 
-	if "max_speed" in player:
+	if "movement" in player and is_instance_valid(player.movement):
+		player.movement.max_speed *= bonus_speed_multiplier
+	elif "max_speed" in player:
 		player.max_speed *= bonus_speed_multiplier
 	elif "speed" in player:
 		player.speed *= bonus_speed_multiplier

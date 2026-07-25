@@ -1,136 +1,147 @@
-[gd_scene load_steps=6 format=3 uid="uid://player_scene_001"]
+[gd_scene format=3 uid="uid://ve4t1ockjpdy"]
 
-[ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player_script"]
-[ext_resource type="Script" path="res://addons/lit/nodes/lit_point_light_2d.gd" id="2_lit_point_light"]
+[ext_resource type="Script" uid="uid://bvyqumiekwmid" path="res://scenes/player/player.gd" id="1_player_script"]
+[ext_resource type="Script" uid="uid://cpa2qb3trjq4k" path="res://addons/lit/nodes/lit_point_light_2d.gd" id="2_lit_point_light"]
+[ext_resource type="Script" uid="uid://crdle2mgkk0iy" path="res://scenes/player/components/player_movement.gd" id="3_movement_script"]
+[ext_resource type="Script" uid="uid://dqln20egeh1es" path="res://scenes/player/components/player_combat.gd" id="4_combat_script"]
+[ext_resource type="Script" uid="uid://c3nprk3sk8fmt" path="res://scenes/player/components/player_skills.gd" id="5_skills_script"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_player_footprint"]
 radius = 7.0
 height = 24.0
 
+[sub_resource type="CircleShape2D" id="CircleShape2D_blade_spin"]
+radius = 190.0
+
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_dash"]
 radius = 36.0
 height = 120.0
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_blade_spin"]
-radius = 190.0
-
-[node name="Player" type="CharacterBody2D" groups=["player"]]
+[node name="Player" type="CharacterBody2D" unique_id=1870119652 groups=["player"]]
 y_sort_enabled = true
-collision_layer = 1
 collision_mask = 3
 script = ExtResource("1_player_script")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, 0)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1795130891]
 rotation = 1.5708
 shape = SubResource("CapsuleShape2D_player_footprint")
 
-[node name="IsoGroundContainer" type="Node2D" parent="."]
+[node name="IsoGroundContainer" type="Node2D" parent="." unique_id=229455640]
 scale = Vector2(1, 0.5)
 
-[node name="Shadow" type="Polygon2D" parent="IsoGroundContainer"]
+[node name="Shadow" type="Polygon2D" parent="IsoGroundContainer" unique_id=1040421633]
 color = Color(0, 0, 0, 0.45)
 polygon = PackedVector2Array(-14, 0, -9, -9, 0, -12, 9, -9, 14, 0, 9, 9, 0, 12, -9, 9)
 
-[node name="BasicAttackArea" type="Area2D" parent="IsoGroundContainer"]
+[node name="BasicAttackArea" type="Area2D" parent="IsoGroundContainer" unique_id=47576482]
 visible = false
-position = Vector2(0, 0)
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="IsoGroundContainer/BasicAttackArea"]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="IsoGroundContainer/BasicAttackArea" unique_id=1107406423]
 polygon = PackedVector2Array(0, 0, 67, -67, 80, -45, 92, -24, 95, 0, 92, 24, 80, 45, 67, 67)
 
-[node name="VisualSweep" type="Polygon2D" parent="IsoGroundContainer/BasicAttackArea"]
+[node name="VisualSweep" type="Polygon2D" parent="IsoGroundContainer/BasicAttackArea" unique_id=1663741466]
 color = Color(0, 0.95, 1, 0.75)
 polygon = PackedVector2Array(0, 0, 67, -67, 80, -45, 92, -24, 95, 0, 92, 24, 80, 45, 67, 67)
 
-[node name="InnerSweep" type="Polygon2D" parent="IsoGroundContainer/BasicAttackArea/VisualSweep"]
+[node name="InnerSweep" type="Polygon2D" parent="IsoGroundContainer/BasicAttackArea/VisualSweep" unique_id=401111431]
 color = Color(1, 0, 0.8, 0.9)
 polygon = PackedVector2Array(0, 0, 50, -50, 60, -32, 68, -16, 70, 0, 68, 16, 60, 32, 50, 50)
 
-[node name="BladeSpinArea" type="Area2D" parent="IsoGroundContainer"]
+[node name="BladeSpinArea" type="Area2D" parent="IsoGroundContainer" unique_id=1058306395]
 visible = false
-position = Vector2(0, 0)
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="IsoGroundContainer/BladeSpinArea"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="IsoGroundContainer/BladeSpinArea" unique_id=776168583]
 shape = SubResource("CircleShape2D_blade_spin")
 
-[node name="VisualSpin" type="Polygon2D" parent="IsoGroundContainer/BladeSpinArea"]
+[node name="VisualSpin" type="Polygon2D" parent="IsoGroundContainer/BladeSpinArea" unique_id=914263066]
 color = Color(0, 0.95, 1, 0.65)
 polygon = PackedVector2Array(190, 0, 175, 72, 134, 134, 72, 175, 0, 190, -72, 175, -134, 134, -175, 72, -190, 0, -175, -72, -134, -134, -72, -175, 0, -190, 72, -175, 134, -134, 175, -72)
 
-[node name="InnerSpin" type="Polygon2D" parent="IsoGroundContainer/BladeSpinArea/VisualSpin"]
+[node name="InnerSpin" type="Polygon2D" parent="IsoGroundContainer/BladeSpinArea/VisualSpin" unique_id=1356819473]
 color = Color(1, 0, 0.8, 0.8)
 polygon = PackedVector2Array(140, 0, 129, 53, 99, 99, 53, 129, 0, 140, -53, 129, -99, 99, -129, 53, -140, 0, -129, -53, -99, -99, -53, -129, 0, -140, 53, -129, 99, -99, 129, -53)
 
-[node name="Cape" type="Polygon2D" parent="."]
+[node name="Cape" type="Polygon2D" parent="." unique_id=420106228]
+visible = false
 color = Color(1, 0, 0.5, 1)
 polygon = PackedVector2Array(-11, -8, -14, -2, -12, 6, -6, 4, 0, 5, 6, 4, 12, 6, 14, -2, 11, -8)
 
-[node name="VisualCapsule" type="Polygon2D" parent="."]
+[node name="VisualCapsule" type="Polygon2D" parent="." unique_id=341289182]
 color = Color(0.1, 0.14, 0.22, 1)
 polygon = PackedVector2Array(-10, -10, -10, -26, -9, -31, -7, -34, -4, -36, 0, -37, 4, -36, 7, -34, 9, -31, 10, -26, 10, -10, 9, -5, 7, -2, 4, 0, -4, 0, -7, -2, -9, -5)
 
-[node name="GoldTrim" type="Polygon2D" parent="VisualCapsule"]
+[node name="GoldTrim" type="Polygon2D" parent="VisualCapsule" unique_id=950069905]
+visible = false
 color = Color(0, 0.95, 1, 1)
 polygon = PackedVector2Array(-10, -26, -11, -22, -7, -20, 0, -24, 7, -20, 11, -22, 10, -26, 6, -29, 0, -30, -6, -29)
 
-[node name="ChestPlate" type="Polygon2D" parent="VisualCapsule"]
+[node name="ChestPlate" type="Polygon2D" parent="VisualCapsule" unique_id=1760856116]
+visible = false
 color = Color(0.2, 0.25, 0.35, 1)
 polygon = PackedVector2Array(-6, -18, 0, -21, 6, -18, 5, -8, 0, -6, -5, -8)
 
-[node name="FacingIndicator" type="Node2D" parent="."]
+[node name="FacingIndicator" type="Node2D" parent="." unique_id=1035154259]
 position = Vector2(0, -18)
 
-[node name="Pointer" type="Polygon2D" parent="FacingIndicator"]
+[node name="Pointer" type="Polygon2D" parent="FacingIndicator" unique_id=981345462]
 color = Color(0, 0.95, 1, 0.95)
 polygon = PackedVector2Array(6, -4, 22, 0, 6, 4, 9, 0)
 
-[node name="DashHitboxArea" type="Area2D" parent="."]
+[node name="DashHitboxArea" type="Area2D" parent="." unique_id=1648311734]
 visible = false
 position = Vector2(0, -18)
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="DashHitboxArea"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DashHitboxArea" unique_id=303930763]
 position = Vector2(40, 0)
 rotation = 1.5708
 shape = SubResource("CapsuleShape2D_dash")
 
-[node name="DashVisual" type="Polygon2D" parent="DashHitboxArea"]
+[node name="DashVisual" type="Polygon2D" parent="DashHitboxArea" unique_id=2120771241]
 color = Color(0, 0.95, 1, 0.4)
 polygon = PackedVector2Array(0, -36, 95, -36, 95, 36, 0, 36)
 
-[node name="ChargeVisuals" type="Node2D" parent="."]
+[node name="ChargeVisuals" type="Node2D" parent="." unique_id=2078830642]
 position = Vector2(0, -44)
 
-[node name="Pip1" type="ColorRect" parent="ChargeVisuals"]
+[node name="Pip1" type="ColorRect" parent="ChargeVisuals" unique_id=947970130]
 offset_left = -14.0
 offset_top = -4.0
 offset_right = -6.0
 offset_bottom = 4.0
 color = Color(0, 0.95, 1, 1)
 
-[node name="Pip2" type="ColorRect" parent="ChargeVisuals"]
+[node name="Pip2" type="ColorRect" parent="ChargeVisuals" unique_id=1239707576]
 offset_left = -4.0
 offset_top = -4.0
 offset_right = 4.0
 offset_bottom = 4.0
 color = Color(0, 0.95, 1, 1)
 
-[node name="Pip3" type="ColorRect" parent="ChargeVisuals"]
+[node name="Pip3" type="ColorRect" parent="ChargeVisuals" unique_id=1230730769]
 offset_left = 6.0
 offset_top = -4.0
 offset_right = 14.0
 offset_bottom = 4.0
 color = Color(0, 0.95, 1, 1)
 
-[node name="HeroTorchLight" type="Node2D" parent="."]
+[node name="HeroTorchLight" type="Node2D" parent="." unique_id=962270258]
 position = Vector2(0, -18)
 script = ExtResource("2_lit_point_light")
 color = Color(0.2, 0.85, 1, 1)
 energy = 1.3
 range = 360.0
+
+[node name="PlayerMovement" type="Node" parent="." unique_id=483453440]
+script = ExtResource("3_movement_script")
+
+[node name="PlayerCombat" type="Node" parent="." unique_id=1606427250]
+script = ExtResource("4_combat_script")
+
+[node name="PlayerSkills" type="Node" parent="." unique_id=1594909009]
+script = ExtResource("5_skills_script")

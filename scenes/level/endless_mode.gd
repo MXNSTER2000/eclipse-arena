@@ -58,24 +58,28 @@ func _ready() -> void:
 	if is_instance_valid(player):
 		player.player_died.connect(_on_player_died)
 		player.health_changed.connect(_on_player_health_changed)
-		player.dash_charges_updated.connect(_on_dash_charges_updated)
-		player.dagger_marks_changed.connect(_on_dagger_marks_changed)
-		player.blade_spin_cooldown_updated.connect(_on_blade_spin_cooldown_updated)
-		if player.has_signal("ultimate_cooldown_updated"):
-			player.ultimate_cooldown_updated.connect(_on_ultimate_cooldown_updated)
-		player.right_click_moved.connect(_on_right_click_moved)
-		if player.has_signal("hit_impact_occurred"):
-			player.hit_impact_occurred.connect(trigger_camera_shake)
-		
-		_on_dagger_marks_changed(player.dagger_marks, player.max_dagger_marks)
+
+		if is_instance_valid(player.skills):
+			player.skills.dash_charges_updated.connect(_on_dash_charges_updated)
+			player.skills.dagger_marks_changed.connect(_on_dagger_marks_changed)
+			player.skills.blade_spin_cooldown_updated.connect(_on_blade_spin_cooldown_updated)
+			player.skills.ultimate_cooldown_updated.connect(_on_ultimate_cooldown_updated)
+			_on_dagger_marks_changed(player.skills.dagger_marks, player.skills.max_dagger_marks)
+			_on_dash_charges_updated(player.skills.current_dash_charges, player.skills.max_dash_charges, 1.0)
+
+		if is_instance_valid(player.movement):
+			player.movement.right_click_moved.connect(_on_right_click_moved)
+
+		if is_instance_valid(player.combat):
+			player.combat.hit_impact_occurred.connect(trigger_camera_shake)
+
 		_on_player_health_changed(player.current_health, player.max_health)
-		_on_dash_charges_updated(player.current_dash_charges, player.max_dash_charges, 1.0)
 
 	if is_instance_valid(mobile_layout) and is_instance_valid(player):
 		if mobile_layout.has_signal("analog_vector_changed"):
 			mobile_layout.connect("analog_vector_changed", func(vec: Vector2):
-				if is_instance_valid(player):
-					player.analog_input_vector = vec
+				if is_instance_valid(player) and is_instance_valid(player.movement):
+					player.movement.analog_input_vector = vec
 			)
 
 	if is_instance_valid(boss_health_bar):
