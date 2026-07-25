@@ -10,6 +10,7 @@ extends CanvasLayer
 @onready var spin_cd_overlay: ColorRect = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownOverlay") as ColorRect
 @onready var spin_cd_label: Label = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownLabel") as Label
 
+# Overclock gauge (reuses the old ultimate slot)
 @onready var ult_cd_overlay: ColorRect = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate/UltCooldownOverlay") as ColorRect
 @onready var ult_cd_label: Label = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate/UltCooldownLabel") as Label
 
@@ -47,9 +48,11 @@ func bind_player(player: Player) -> void:
 		player.skills.dash_charges_updated.connect(update_dash)
 		player.skills.dagger_marks_changed.connect(update_dagger_marks)
 		player.skills.blade_spin_cooldown_updated.connect(update_spin)
-		player.skills.ultimate_cooldown_updated.connect(update_ultimate)
+		player.skills.overclock_gauge_changed.connect(update_overclock_gauge)
+		player.skills.overclock_active_updated.connect(update_overclock_active)
 		update_dagger_marks(player.skills.dagger_marks, player.skills.max_dagger_marks)
 		update_dash(player.skills.current_dash_charges, player.skills.max_dash_charges, 1.0)
+		update_overclock_gauge(player.skills.overclock_gauge)
 
 	if is_instance_valid(player.combat):
 		if player.combat.has_signal("combo_updated"):
@@ -62,7 +65,7 @@ func update_health(current: int, max_val: int) -> void:
 		player_hp_bar.max_value = max_val
 		player_hp_bar.value = current
 	if health_label:
-		health_label.text = "HEALTH: %d / %d" % [current, max_val]
+		health_label.text = "INTEGRITY: %d / %d" % [current, max_val]
 
 func update_dash(current: int, max_val: int, progress: float) -> void:
 	if dash_cd_label:
@@ -78,23 +81,42 @@ func update_spin(current: float, max_val: float) -> void:
 		spin_cd_overlay.visible = (current > 0.0)
 		spin_cd_overlay.anchor_top = (current / max_val) if max_val > 0.0 else 0.0
 
-func update_ultimate(current: float, max_val: float, active_left: float) -> void:
+# Overclock Gauge display (replaces old cooldown display)
+func update_overclock_gauge(gauge: float) -> void:
 	if ult_cd_label:
-		if active_left > 0.0:
-			ult_cd_label.text = "HYPER %.1fs" % active_left
-		elif current > 0.0:
-			ult_cd_label.text = "%.1fs" % current
+		if gauge >= 1.0:
+			ult_cd_label.text = "STANDBY"
 		else:
-			ult_cd_label.text = "READY"
+			var pct = ceil(gauge * 100)
+			ult_cd_label.text = "%d%%" % pct
 
 	if is_instance_valid(ult_cd_overlay):
-		ult_cd_overlay.visible = (current > 0.0 or active_left > 0.0)
-		if active_left > 0.0:
+		if gauge >= 1.0:
+			# Full gauge — show pulsing "ready" state
+			ult_cd_overlay.visible = true
+			ult_cd_overlay.modulate = Color(0.2, 1.0, 0.5, 0.3)
+			ult_cd_overlay.anchor_top = 0.0
+		else:
+			# Fill from bottom to top
+			ult_cd_overlay.visible = true
+			ult_cd_overlay.modulate = Color(0.0, 0.6, 1.0, 0.35)
+			ult_cd_overlay.anchor_top = 1.0 - gauge
+
+func update_overclock_active(time_left: float, _duration: float) -> void:
+	if ult_cd_label:
+		if time_left > 0.0:
+			ult_cd_label.text = "HYPER %.1fs" % time_left
+		elif ult_cd_label.text == "HYPER":
+			ult_cd_label.text = ""
+
+	if is_instance_valid(ult_cd_overlay):
+		if time_left > 0.0:
+			ult_cd_overlay.visible = true
 			ult_cd_overlay.modulate = Color(0.2, 1.0, 1.5, 0.4)
 			ult_cd_overlay.anchor_top = 0.0
 		else:
-			ult_cd_overlay.modulate = Color.WHITE
-			ult_cd_overlay.anchor_top = (current / max_val) if max_val > 0.0 else 0.0
+			# Don't hide — let gauge update handle visibility
+			pass
 
 func update_dagger_marks(current: int, _max_val: int) -> void:
 	if soul_orbs_container:
@@ -106,7 +128,7 @@ func update_dagger_marks(current: int, _max_val: int) -> void:
 func update_combo(count: int, tier: int) -> void:
 	if combo_badge:
 		if count > 0:
-			var tier_names = ["", "FLOW", "FRENZY", "BLOODLUST", "OVERDRIVE", "UNTOUCHABLE"]
+			var tier_names = ["", "REDLINE", "FRENZY", "BLOODLUST", "OVERDRIVE", "UNTOUCHABLE"]
 			var tier_str = " (%s)" % tier_names[tier] if tier > 0 else ""
 			combo_badge.text = "COMBO x%d%s" % [count, tier_str]
 			combo_badge.visible = true
@@ -115,7 +137,7 @@ func update_combo(count: int, tier: int) -> void:
 
 func update_score(score: int) -> void:
 	if score_label:
-		score_label.text = "KILLS: %d" % score
+		score_label.text = "THREATS: %d" % score
 
 func update_boss_hp(current: int, max_val: int, visible_state: bool = true) -> void:
 	if is_instance_valid(boss_health_bar):
@@ -125,3 +147,5 @@ func update_boss_hp(current: int, max_val: int, visible_state: bool = true) -> v
 		boss_hp_bar.value = current
 	if is_instance_valid(boss_hp_label):
 		boss_hp_label.text = "HP: %d / %d" % [current, max_val]
+
+

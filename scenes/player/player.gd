@@ -130,11 +130,11 @@ func update_charge_visuals() -> void:
 			pip.modulate = Color(0.0, 0.95, 1.0, 1.0)
 
 # Backward-compatibility helpers for orb / combo calls
-func add_energy_orb(ratio: float = 0.20) -> void:
+func add_overclock_cell(ratio: float = 0.20) -> void:
 	if is_instance_valid(skills):
-		skills.add_energy_orb(ratio)
+		skills.add_overclock_cell(ratio)
 
-func set_flow_buff(active: bool) -> void:
+func set_redline(active: bool) -> void:
 	if is_instance_valid(combat):
 		combat.update_combo_tier(5 if active else 0)
 

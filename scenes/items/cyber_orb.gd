@@ -1,7 +1,7 @@
 class_name CyberOrb
 extends Area2D
 
-enum OrbType { HEALTH, ENERGY }
+enum OrbType { HEALTH, OVERCLOCK }
 @export var type: OrbType = OrbType.HEALTH
 @export var magnet_radius: float = 160.0
 @export var move_speed: float = 420.0
@@ -53,12 +53,12 @@ func _on_body_entered(body: Node2D) -> void:
 		if type == OrbType.HEALTH:
 			if "current_health" in body and "max_health" in body:
 				body.current_health = min(body.max_health, body.current_health + 5)
-				FloatingText.spawn(get_tree().current_scene, "+5 HP", global_position, FloatingText.TextType.HEAL)
+				FloatingText.spawn(get_tree().current_scene, "+5 INTEGRITY", global_position, FloatingText.TextType.HEAL)
 		else:
-			if body.has_method("add_energy_orb"):
-				body.add_energy_orb(0.20)
+			if body.has_method("add_overclock_cell"):
+				body.add_overclock_cell(0.15)
 			else:
-				FloatingText.spawn(get_tree().current_scene, "+20% ENERGY", global_position, FloatingText.TextType.MARK_DASH)
+				FloatingText.spawn(get_tree().current_scene, "+15% OVERCLOCK", global_position, FloatingText.TextType.MARK_DASH)
 
 		# Shrink pickup animation
 		var tween = create_tween()

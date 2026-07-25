@@ -1,4 +1,4 @@
-class_name PlayerCombat
+﻿class_name PlayerCombat
 extends Node
 
 signal combo_tier_changed(tier: int)
@@ -145,7 +145,7 @@ func perform_basic_attack() -> void:
 	if is_instance_valid(player.skills) and player.skills.dagger_marks > 0:
 		var dash_target = _find_nearest_target_in_range(player.skills.enhanced_dash_target_range)
 		if is_instance_valid(dash_target):
-			player.skills.execute_lam_enhanced_dash_slash(dash_target)
+			player.skills.execute_breach(dash_target)
 			return
 
 	if is_instance_valid(player.skills) and player.skills.is_overclock_active:
@@ -293,7 +293,7 @@ func execute_perfect_parry(_attacker_source = null) -> void:
 	hit_impact_occurred.emit(10.0)
 	player.apply_hitstop(0.08)
 
-	FloatingText.spawn(player.get_tree().current_scene, "PERFECT PARRY! +1 MARK", player.global_position + Vector2(0, -36), FloatingText.TextType.MARK_DASH)
+	FloatingText.spawn(player.get_tree().current_scene, "PERFECT PARRY! +1 TAG", player.global_position + Vector2(0, -36), FloatingText.TextType.MARK_DASH)
 
 	var ring = Line2D.new()
 	var points = PackedVector2Array()
@@ -356,7 +356,7 @@ func perform_execution(target: Node2D) -> void:
 
 	var orb = player.CYBER_ORB_SCENE.instantiate()
 	orb.global_position = target.global_position
-	orb.type = CyberOrb.OrbType.HEALTH if randf() < 0.5 else CyberOrb.OrbType.ENERGY
+	orb.type = CyberOrb.OrbType.HEALTH if randf() < 0.5 else CyberOrb.OrbType.OVERCLOCK
 	player.get_tree().current_scene.call_deferred("add_child", orb)
 
 	for enemy in player.get_tree().get_nodes_in_group("enemies"):
@@ -394,12 +394,14 @@ func update_combo_tier(count: int) -> void:
 	if old_tier != combo_tier and combo_tier > 0:
 		var banner = ""
 		match combo_tier:
-			1: banner = "FLOW STATE ACTIVE! (+15% SPEED)"
+			1: banner = "REDLINE ACTIVE! (+15% SPEED)"
 			2: banner = "FRENZY! (+20% ATK SPEED)"
 			3: banner = "BLOODLUST! (LIFESTEAL PER HIT)"
 			4: banner = "OVERDRIVE! (-30% SKILL CD)"
 			5: banner = "UNTOUCHABLE! (INVINCIBILITY ON KILL)"
 		FloatingText.spawn(player.get_tree().current_scene, banner, player.global_position + Vector2(0, -36), FloatingText.TextType.MARK_DASH)
+		if is_instance_valid(player) and is_instance_valid(player.skills):
+			player.skills.add_combo_gauge_burst(combo_tier)
 
 	if combo_tier == 5:
 		player.invincibility_timer = maxf(player.invincibility_timer, 0.1)
@@ -420,3 +422,8 @@ func _is_basic_attack_auto_lock_enabled() -> bool:
 	if sm and "basic_attack_auto_lock" in sm:
 		return sm.basic_attack_auto_lock
 	return true
+
+
+
+
+

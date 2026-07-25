@@ -1,4 +1,4 @@
-extends Node2D
+﻿extends Node2D
 
 @export var enemy_scene: PackedScene = preload("res://scenes/enemy/enemy.tscn")
 @export var ranged_enemy_scene: PackedScene = preload("res://scenes/enemy/ranged_enemy.tscn")
@@ -239,11 +239,11 @@ func _on_enemy_died(enemy_inst = null) -> void:
 		var pos = enemy_inst.global_position
 		_spawn_death_particle_burst(pos)
 		
-		# 40% Chance to drop Cyber Orbs (HP or Energy)
+		# 40% Chance to drop Cyber Orbs (HP or Overclock)
 		if randf() < 0.40:
 			var orb = CYBER_ORB_SCENE.instantiate()
 			orb.global_position = pos
-			orb.type = CyberOrb.OrbType.HEALTH if randf() < 0.6 else CyberOrb.OrbType.ENERGY
+			orb.type = CyberOrb.OrbType.HEALTH if randf() < 0.6 else CyberOrb.OrbType.OVERCLOCK
 			call_deferred("add_child", orb)
 
 	var announcement = ""
@@ -303,6 +303,7 @@ func _update_ui() -> void:
 func _on_player_died() -> void:
 	if game_over_overlay and game_over_overlay.has_method("show_game_over"):
 		game_over_overlay.show_game_over(enemies_defeated)
+
 
 
 

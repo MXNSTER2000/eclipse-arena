@@ -1,4 +1,4 @@
-class_name GameOverOverlay
+﻿class_name GameOverOverlay
 extends ColorRect
 
 signal restart_requested
@@ -22,7 +22,7 @@ func _ready() -> void:
 ## Shows the Game Over overlay with updated stats and handles tree pause.
 func show_game_over(enemies_defeated: int) -> void:
 	if stats_label:
-		stats_label.text = "TOTAL DEMONS SLAIN: %d" % enemies_defeated
+		stats_label.text = "THREATS ELIMINATED: %d" % enemies_defeated
 		
 	visible = true
 	modulate.a = 0.0
@@ -45,3 +45,4 @@ func _on_quit_pressed() -> void:
 	quit_requested.emit()
 	get_tree().paused = false
 	get_tree().quit()
+

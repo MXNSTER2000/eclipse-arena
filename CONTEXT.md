@@ -1,4 +1,4 @@
-﻿# Eclipse Arena — Domain Glossary
+# Eclipse Arena — Domain Glossary
 
 *Last updated: 25 Juli 2026*
 
@@ -18,7 +18,7 @@ Non-player hostile entities in the arena. Code umbrella: \enemy\. In-world label
 Fixed behavior kits, each with its own script:
 - **Melee Enemy** (\enemy.gd\) — standard close-range attacker
 - **Swarm Enemy** (\swarm_enemy.gd\) — 1 HP, fast, sine-wave movement
-- **Ranged Enemy** (\anged_enemy.gd\) — kites and fires projectiles
+- **Ranged Enemy** (\anged_enemy.gd\) — kites and fires projectiles
 - **Charger Enemy** (\charger_enemy.gd\) — telegraphs then charges
 - **Mini-Boss** (\mini_boss.gd\) — multi-phase: Slam, Barrage, Summon, Berserk
 - **Training Dummy** (\	raining_dummy.gd\) — invulnerable, for testing
@@ -189,7 +189,3 @@ When the Runner reaches 5 consecutive kills, **Redline** activates: +15% movemen
 
 ### Overclock Cell (pickup)
 The in-world name for Energy Orbs. Battery/power units that fuel the Overclock gauge. When collected: fills ~15% of the gauge. Visual: a glowing cell that the Runner absorbs.
-
-
-
-

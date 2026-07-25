@@ -1,10 +1,11 @@
-class_name PlayerSkills
+﻿class_name PlayerSkills
 extends Node
 
 signal dash_charges_updated(current_charges: int, max_charges: int, recharge_progress: float)
 signal dagger_marks_changed(current_marks: int, max_marks: int)
 signal blade_spin_cooldown_updated(current_cooldown: float, max_cooldown: float)
-signal ultimate_cooldown_updated(current_cooldown: float, max_cooldown: float, active_time_left: float)
+signal overclock_gauge_changed(gauge: float)
+signal overclock_active_updated(active_time_left: float, duration: float)
 
 @export var max_dash_charges: int = 3
 @export var dash_recharge_time: float = 2.0
@@ -14,7 +15,6 @@ signal ultimate_cooldown_updated(current_cooldown: float, max_cooldown: float, a
 @export var max_dagger_marks: int = 3
 @export var blade_spin_cooldown: float = 5.0
 
-@export var ultimate_cooldown: float = 15.0
 @export var overclock_duration: float = 6.0
 
 # Skill Ranges & AoE Radii
@@ -24,6 +24,11 @@ signal ultimate_cooldown_updated(current_cooldown: float, max_cooldown: float, a
 @export var momentum_slash_step_distance: float = 36.0
 @export var momentum_slash_knockback: float = 360.0
 @export var cyber_wave_spawn_offset: float = 20.0
+
+# Overclock Cell fill (15% per pickup)
+@export var overclock_cell_fill: float = 0.15
+# Combo threshold burst amounts per tier
+@export var combo_gauge_burst: Array[float] = [0.0, 0.05, 0.05, 0.08, 0.08, 0.10]
 
 @onready var player: Player = owner as Player
 
@@ -39,7 +44,7 @@ var dash_timer: float = 0.0
 var dash_direction: Vector2 = Vector2.RIGHT
 var trail_spawn_timer: float = 0.0
 
-# Dagger Marks & Blade Spin State
+# Tag (formerly Dagger Marks) & Ripper Spin State
 var dagger_marks: int = 0:
 	set(val):
 		dagger_marks = clampi(val, 0, max_dagger_marks)
@@ -49,8 +54,12 @@ var dagger_marks: int = 0:
 
 var blade_spin_cooldown_timer: float = 0.0
 
-# Cyber Overclock Ultimate State
-var ultimate_cooldown_timer: float = 0.0
+# Overclock Gauge & State
+var overclock_gauge: float = 0.0:
+	set(val):
+		overclock_gauge = clampf(val, 0.0, 1.0)
+		overclock_gauge_changed.emit(overclock_gauge)
+
 var overclock_active_timer: float = 0.0
 var is_overclock_active: bool = false
 
@@ -66,30 +75,30 @@ func handle_unhandled_input(event: InputEvent) -> void:
 		if not is_dashing and blade_spin_cooldown_timer <= 0.0:
 			perform_blade_spin()
 	elif event.is_action_pressed("skill_nova") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_E or event.keycode == KEY_3)):
-		if not is_dashing and ultimate_cooldown_timer <= 0.0:
+		if not is_dashing and overclock_gauge >= 1.0 and not is_overclock_active:
 			perform_ultimate()
 
 func physics_process_skills(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 
-	# Cyber Overclock Mode timer handling
+	# Overclock active timer
 	if overclock_active_timer > 0.0:
 		overclock_active_timer -= delta
 		is_overclock_active = true
+		overclock_active_updated.emit(overclock_active_timer, overclock_duration)
 		if overclock_active_timer <= 0.0:
 			is_overclock_active = false
 			player.modulate = Color.WHITE
+			overclock_active_updated.emit(0.0, overclock_duration)
+			overclock_gauge_changed.emit(overclock_gauge)
 			FloatingText.spawn(player.get_tree().current_scene, "OVERCLOCK ENDED", player.global_position + Vector2(0, -32), FloatingText.TextType.NORMAL)
 	else:
-		is_overclock_active = false
-
-	# Ultimate Cooldown System
-	if ultimate_cooldown_timer > 0.0:
-		ultimate_cooldown_timer -= delta
-		ultimate_cooldown_updated.emit(ultimate_cooldown_timer, ultimate_cooldown, overclock_active_timer)
-	else:
-		ultimate_cooldown_updated.emit(0.0, ultimate_cooldown, overclock_active_timer)
+		if is_overclock_active:
+			is_overclock_active = false
+			overclock_active_updated.emit(0.0, overclock_duration)
+		else:
+			overclock_active_updated.emit(0.0, overclock_duration)
 
 	# Dash Recharge System
 	if current_dash_charges < max_dash_charges:
@@ -102,7 +111,7 @@ func physics_process_skills(delta: float) -> void:
 	else:
 		dash_charges_updated.emit(current_dash_charges, max_dash_charges, 1.0)
 
-	# Blade Spin Cooldown System (accelerated by Overdrive - Combo Tier >= 4)
+	# Blade Spin Cooldown (accelerated by Overdrive - Combo Tier >= 4)
 	if blade_spin_cooldown_timer > 0.0:
 		var cd_mult: float = 1.30 if (is_instance_valid(player.combat) and player.combat.combo_tier >= 4) else 1.0
 		blade_spin_cooldown_timer = maxf(0.0, blade_spin_cooldown_timer - delta * cd_mult)
@@ -134,108 +143,93 @@ func start_dash() -> void:
 		player.combat.is_attacking = false
 	player.invincibility_timer = 0.15
 	dash_timer = dash_duration
+
+	player.velocity = dash_direction * dash_speed
+
+	if player.dash_hitbox_area:
+		player.dash_hitbox_area.visible = true
+		player.dash_hitbox_area.rotation = dash_direction.angle()
+
+	# Play dash trail visual
+	_spawn_dash_trail()
 	trail_spawn_timer = 0.0
-	_spawn_dash_trail_ghost()
+
+	if player.combat:
+		player.combat.hit_impact_occurred.emit(5.0)
 
 func _process_dash(delta: float) -> void:
 	dash_timer -= delta
-	player.velocity = dash_direction * dash_speed
-	player.move_and_slide()
+	trail_spawn_timer += delta
+	if trail_spawn_timer >= 0.035:
+		trail_spawn_timer = 0.0
+		_spawn_dash_trail()
 
-	if player.dash_hitbox_area:
-		player.dash_hitbox_area.rotation = dash_direction.angle()
-		var right_vec = Vector2(-dash_direction.y, dash_direction.x)
-		var bodies = player.dash_hitbox_area.get_overlapping_bodies()
-		for body in bodies:
-			if body != player and (body.is_in_group("enemies") or body is Enemy):
-				var to_enemy = body.global_position - player.global_position
-				var side_dir = right_vec if to_enemy.dot(right_vec) >= 0.0 else -right_vec
-				if body.has_method("apply_stun"):
-					body.apply_stun(0.5, side_dir * 320.0)
-				elif body.has_method("take_damage"):
-					body.take_damage(0, false, side_dir * 320.0)
-
-	trail_spawn_timer -= delta
-	if trail_spawn_timer <= 0.0:
-		trail_spawn_timer = 0.025
-		_spawn_dash_trail_ghost()
+	# Hit enemies during dash (scatter/stun)
+	var bodies = player.dash_hitbox_area.get_overlapping_bodies()
+	for body in bodies:
+		if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
+			var push_dir = (body.global_position - player.global_position).normalized()
+			if body.has_method("apply_stun"):
+				body.apply_stun(0.15, push_dir * 280.0)
 
 	if dash_timer <= 0.0:
-		end_dash()
+		is_dashing = false
+		player.velocity = Vector2.ZERO
+		if player.dash_hitbox_area:
+			player.dash_hitbox_area.visible = false
 
-func end_dash() -> void:
-	is_dashing = false
+func _spawn_dash_trail() -> void:
+	if not is_instance_valid(player):
+		return
+	var trail = Sprite2D.new()
+	trail.texture = preload("res://icon.svg") if false else null
+	trail.modulate = Color(0.0, 0.95, 1.0, 0.6)
+	trail.scale = player.scale * Vector2(0.8, 0.8)
+	trail.global_position = player.global_position
+	trail.rotation = player.rotation
+	trail.top_level = true
+	player.get_tree().current_scene.add_child(trail)
+
+	var tween = trail.create_tween()
+	tween.tween_property(trail, "modulate:a", 0.0, 0.15)
+	tween.chain().tween_callback(trail.queue_free)
 
 func try_momentum_slash() -> void:
-	if not is_dashing or current_dash_charges <= 0:
+	if not is_dashing:
 		return
 
-	current_dash_charges -= 1
 	is_dashing = false
-	player.invincibility_timer = 0.0
+	if is_instance_valid(player.dash_hitbox_area):
+		player.dash_hitbox_area.visible = false
 
-	var attack_dir = dash_direction
-	if player.movement.analog_input_vector != Vector2.ZERO:
-		attack_dir = player.movement.analog_input_vector.normalized()
-	else:
-		var mouse_pos = player.get_global_mouse_position()
-		if mouse_pos.distance_to(player.global_position) > 10.0:
-			attack_dir = (mouse_pos - player.global_position).normalized()
+	player.movement.stop_movement_on_cast()
+	player.invincibility_timer = 0.15
 
-	player.combat.apply_facing_direction(attack_dir)
-	player.global_position += attack_dir * momentum_slash_step_distance
+	var move_dir = dash_direction
+	var attack_pos = player.global_position + move_dir * momentum_slash_step_distance
 
-	var base_dmg = player.scaled_player_damage(int(round(player.base_attack_damage * 1.5)))
-	var is_crit = (randf() < player.crit_chance * 1.5)
-	var final_dmg = base_dmg * (2 if is_crit else 1)
+	player.global_position = attack_pos
+	player.combat.apply_facing_direction(move_dir)
 
-	FloatingText.spawn(player.get_tree().current_scene, "MOMENTUM SLASH!", player.global_position + Vector2(0, -32), FloatingText.TextType.CRIT)
-	player.combat.hit_impact_occurred.emit(8.0)
+	var base_dmg = player.scaled_player_damage(35)
+	var final_dmg = base_dmg * 1.5
 
 	var bodies = player.basic_attack_area.get_overlapping_bodies()
 	for body in bodies:
 		if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
 			var knock_dir = (body.global_position - player.global_position).normalized()
-			body.take_damage(final_dmg, is_crit, knock_dir * momentum_slash_knockback)
-			if is_instance_valid(player.combat) and player.combat.combo_tier >= 3 and player.current_health < player.max_health:
-				player.current_health = min(player.max_health, player.current_health + 1)
+			body.take_damage(final_dmg, false, knock_dir * momentum_slash_knockback)
 
 	player.basic_attack_area.visible = true
-	player.basic_attack_area.modulate = Color(1.0, 0.4, 0.0, 0.95)
+	player.basic_attack_area.modulate = Color(0.0, 0.95, 1.0, 0.95)
 	var tween = player.create_tween()
-	tween.tween_property(player.basic_attack_area, "modulate:a", 0.0, 0.16)
+	tween.tween_property(player.basic_attack_area, "modulate:a", 0.0, 0.12)
 	tween.tween_callback(func():
 		if is_instance_valid(player.basic_attack_area):
 			player.basic_attack_area.visible = false
 	)
 
-	player.combat.attack_cooldown_timer = 0.15
-
-func _spawn_dash_trail_ghost() -> void:
-	var scene = player.get_tree().current_scene
-	if not is_instance_valid(scene):
-		return
-
-	var ghost = Node2D.new()
-	ghost.global_position = player.global_position
-	ghost.z_index = player.z_index - 1
-
-	var cape = player.get_node_or_null("Cape") as Polygon2D
-	var capsule = player.get_node_or_null("VisualCapsule") as Polygon2D
-
-	if cape:
-		ghost.add_child(cape.duplicate())
-	if capsule:
-		ghost.add_child(capsule.duplicate())
-
-	ghost.modulate = Color(1.0, 0.85, 0.1, 0.85) if is_overclock_active else Color(0.0, 0.95, 1.0, 0.75)
-	scene.add_child(ghost)
-
-	var tween = ghost.create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(ghost, "modulate:a", 0.0, 0.2)
-	tween.tween_property(ghost, "scale", Vector2(0.9, 0.9), 0.2)
-	tween.chain().tween_callback(ghost.queue_free)
+# â”€â”€â”€ RIPPER SPIN (formerly Blade Spin) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 func perform_blade_spin() -> void:
 	if blade_spin_cooldown_timer > 0.0:
@@ -244,7 +238,6 @@ func perform_blade_spin() -> void:
 	player.movement.stop_movement_on_cast()
 	blade_spin_cooldown_timer = blade_spin_cooldown
 
-	player.basic_attack_area.visible = false
 	player.blade_spin_area.visible = true
 	player.blade_spin_area.scale = Vector2(0.4, 0.4)
 	player.blade_spin_area.modulate = Color(0.0, 0.95, 1.0, 0.95)
@@ -268,7 +261,7 @@ func perform_blade_spin() -> void:
 	player.combat.hit_impact_occurred.emit(8.0)
 	player.apply_hitstop(0.04)
 
-	FloatingText.spawn(player.get_tree().current_scene, "LAM BLADE SPIN! +%d MARK" % added_marks, player.global_position + Vector2(0, -32), FloatingText.TextType.MARK_DASH)
+	FloatingText.spawn(player.get_tree().current_scene, "RIPPER SPIN! +%d TAG" % added_marks, player.global_position + Vector2(0, -32), FloatingText.TextType.MARK_DASH)
 
 	if player.spin_tween and player.spin_tween.is_running():
 		player.spin_tween.kill()
@@ -282,7 +275,9 @@ func perform_blade_spin() -> void:
 			player.blade_spin_area.visible = false
 	)
 
-func execute_lam_enhanced_dash_slash(target_or_dir) -> void:
+# â”€â”€â”€ BREACH (formerly Enhanced Dash Slash) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+func execute_breach(target_or_dir) -> void:
 	dagger_marks -= 1
 
 	var dash_dir = Vector2.RIGHT
@@ -306,7 +301,8 @@ func execute_lam_enhanced_dash_slash(target_or_dir) -> void:
 	var base_dmg = player.scaled_player_damage(60)
 	var final_dmg = base_dmg * 2
 
-	FloatingText.spawn(player.get_tree().current_scene, "ENHANCED DASH SLASH! +%d HP" % heal_amount, player.global_position + Vector2(0, -32), FloatingText.TextType.MARK_DASH)
+	var heal_label = "%d INTEGRITY" % heal_amount
+	FloatingText.spawn(player.get_tree().current_scene, "BREACH! +%s" % heal_label, player.global_position + Vector2(0, -32), FloatingText.TextType.MARK_DASH)
 	player.combat.hit_impact_occurred.emit(9.0)
 
 	var bodies = player.basic_attack_area.get_overlapping_bodies()
@@ -324,12 +320,14 @@ func execute_lam_enhanced_dash_slash(target_or_dir) -> void:
 			player.basic_attack_area.visible = false
 	)
 
+# â”€â”€â”€ OVERCLOCK â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
 func perform_ultimate() -> void:
-	if ultimate_cooldown_timer > 0.0:
+	if overclock_gauge < 1.0 or is_overclock_active:
 		return
 
 	player.movement.stop_movement_on_cast()
-	ultimate_cooldown_timer = ultimate_cooldown
+	overclock_gauge = 0.0
 	overclock_active_timer = overclock_duration
 	is_overclock_active = true
 	player.invincibility_timer = 0.5
@@ -339,7 +337,7 @@ func perform_ultimate() -> void:
 	player.combat.hit_impact_occurred.emit(10.0)
 	player.apply_hitstop(0.08)
 
-	FloatingText.spawn(player.get_tree().current_scene, "CYBER OVERCLOCK ACTIVATED!", player.global_position + Vector2(0, -38), FloatingText.TextType.CRIT)
+	FloatingText.spawn(player.get_tree().current_scene, "OVERCLOCK ACTIVATED!", player.global_position + Vector2(0, -38), FloatingText.TextType.CRIT)
 
 	var tween = player.create_tween()
 	tween.tween_property(player, "modulate", Color(0.2, 1.5, 2.0, 1.0), 0.15)
@@ -354,10 +352,20 @@ func fire_cyber_wave(dir: Vector2) -> void:
 				wave_inst.setup(dir, player.scaled_player_damage(45), player)
 			player.get_tree().current_scene.add_child(wave_inst)
 
-func add_energy_orb(ratio: float = 0.20) -> void:
-	if ultimate_cooldown_timer > 0.0:
-		var cd_reduction = ultimate_cooldown * ratio
-		ultimate_cooldown_timer = maxf(0.0, ultimate_cooldown_timer - cd_reduction)
-		FloatingText.spawn(player.get_tree().current_scene, "+OVERCLOCK CD", player.global_position + Vector2(0, -28), FloatingText.TextType.MARK_DASH)
-	else:
-		FloatingText.spawn(player.get_tree().current_scene, "OVERCLOCK READY!", player.global_position + Vector2(0, -28), FloatingText.TextType.MARK_DASH)
+# â”€â”€â”€ OVERCLOCK CELL (formerly Energy Orb) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+func add_overclock_cell(fill_amount: float = 0.15) -> void:
+	overclock_gauge += fill_amount
+	if overclock_gauge >= 1.0:
+		FloatingText.spawn(player.get_tree().current_scene, "OVERCLOCK STANDBY", player.global_position + Vector2(0, -28), FloatingText.TextType.MARK_DASH)
+
+# â”€â”€â”€ COMBO GAUGE BURST â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+func add_combo_gauge_burst(tier: int) -> void:
+	if tier < 0 or tier >= combo_gauge_burst.size():
+		return
+	var burst = combo_gauge_burst[tier]
+	if burst > 0.0:
+		overclock_gauge += burst
+
+
