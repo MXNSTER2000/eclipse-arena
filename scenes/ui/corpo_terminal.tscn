@@ -1,79 +1,103 @@
-[gd_scene format=3 uid="uid://8wpjn144r4hd"]
+[gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" uid="uid://vrycgx47h84o" path="res://scenes/ui/corpo_terminal.gd" id="1_terminal_script"]
+[ext_resource type="Script" path="res://scenes/ui/corpo_terminal.gd" id="1_terminal_script"]
+[ext_resource type="Shader" path="res://shaders/crt_terminal.gdshader" id="2_crt_shader"]
 
-[node name="CorpoTerminal" type="PanelContainer" unique_id=1382830293]
-custom_minimum_size = Vector2(620, 360)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
+shader = ExtResource("2_crt_shader")
+shader_parameter/scanline_count = 320.0
+shader_parameter/scanline_intensity = 0.22
+shader_parameter/screen_curvature = 0.015
+shader_parameter/vignette_intensity = 0.45
+shader_parameter/phosphor_bloom = 0.15
+
+[node name="CorpoTerminal" type="PanelContainer"]
+material = SubResource("ShaderMaterial_crt")
+custom_minimum_size = Vector2(740, 480)
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -310.0
-offset_top = -180.0
-offset_right = 310.0
-offset_bottom = 180.0
+offset_left = -370.0
+offset_top = -240.0
+offset_right = 370.0
+offset_bottom = 240.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_terminal_script")
 
-[node name="MarginContainer" type="MarginContainer" parent="." unique_id=358030172]
+[node name="MarginContainer" type="MarginContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=688628110]
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="TerminalLog" type="RichTextLabel" parent="MarginContainer/VBoxContainer" unique_id=1336799609]
+[node name="TerminalLog" type="RichTextLabel" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_colors/default_color = Color(0.2, 1, 0.4, 1)
-theme_override_font_sizes/normal_font_size = 14
+theme_override_colors/default_color = Color(1, 0.68, 0, 1)
+theme_override_font_sizes/normal_font_size = 13
 bbcode_enabled = true
 scroll_following = true
 
-[node name="OptionsContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=1479199041]
+[node name="OptionsContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 alignment = 1
 
-[node name="Opt1Button" type="Button" parent="MarginContainer/VBoxContainer/OptionsContainer" unique_id=1259548623]
-custom_minimum_size = Vector2(180, 42)
+[node name="Opt1Button" type="Button" parent="MarginContainer/VBoxContainer/OptionsContainer"]
+custom_minimum_size = Vector2(140, 36)
 layout_mode = 2
-theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_colors/font_color = Color(1, 0.75, 0, 1)
+theme_override_font_sizes/font_size = 11
+text = "[1] UPGRADE DAMAGE"
+
+[node name="Opt2Button" type="Button" parent="MarginContainer/VBoxContainer/OptionsContainer"]
+custom_minimum_size = Vector2(140, 36)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.75, 0, 1)
+theme_override_font_sizes/font_size = 11
+text = "[2] UPGRADE SPEED"
+
+[node name="Opt3Button" type="Button" parent="MarginContainer/VBoxContainer/OptionsContainer"]
+custom_minimum_size = Vector2(140, 36)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.75, 0, 1)
+theme_override_font_sizes/font_size = 11
+text = "[3] NANO SHIELD HP"
+
+[node name="ClearButton" type="Button" parent="MarginContainer/VBoxContainer/OptionsContainer"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.6, 0, 0.8)
+theme_override_font_sizes/font_size = 11
+text = "[CLS] CLEAR"
+
+[node name="HelpButton" type="Button" parent="MarginContainer/VBoxContainer/OptionsContainer"]
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.6, 0, 0.8)
+theme_override_font_sizes/font_size = 11
+text = "[?] HELP"
+
+[node name="HBoxInput" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="PromptLabel" type="Label" parent="MarginContainer/VBoxContainer/HBoxInput"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.75, 0, 1)
 theme_override_font_sizes/font_size = 13
-text = "[1] DAMAGE & CRIT"
+text = "runner@eclipse-os:~$ "
 
-[node name="Opt2Button" type="Button" parent="MarginContainer/VBoxContainer/OptionsContainer" unique_id=950061576]
-custom_minimum_size = Vector2(180, 42)
-layout_mode = 2
-theme_override_colors/font_color = Color(0, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 13
-text = "[2] SPEED OVERCLOCK"
-
-[node name="Opt3Button" type="Button" parent="MarginContainer/VBoxContainer/OptionsContainer" unique_id=383260900]
-custom_minimum_size = Vector2(180, 42)
-layout_mode = 2
-theme_override_colors/font_color = Color(0, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 13
-text = "[3] NANO-SHIELD HP"
-
-[node name="HBoxInput" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=590478625]
-layout_mode = 2
-
-[node name="PromptLabel" type="Label" parent="MarginContainer/VBoxContainer/HBoxInput" unique_id=720938720]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 1, 0.4, 1)
-theme_override_font_sizes/font_size = 14
-text = "ECLIPSE-OS> "
-
-[node name="CommandInput" type="LineEdit" parent="MarginContainer/VBoxContainer/HBoxInput" unique_id=1303205755]
+[node name="CommandInput" type="LineEdit" parent="MarginContainer/VBoxContainer/HBoxInput"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.2, 1, 0.4, 1)
-theme_override_font_sizes/font_size = 14
-placeholder_text = "Type command or click button above..."
+theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
+theme_override_font_sizes/font_size = 13
+placeholder_text = "Type command (e.g. 'upgrade 1', 'help', 'ls') or click shortcuts above..."
