@@ -17,20 +17,19 @@ polygon = PackedVector2Array(0, -420, 840, 0, 0, 420, -840, 0)
 [node name="PlatformBorder" type="Line2D" parent="DungeonPlatform/PlatformVisual" unique_id=1568565764]
 points = PackedVector2Array(0, -420, 840, 0, 0, 420, -840, 0, 0, -420)
 width = 6.0
-default_color = Color(0, 0.95, 1, 0.9)
+default_color = Color(1, 1, 1, 0.9)
 
 [node name="CyberCircuits" type="Node2D" parent="DungeonPlatform/PlatformVisual" unique_id=1206531002]
 
 [node name="RingOuter" type="Line2D" parent="DungeonPlatform/PlatformVisual/CyberCircuits" unique_id=1616844098]
 points = PackedVector2Array(0, -280, 560, 0, 0, 280, -560, 0, 0, -280)
 width = 2.0
-default_color = Color(0, 0.95, 1, 0.4)
+default_color = Color(1, 1, 1, 0.4)
 
 [node name="RingInner" type="Line2D" parent="DungeonPlatform/PlatformVisual/CyberCircuits" unique_id=226518381]
 points = PackedVector2Array(0, -140, 280, 0, 0, 140, -280, 0, 0, -140)
 width = 2.0
-default_color = Color(1, 0, 0.8, 0.4)
-
+default_color = Color(0.85, 0.85, 0.9, 0.4)
 
 [node name="ArenaLight" type="Node2D" parent="." unique_id=1530787155]
 position = Vector2(0, -50)

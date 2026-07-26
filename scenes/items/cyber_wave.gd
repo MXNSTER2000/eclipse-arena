@@ -42,26 +42,4 @@ func _on_body_entered(body: Node2D) -> void:
 				player_ref.current_health += heal_amount
 				FloatingText.spawn(get_parent(), "+%d" % heal_amount, player_ref.global_position, FloatingText.TextType.HEAL)
 
-		# Impact visual particle ring
-		_spawn_impact_visual(body.global_position)
-
-func _spawn_impact_visual(pos: Vector2) -> void:
-	var ring = Line2D.new()
-	var points = PackedVector2Array()
-	for i in range(9):
-		var a = i * (TAU / 8.0)
-		points.append(Vector2(cos(a), sin(a)) * 6.0)
-	ring.points = points
-	ring.width = 2.5
-	ring.default_color = Color(1.0, 0.85, 0.1, 0.9)
-	ring.global_position = pos
-	ring.scale = Vector2(1.0, 0.5)
-	
-	var parent_node = get_parent()
-	if is_instance_valid(parent_node):
-		parent_node.add_child(ring)
-		var tween = ring.create_tween()
-		tween.set_parallel(true)
-		tween.tween_property(ring, "scale", Vector2(2.5, 1.25), 0.18)
-		tween.tween_property(ring, "modulate:a", 0.0, 0.18)
-		tween.chain().tween_callback(ring.queue_free)
+		VFXLib.cyber_wave_impact(get_parent(), body.global_position)

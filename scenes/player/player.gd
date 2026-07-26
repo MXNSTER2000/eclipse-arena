@@ -154,11 +154,15 @@ func update_charge_visuals() -> void:
 	if not is_node_ready() or not charge_container:
 		return
 	var mark_cnt = skills.dagger_marks if is_instance_valid(skills) else 0
+	var max_marks = skills.max_dagger_marks if is_instance_valid(skills) else 3
 	for i in range(charge_container.get_child_count()):
 		var pip = charge_container.get_child(i) as CanvasItem
 		if pip:
 			pip.visible = (i < mark_cnt)
-			pip.modulate = Color(0.0, 0.95, 1.0, 1.0)
+			if mark_cnt >= max_marks and i < mark_cnt:
+				pip.modulate = Color(1.0, 0.9, 0.3, 1.0)
+			else:
+				pip.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 # Backward-compatibility helpers for orb / combo calls
 func add_overclock_cell(ratio: float = 0.20) -> void:

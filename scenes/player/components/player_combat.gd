@@ -198,6 +198,11 @@ func perform_basic_attack() -> void:
 			body.take_damage(final_dmg, is_crit, knock_dir * (380.0 if is_finisher else 240.0))
 			hit_impact_occurred.emit(7.0 if is_finisher else 4.0)
 
+			if is_crit and is_finisher:
+				VFXLib.crit_impact(player.get_tree().current_scene, body.global_position)
+			else:
+				VFXLib.normal_impact(player.get_tree().current_scene, body.global_position)
+
 			if is_instance_valid(player.bot_controller) and player.bot_controller.has_method("record_damage_dealt"):
 				player.bot_controller.record_damage_dealt(final_dmg)
 
@@ -210,9 +215,12 @@ func perform_basic_attack() -> void:
 				if heal > 0:
 					player.current_health += heal
 					FloatingText.spawn(player.get_tree().current_scene, "+%d" % heal, player.global_position + Vector2(0, -18), FloatingText.TextType.HEAL)
+					VFXLib.lifesteal_flow(player.get_tree().current_scene, body.global_position, player.global_position)
 
 	if is_finisher:
-		player.apply_hitstop(0.04)
+		Engine.time_scale = 0.35
+		var ramp = player.create_tween()
+		ramp.tween_method(func(v): Engine.time_scale = v, 0.35, 1.0, 0.08).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 
 	_play_attack_visuals(is_finisher)
 
@@ -223,36 +231,12 @@ func _play_attack_visuals(is_finisher: bool) -> void:
 	player.basic_attack_area.visible = false
 	player.blade_spin_area.visible = false
 
-	player.attack_tween = player.create_tween()
+	var is_oc = is_instance_valid(player.skills) and player.skills.is_overclock_active
+
 	if is_finisher:
-		var finisher_visual_scale = basic_finisher_aoe_radius / 190.0
-		player.blade_spin_area.visible = true
-		player.blade_spin_area.scale = Vector2(finisher_visual_scale * 0.45, finisher_visual_scale * 0.45)
-		player.blade_spin_area.modulate = Color(1.0, 0.0, 0.8, 0.95)
-
-		if player.spin_tween and player.spin_tween.is_running():
-			player.spin_tween.kill()
-
-		player.attack_tween.set_parallel(true)
-		player.attack_tween.tween_property(player.blade_spin_area, "scale", Vector2(finisher_visual_scale, finisher_visual_scale), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		player.attack_tween.tween_property(player.blade_spin_area, "modulate:a", 0.0, 0.16)
-		player.attack_tween.chain().tween_callback(func():
-			if is_instance_valid(player.blade_spin_area):
-				player.blade_spin_area.visible = false
-				player.blade_spin_area.scale = Vector2.ONE
-		)
+		VFXLib.cleave_finisher(player.basic_attack_area, player.blade_spin_area, is_oc)
 	else:
-		player.basic_attack_area.visible = true
-		if is_instance_valid(player.skills) and player.skills.is_overclock_active:
-			player.basic_attack_area.modulate = Color(1.0, 0.85, 0.1, 0.95)
-		else:
-			player.basic_attack_area.modulate = Color(0.0, 0.95, 1.0, 0.90)
-
-		player.attack_tween.tween_property(player.basic_attack_area, "modulate:a", 0.0, 0.14)
-		player.attack_tween.tween_callback(func():
-			if is_instance_valid(player.basic_attack_area):
-				player.basic_attack_area.visible = false
-		)
+		VFXLib.cleave_hit(player.basic_attack_area, combo_step, is_oc)
 
 func perform_parry() -> void:
 	if is_instance_valid(player.skills) and player.skills.is_dashing:

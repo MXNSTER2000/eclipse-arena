@@ -8,6 +8,16 @@
 
 config_version=5
 
+autoload={
+"ArenaEnvironment": "*res://scenes/level/arena_environment.gd",
+"CampaignManager": "*res://scenes/level/campaign_manager.gd",
+"LitManager": "*uid://brf2hvdtyyw3q",
+"ScreenEffects": "*res://scenes/vfx/screen_effects.gd",
+"SettingsManager": "*res://scenes/ui/settings_manager.gd",
+"VFXSystem": "*res://scenes/vfx/vfx_system.gd",
+"_mcp_game_helper": "*res://addons/godot_ai/runtime/game_helper.gd"
+}
+
 [application]
 
 config/name="Eclipse Arena"

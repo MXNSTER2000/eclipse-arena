@@ -1,8 +1,7 @@
 [gd_scene format=3 uid="uid://saxdbt26f8q"]
 
-[ext_resource type="Script" path="res://scenes/level/main.gd" id="1_main_script"]
 [ext_resource type="Script" uid="uid://cpa2qb3trjq4k" path="res://addons/lit/nodes/lit_point_light_2d.gd" id="2_lit_point_light"]
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player_scene"]
+[ext_resource type="PackedScene" uid="uid://ve4t1ockjpdy" path="res://scenes/player/player.tscn" id="3_player_scene"]
 [ext_resource type="PackedScene" path="res://scenes/ui/mobile_layout.tscn" id="4_mobile_layout_scene"]
 [ext_resource type="PackedScene" path="res://scenes/ui/game_over_overlay.tscn" id="5_game_over_scene"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="8_pause_menu_scene"]
@@ -12,7 +11,6 @@ tile_size = Vector2i(64, 64)
 
 [node name="Main" type="Node2D" unique_id=1437921211]
 y_sort_enabled = true
-script = ExtResource("1_main_script")
 
 [node name="DarkBackground" type="ColorRect" parent="." unique_id=1955013791]
 z_index = -10
@@ -38,34 +36,34 @@ polygon = PackedVector2Array(0, -360, 720, 0, 0, 360, -720, 0)
 [node name="PlatformBorder" type="Line2D" parent="DungeonPlatform/PlatformVisual" unique_id=349908413]
 points = PackedVector2Array(0, -420, 840, 0, 0, 420, -90, 375, -840, 0, 0, -420)
 width = 8.0
-default_color = Color(0.55, 0.15, 0.12, 0.9)
+default_color = Color(1, 1, 1, 0.9)
 
 [node name="InnerBorder" type="Line2D" parent="DungeonPlatform/PlatformVisual" unique_id=1028137947]
 points = PackedVector2Array(0, -360, 720, 0, 0, 360, -720, 0, 0, -360)
 width = 3.0
-default_color = Color(0.75, 0.55, 0.25, 0.4)
+default_color = Color(0.85, 0.85, 0.9, 0.4)
 
 [node name="CyberCircuits" type="Node2D" parent="DungeonPlatform/PlatformVisual" unique_id=1317033018]
 
 [node name="HexGridLine1" type="Line2D" parent="DungeonPlatform/PlatformVisual/CyberCircuits" unique_id=1432295993]
 points = PackedVector2Array(0, -180, 360, 0, 0, 180, -360, 0, 0, -180)
 width = 2.0
-default_color = Color(0, 0.95, 1, 0.65)
+default_color = Color(1, 1, 1, 0.65)
 
 [node name="HexGridLine2" type="Line2D" parent="DungeonPlatform/PlatformVisual/CyberCircuits" unique_id=128082330]
 points = PackedVector2Array(0, -280, 560, 0, 0, 280, -560, 0, 0, -280)
 width = 2.5
-default_color = Color(1, 0, 0.8, 0.55)
+default_color = Color(0.85, 0.85, 0.9, 0.55)
 
 [node name="CrossLineX" type="Line2D" parent="DungeonPlatform/PlatformVisual/CyberCircuits" unique_id=421375660]
 points = PackedVector2Array(-650, 0, 650, 0)
 width = 1.5
-default_color = Color(0, 0.95, 1, 0.35)
+default_color = Color(1, 1, 1, 0.35)
 
 [node name="CrossLineY" type="Line2D" parent="DungeonPlatform/PlatformVisual/CyberCircuits" unique_id=397963512]
 points = PackedVector2Array(0, -320, 0, 320)
 width = 1.5
-default_color = Color(0, 0.95, 1, 0.35)
+default_color = Color(1, 1, 1, 0.35)
 
 [node name="CornerPillars" type="Node2D" parent="." unique_id=1827042631]
 
@@ -77,13 +75,11 @@ color = Color(0.15, 0.2, 0.3, 1)
 polygon = PackedVector2Array(-12, -24, 0, -32, 12, -24, 12, 0, -12, 0)
 
 [node name="CoreGlow" type="Polygon2D" parent="CornerPillars/PillarTop/Visual" unique_id=1078093366]
-color = Color(0, 0.95, 1, 1)
 polygon = PackedVector2Array(-4, -18, 0, -22, 4, -18, 0, -14)
 
 [node name="Light" type="Node2D" parent="CornerPillars/PillarTop" unique_id=1771352778]
 position = Vector2(0, -18)
 script = ExtResource("2_lit_point_light")
-color = Color(0, 0.95, 1, 1)
 energy = 1.2
 range = 320.0
 
@@ -95,13 +91,13 @@ color = Color(0.15, 0.2, 0.3, 1)
 polygon = PackedVector2Array(-12, -24, 0, -32, 12, -24, 12, 0, -12, 0)
 
 [node name="CoreGlow" type="Polygon2D" parent="CornerPillars/PillarRight/Visual" unique_id=590879624]
-color = Color(1, 0, 0.8, 1)
+color = Color(0.85, 0.85, 0.9, 1)
 polygon = PackedVector2Array(-4, -18, 0, -22, 4, -18, 0, -14)
 
 [node name="Light" type="Node2D" parent="CornerPillars/PillarRight" unique_id=2061482146]
 position = Vector2(0, -18)
 script = ExtResource("2_lit_point_light")
-color = Color(1, 0, 0.8, 1)
+color = Color(0.85, 0.85, 0.9, 1)
 energy = 1.2
 range = 320.0
 
@@ -113,13 +109,11 @@ color = Color(0.15, 0.2, 0.3, 1)
 polygon = PackedVector2Array(-12, -24, 0, -32, 12, -24, 12, 0, -12, 0)
 
 [node name="CoreGlow" type="Polygon2D" parent="CornerPillars/PillarBottom/Visual" unique_id=1911410079]
-color = Color(0, 0.95, 1, 1)
 polygon = PackedVector2Array(-4, -18, 0, -22, 4, -18, 0, -14)
 
 [node name="Light" type="Node2D" parent="CornerPillars/PillarBottom" unique_id=748791695]
 position = Vector2(0, -18)
 script = ExtResource("2_lit_point_light")
-color = Color(0, 0.95, 1, 1)
 energy = 1.2
 range = 320.0
 
@@ -131,13 +125,13 @@ color = Color(0.15, 0.2, 0.3, 1)
 polygon = PackedVector2Array(-12, -24, 0, -32, 12, -24, 12, 0, -12, 0)
 
 [node name="CoreGlow" type="Polygon2D" parent="CornerPillars/PillarLeft/Visual" unique_id=1991529862]
-color = Color(1, 0, 0.8, 1)
+color = Color(0.85, 0.85, 0.9, 1)
 polygon = PackedVector2Array(-4, -18, 0, -22, 4, -18, 0, -14)
 
 [node name="Light" type="Node2D" parent="CornerPillars/PillarLeft" unique_id=1050772258]
 position = Vector2(0, -18)
 script = ExtResource("2_lit_point_light")
-color = Color(1, 0, 0.8, 1)
+color = Color(0.85, 0.85, 0.9, 1)
 energy = 1.2
 range = 320.0
 
@@ -251,7 +245,7 @@ text = "💀 SLAIN: 0"
 
 [node name="ComboBadge" type="Label" parent="UI/Control/DotaConsole/Margin/VBox/BottomRow/LeftWing" unique_id=2041111788]
 layout_mode = 2
-theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 13
 text = "🔥 0 COMBO"
 
@@ -272,7 +266,7 @@ anchor_right = 1.0
 offset_top = 4.0
 offset_bottom = 36.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 11
 text = "⚔️ CLEAVE /
 DASH-SLASH"
@@ -303,7 +297,7 @@ anchor_right = 1.0
 offset_top = 4.0
 offset_bottom = 36.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 11
 text = "⚡ DASH
 [3 CHARGES]"
@@ -346,7 +340,7 @@ offset_right = 30.0
 offset_bottom = 14.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 13
 text = "3/3"
 horizontal_alignment = 1
@@ -363,7 +357,7 @@ anchor_right = 1.0
 offset_top = 4.0
 offset_bottom = 36.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(1, 0, 0.8, 1)
+theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
 theme_override_font_sizes/font_size = 11
 text = "🌀 BLADE SPIN
 [MARK RESET]"
