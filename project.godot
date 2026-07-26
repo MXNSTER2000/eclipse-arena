@@ -34,10 +34,10 @@ bus/layout="res://default_bus_layout.tres"
 LitManager="*uid://brf2hvdtyyw3q"
 SettingsManager="*res://scenes/ui/settings_manager.gd"
 CampaignManager="*res://scenes/level/campaign_manager.gd"
-_mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 DialogueManager="*uid://c3rodes2l3gxb"
 AudioManager="*res://scenes/audio/audio_manager.gd"
 UISFX="*res://scenes/audio/ui_sfx.gd"
+_mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
 [display]
 

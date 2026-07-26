@@ -1,6 +1,10 @@
 extends Node
 
+const MusicSynthGen = preload("res://scenes/audio/music_synth.gd")
+
 enum MusicLevel { EXPLORE = 0, ALERT = 1, COMBAT = 2, FIERCE = 3, CLIMAX = 4 }
+
+
 
 const STEM_COUNT := 5
 const STINGER_COUNT := 3
@@ -137,6 +141,9 @@ func _disconnect_player() -> void:
 		_player.player_died.disconnect(_on_player_died)
 
 
+var _stinger_cache: Dictionary = {}
+
+
 # ─── THEME ────────────────────────────────────────────────────────────────────
 
 func set_theme(theme_key: String) -> void:
@@ -148,15 +155,34 @@ func set_theme(theme_key: String) -> void:
 	current_theme = theme_key
 	_theme_loaded = false
 
+	var loaded_any := false
 	for i in range(STEM_COUNT):
-		var path := "res://audio/music/%s/%s.wav" % [theme_key, STEM_NAMES[i]]
-		if ResourceLoader.exists(path):
-			stem_players[i].stream = ResourceLoader.load(path)
-			stem_players[i].volume_db = -80.0
+		var path_wav := "res://audio/music/%s/%s.wav" % [theme_key, STEM_NAMES[i]]
+		var path_ogg := "res://audio/music/%s/%s.ogg" % [theme_key, STEM_NAMES[i]]
+		if ResourceLoader.exists(path_wav):
+			stem_players[i].stream = ResourceLoader.load(path_wav)
+			loaded_any = true
+		elif ResourceLoader.exists(path_ogg):
+			stem_players[i].stream = ResourceLoader.load(path_ogg)
+			loaded_any = true
 		else:
 			stem_players[i].stream = null
 
+	if not loaded_any:
+		var generated_stems: Dictionary = MusicSynthGen.generate_theme_stems(theme_key)
+		for i in range(STEM_COUNT):
+			var stem_name: String = STEM_NAMES[i]
+			if generated_stems.has(stem_name):
+				stem_players[i].stream = generated_stems[stem_name]
+
+	for i in range(STEM_COUNT):
+		stem_players[i].volume_db = -80.0
+
+	_stinger_cache = MusicSynthGen.generate_stingers(theme_key)
+
+
 	_theme_loaded = true
+	_update_layer_volumes()
 	_play_all_stems()
 
 
@@ -275,10 +301,19 @@ func _on_player_died() -> void:
 # ─── STINGERS ─────────────────────────────────────────────────────────────────
 
 func play_stinger(stinger_name: String) -> void:
-	var path := "res://audio/music/%s/stinger_%s.wav" % [current_theme, stinger_name]
-	if not ResourceLoader.exists(path):
+	var stream: AudioStream = null
+	var path_wav := "res://audio/music/%s/stinger_%s.wav" % [current_theme, stinger_name]
+	var path_ogg := "res://audio/music/%s/stinger_%s.ogg" % [current_theme, stinger_name]
+
+	if ResourceLoader.exists(path_wav):
+		stream = ResourceLoader.load(path_wav)
+	elif ResourceLoader.exists(path_ogg):
+		stream = ResourceLoader.load(path_ogg)
+	elif _stinger_cache.has(stinger_name):
+		stream = _stinger_cache[stinger_name]
+
+	if not is_instance_valid(stream):
 		return
-	var stream := ResourceLoader.load(path)
 
 	for p in stinger_pool:
 		if not p.playing:
