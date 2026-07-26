@@ -47,11 +47,27 @@ func _setup_pure_terminal_style() -> void:
 	bg.corner_radius_bottom_left = 4
 	add_theme_stylebox_override("panel", bg)
 
-	if command_input:
-		# Make LineEdit 100% transparent and seamless with prompt
+	# Apply SystemFont (Consolas / Courier New / Monospace) for 100% pixel-perfect CLI alignment
+	var mono_font = SystemFont.new()
+	mono_font.font_names = PackedStringArray(["Consolas", "Courier New", "Lucida Console", "monospace"])
+
+	if is_instance_valid(terminal_log):
+		terminal_log.add_theme_font_override("normal_font", mono_font)
+		terminal_log.add_theme_font_override("mono_font", mono_font)
+		terminal_log.add_theme_font_override("bold_font", mono_font)
+
+	if is_instance_valid(command_input):
+		command_input.add_theme_font_override("font", mono_font)
 		var transparent_sb = StyleBoxEmpty.new()
 		command_input.add_theme_stylebox_override("normal", transparent_sb)
 		command_input.add_theme_stylebox_override("focus", transparent_sb)
+
+	var title_lbl = get_node_or_null("MarginContainer/VBoxContainer/HeaderBar/TitleLabel") as Label
+	var exit_lbl = get_node_or_null("MarginContainer/VBoxContainer/HeaderBar/ExitHint") as Label
+	var prompt_lbl = get_node_or_null("MarginContainer/VBoxContainer/HBoxInput/PromptLabel") as Label
+	for lbl in [title_lbl, exit_lbl, prompt_lbl]:
+		if is_instance_valid(lbl):
+			lbl.add_theme_font_override("font", mono_font)
 
 func _display_boot_sequence() -> void:
 	if not is_instance_valid(terminal_log):
@@ -62,14 +78,15 @@ func _display_boot_sequence() -> void:
 	var next_fl = current + 1
 
 	terminal_log.clear()
-	var ascii_art = """[font_size=11][color=%s] ╔════════════════════════════════════════════════════════════════════╗
- ║  ███████╗ ██████╗██╗     ██╗██████╗ ███████╗███████╗   CORP OS    ║
- ║  ██╔════╝██╔════╝██║     ██║██╔══██╗██╔════╝██╔════╝   v4.2.0-LNX ║
- ║  █████╗  ██║     ██║     ██║██████╔╝███████╗█████╗                ║
- ║  ██╔══╝  ██║     ██║     ██║██╔═══╝ ╚════██║██╔══╝                ║
- ║  ███████╗╚██████╗███████╗██║██║     ███████║███████╗              ║
- ║  ╚══════╝ ╚═════╝╚══════╝╚═╝╚═╝     ╚══════╝╚══════╝              ║
- ╚════════════════════════════════════════════════════════════════════╝[/color][/font_size]
+	var ascii_art = """[font_size=11][color=%s] ╔══════════════════════════════════════════════════════╗
+ ║   ███████╗ ██████╗██╗     ██╗██████╗ ███████╗███████╗║
+ ║   ██╔════╝██╔════╝██║     ██║██╔══██╗██╔════╝██╔════╝║
+ ║   █████╗  ██║     ██║     ██║██████╔╝███████╗█████╗  ║
+ ║   ██╔══╝  ██║     ██║     ██║██╔═══╝ ╚════██║██╔══╝  ║
+ ║   ███████╗╚██████╗███████╗██║██║     ███████║███████╗║
+ ║   ╚══════╝ ╚═════╝╚══════╝╚═╝╚═╝     ╚══════╝╚══════╝║
+ ║        [ ECLIPSE CORPORATION - TERMINAL v4.2 ]       ║
+ ╚══════════════════════════════════════════════════════╝[/color][/font_size]
 """ % C_AMBER_BRIGHT
 
 	terminal_log.append_text(ascii_art)
