@@ -1,0 +1,93 @@
+{
+  "collapse-filter": true,
+  "search": "",
+  "showTags": true,
+  "showAttachments": false,
+  "hideUnresolved": false,
+  "showOrphans": true,
+  "collapse-color-groups": false,
+  "colorGroups": [
+    {
+      "query": "tag:#domain/player  ",
+      "color": {
+        "a": 1,
+        "rgb": 30935
+      }
+    },
+    {
+      "query": "tag:#domain/enemy  ",
+      "color": {
+        "a": 1,
+        "rgb": 15208996
+      }
+    },
+    {
+      "query": "tag:#domain/level  ",
+      "color": {
+        "a": 1,
+        "rgb": 1492492
+      }
+    },
+    {
+      "query": "tag:#domain/ui  ",
+      "color": {
+        "a": 1,
+        "rgb": 8940772
+      }
+    },
+    {
+      "query": "tag:#domain/items  ",
+      "color": {
+        "a": 1,
+        "rgb": 16212748
+      }
+    },
+    {
+      "query": "tag:#domain/vfx  ",
+      "color": {
+        "a": 1,
+        "rgb": 8831723
+      }
+    },
+    {
+      "query": "tag:#domain/shaders  ",
+      "color": {
+        "a": 1,
+        "rgb": 15921906
+      }
+    },
+    {
+      "query": "tag:#domain/components  ",
+      "color": {
+        "a": 1,
+        "rgb": 9328174
+      }
+    },
+    {
+      "query": "tag:#type/hub  ",
+      "color": {
+        "a": 1,
+        "rgb": 5046323
+      }
+    },
+    {
+      "query": "tag:#domain/autoloads  ",
+      "color": {
+        "a": 1,
+        "rgb": 14701138
+      }
+    }
+  ],
+  "collapse-display": false,
+  "showArrow": false,
+  "textFadeMultiplier": 0,
+  "nodeSizeMultiplier": 1,
+  "lineSizeMultiplier": 1,
+  "collapse-forces": true,
+  "centerStrength": 0.518713248970312,
+  "repelStrength": 10,
+  "linkStrength": 1,
+  "linkDistance": 250,
+  "scale": 0.7132754626224365,
+  "close": true
+}

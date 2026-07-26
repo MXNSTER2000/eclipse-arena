@@ -45,6 +45,11 @@ func _ensure_audio_buses() -> void:
 		var idx = AudioServer.get_bus_count() - 1
 		AudioServer.set_bus_name(idx, "BGM")
 		AudioServer.set_bus_send(idx, "Master")
+	if AudioServer.get_bus_index("Music") == -1:
+		AudioServer.add_bus()
+		var idx = AudioServer.get_bus_count() - 1
+		AudioServer.set_bus_name(idx, "Music")
+		AudioServer.set_bus_send(idx, "Master")
 
 func load_settings() -> void:
 	var config = ConfigFile.new()

@@ -126,6 +126,10 @@ func _ready() -> void:
 
 	_update_ui()
 
+	var am = get_node_or_null("/root/AudioManager")
+	if is_instance_valid(am):
+		am.start_music("endless")
+
 	# Start the first breather, then wave 1
 	start_breather()
 

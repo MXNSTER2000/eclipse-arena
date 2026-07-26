@@ -73,6 +73,8 @@ func open_terminal() -> void:
 	get_tree().current_scene.add_child(_active_canvas_layer)
 
 	_active_terminal_ui = terminal_scene.instantiate() as Control
+	if _active_terminal_ui.has_signal("terminal_closed"):
+		_active_terminal_ui.terminal_closed.connect(close_terminal)
 	_active_canvas_layer.add_child(_active_terminal_ui)
 
 	terminal_opened.emit()

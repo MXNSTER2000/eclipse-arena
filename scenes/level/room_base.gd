@@ -78,6 +78,10 @@ func _ready() -> void:
 			camera.global_position = player.global_position
 			camera.make_current()
 
+	var am = get_node_or_null("/root/AudioManager")
+	if is_instance_valid(am) and am.has_method("start_music"):
+		am.start_music(am.theme_for_floor(current_fl))
+
 	_update_floor_header(current_fl)
 	_collect_spawn_markers()
 	_spawn_enemies_at_markers(current_fl)

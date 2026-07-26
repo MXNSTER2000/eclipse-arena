@@ -2,6 +2,7 @@ class_name CorpoTerminal
 extends PanelContainer
 
 signal upgrade_selected(upgrade_type: String)
+signal terminal_closed
 
 @onready var terminal_log: RichTextLabel = get_node_or_null("MarginContainer/VBoxContainer/TerminalLog") as RichTextLabel
 @onready var command_input: LineEdit = get_node_or_null("MarginContainer/VBoxContainer/HBoxInput/CommandInput") as LineEdit
@@ -25,13 +26,19 @@ const AVAILABLE_COMMANDS: Array[String] = [
 
 func _ready() -> void:
 	_setup_pure_terminal_style()
+	gui_input.connect(_on_panel_gui_input)
 
 	if command_input:
 		command_input.text_submitted.connect(_on_command_submitted)
 		command_input.gui_input.connect(_on_input_gui_input)
-		command_input.grab_focus()
+		command_input.call_deferred("grab_focus")
 
 	_display_boot_sequence()
+
+func _on_panel_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if is_instance_valid(command_input):
+			command_input.call_deferred("grab_focus")
 
 func _setup_pure_terminal_style() -> void:
 	var bg = StyleBoxFlat.new()
@@ -157,6 +164,7 @@ func _on_command_submitted(cmd_text: String) -> void:
 
 	if command_input:
 		command_input.text = ""
+		command_input.call_deferred("grab_focus")
 
 	_command_history.append(clean_cmd)
 	_history_index = -1
@@ -272,6 +280,8 @@ func _cmd_sudo() -> void:
 		terminal_log.append_text("[color=%s][SECURITY ALERT] runner is not in the sudoers file. This incident will be reported.[/color]\n\n" % C_ERROR)
 
 func _cmd_exit() -> void:
+	terminal_closed.emit()
+
 	# Unfreeze player when terminal closes
 	var players = get_tree().get_nodes_in_group("player")
 	for p in players:
