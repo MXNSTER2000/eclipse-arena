@@ -33,6 +33,7 @@ CampaignManager="*res://scenes/level/campaign_manager.gd"
 AudioManager="*res://scenes/audio/audio_manager.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 DialogueManager="*uid://c3rodes2l3gxb"
+UISFX="*res://scenes/audio/ui_sfx.gd"
 
 [display]
 

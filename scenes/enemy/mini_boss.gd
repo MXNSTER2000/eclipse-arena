@@ -35,6 +35,9 @@ const ENEMY_SCENE = preload("res://scenes/enemy/enemy.tscn")
 func _ready() -> void:
 	super._ready() # adds to enemies group
 	add_to_group("boss")
+	_sfx_generators["slam"] = func(): return ToneGen.noise_burst(0.15, 22050)
+	_sfx_generators["summon"] = func(): return ToneGen.sweep(0.3, 400.0, 800.0)
+	_sfx_generators["barrage"] = func(): return ToneGen.saw_wave(0.3, 300.0)
 	health = max_health
 	speed = 60.0
 	attack_damage = 10
@@ -113,6 +116,7 @@ func _handle_slam_windup(delta: float) -> void:
 		current_boss_state = BossState.SLAMMING
 
 func _execute_slam() -> void:
+	_play_sfx("slam")
 	var space_state = get_world_2d().direct_space_state
 	var query = PhysicsShapeQueryParameters2D.new()
 	var circle = CircleShape2D.new()
@@ -136,6 +140,7 @@ func _execute_slam() -> void:
 	ability_timer = ability_cooldown
 
 func _execute_summon() -> void:
+	_play_sfx("summon")
 	for i in range(summon_count):
 		var enemy = ENEMY_SCENE.instantiate()
 		var angle = randf() * TAU
@@ -154,6 +159,7 @@ func _execute_summon() -> void:
 	ability_timer = ability_cooldown
 
 func _execute_barrage() -> void:
+	_play_sfx("barrage")
 	var angle_step = TAU / barrage_count
 	for i in range(barrage_count):
 		var proj = PROJECTILE_SCENE.instantiate()

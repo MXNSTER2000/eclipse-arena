@@ -14,6 +14,7 @@ func _ready() -> void:
 	speed = 120
 	attack_damage = 4
 	super._ready()
+	_sfx_generators["shoot"] = func(): return ToneGen.sweep(0.12, 800.0, 400.0)
 
 func _physics_process(delta: float) -> void:
 	if health <= 0:
@@ -44,6 +45,7 @@ func _handle_fire_timer(delta: float) -> void:
 			_fire_timer = fire_rate
 
 func _fire_projectile() -> void:
+	_play_sfx("shoot")
 	if projectile_scene:
 		var proj = projectile_scene.instantiate()
 		proj.global_position = global_position

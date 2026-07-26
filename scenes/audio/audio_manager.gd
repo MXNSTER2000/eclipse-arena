@@ -150,9 +150,8 @@ func set_theme(theme_key: String) -> void:
 
 	for i in range(STEM_COUNT):
 		var path := "res://audio/music/%s/%s.ogg" % [theme_key, STEM_NAMES[i]]
-		var stream := ResourceLoader.load(path, "AudioStreamOggVorbis", ResourceLoader.CACHE_MODE_REUSE)
-		if stream:
-			stem_players[i].stream = stream
+		if ResourceLoader.exists(path, "AudioStreamOggVorbis"):
+			stem_players[i].stream = ResourceLoader.load(path, "AudioStreamOggVorbis", ResourceLoader.CACHE_MODE_REUSE)
 			stem_players[i].volume_db = -80.0
 		else:
 			stem_players[i].stream = null
@@ -188,6 +187,11 @@ func is_playing() -> bool:
 
 # ─── INTENSITY ────────────────────────────────────────────────────────────────
 
+const _COMBO_BOOSTS := [0.0, 0.15, 0.30, 0.50, 0.70, 1.0]
+
+func _get_combo_boost() -> float:
+	return _COMBO_BOOSTS[_combo_tier]
+
 func _process(_delta: float) -> void:
 	_update_intensity()
 
@@ -198,9 +202,9 @@ func _update_intensity() -> void:
 		enemy_count = get_tree().get_nodes_in_group("enemies").size()
 
 	var enemy_intensity: float = clampf(enemy_count / 6.0, 0.0, 1.0)
-	var combo_boost: float = [0.0, 0.15, 0.30, 0.50, 0.70, 1.0][_combo_tier]
-	var gauge_anticipation := _overclock_gauge * 0.5
-	var raw := maxf(maxf(enemy_intensity, combo_boost), gauge_anticipation)
+	var combo_boost: float = _get_combo_boost()
+	var gauge_anticipation: float = _overclock_gauge * 0.5
+	var raw: float = maxf(maxf(enemy_intensity, combo_boost), gauge_anticipation)
 
 	if _overclock_active:
 		raw = 1.0
@@ -213,11 +217,10 @@ func _update_level() -> void:
 	var new_level := current_level
 
 	for level in range(MusicLevel.CLIMAX, MusicLevel.ALERT, -1):
-		var thresholds: Array = LEVEL_THRESHOLDS[level]
-		if current_level < level and intensity > thresholds[0]:
+		if current_level < level and intensity > LEVEL_THRESHOLDS[level][0]:
 			new_level = level
 			break
-		elif current_level >= level and intensity < thresholds[1]:
+		elif current_level >= level and intensity < LEVEL_THRESHOLDS[level][1]:
 			new_level = level - 1
 			break
 
@@ -228,9 +231,9 @@ func _update_level() -> void:
 
 func _update_layer_volumes() -> void:
 	_kill_level_tweens()
-	var targets: Array = LEVEL_VOLUMES[current_level]
+	var level_vols: Array = LEVEL_VOLUMES[current_level]
 	for i in range(STEM_COUNT):
-		var t := _create_fade(stem_players[i], "volume_db", targets[i], FADE_DURATION)
+		var t := _create_fade(stem_players[i], "volume_db", level_vols[i], FADE_DURATION)
 		_level_change_tweens.append(t)
 
 
@@ -273,9 +276,9 @@ func _on_player_died() -> void:
 
 func play_stinger(stinger_name: String) -> void:
 	var path := "res://audio/music/%s/stinger_%s.ogg" % [current_theme, stinger_name]
-	var stream := ResourceLoader.load(path, "AudioStreamOggVorbis", ResourceLoader.CACHE_MODE_REUSE)
-	if not stream:
+	if not ResourceLoader.exists(path, "AudioStreamOggVorbis"):
 		return
+	var stream := ResourceLoader.load(path, "AudioStreamOggVorbis", ResourceLoader.CACHE_MODE_REUSE)
 
 	for p in stinger_pool:
 		if not p.playing:

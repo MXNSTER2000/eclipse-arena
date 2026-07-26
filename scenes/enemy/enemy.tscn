@@ -45,3 +45,4 @@ polygon = PackedVector2Array(-9, -8, -9, -24, -8, -28, -6, -31, -3, -33, 0, -34,
 [node name="DemonCore" type="Polygon2D" parent="VisualCapsule"]
 color = Color(1, 0.7, 0.1, 1)
 polygon = PackedVector2Array(-4, -20, 0, -25, 4, -20, 0, -15)
+

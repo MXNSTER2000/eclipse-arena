@@ -13,6 +13,8 @@ func _ready() -> void:
 	_phase_offset = randf() * TAU
 	
 	super()
+	_sfx_generators["swarm_hit"] = func(): return ToneGen.sine_wave(0.04, 600.0)
+	_sfx_generators["swarm_death"] = func(): return ToneGen.sweep(0.12, 800.0, 200.0)
 
 func _physics_process(delta: float) -> void:
 	if attack_timer > 0.0:
@@ -39,6 +41,7 @@ func _physics_process(delta: float) -> void:
 
 func take_damage(amount: int, is_crit: bool = false, knockback_dir: Vector2 = Vector2.ZERO) -> bool:
 	health -= amount
+	_play_sfx("swarm_hit")
 
 	if knockback_dir.length_squared() > 0.01:
 		current_state = State.KNOCKBACK
@@ -56,6 +59,7 @@ func take_damage(amount: int, is_crit: bool = false, knockback_dir: Vector2 = Ve
 		tween.tween_property(visual_capsule, "modulate", Color.WHITE, 0.05)
 
 	if health <= 0:
+		_play_sfx("swarm_death")
 		died.emit(self)
 		queue_free()
 		return true

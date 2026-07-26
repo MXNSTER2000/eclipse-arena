@@ -28,11 +28,45 @@ var knockback_velocity: Vector2 = Vector2.ZERO
 @onready var telegraph_indicator: Polygon2D = get_node_or_null("IsoGroundContainer/TelegraphIndicator")
 @onready var visual_swipe: Polygon2D = get_node_or_null("IsoGroundContainer/VisualSwipe")
 @onready var visual_capsule: Polygon2D = get_node_or_null("VisualCapsule")
+@onready var sfx_player: AudioStreamPlayer = _ensure_sfx_player()
+const ToneGen = preload("res://scenes/audio/tone_generator.gd")
 const BUTTON_PROMPT_SCENE = preload("res://scenes/ui/button_prompt.tscn")
 var prompt_inst: Node2D = null
 
+static var _sfx_cache: Dictionary = {}
+static var _sfx_generators: Dictionary = {}
+
+func _ensure_sfx_player() -> AudioStreamPlayer:
+	var existing = find_child("EnemySFX", false, false)
+	if is_instance_valid(existing):
+		return existing
+	var player := AudioStreamPlayer.new()
+	player.name = "EnemySFX"
+	player.bus = "SFX"
+	add_child(player)
+	return player
+
+static func _get_sfx(key: String, generator: Callable) -> AudioStream:
+	if not _sfx_cache.has(key):
+		_sfx_cache[key] = generator.call()
+	return _sfx_cache[key]
+
+func _play_sfx(sfx_name: String) -> void:
+	if is_instance_valid(sfx_player):
+		sfx_player.stream = _get_sfx(sfx_name, _sfx_generators[sfx_name])
+		sfx_player.play()
+
+func _initialize_sfx_generators() -> void:
+	if _sfx_generators.is_empty():
+		_sfx_generators = {
+			"hit": func(): return ToneGen.sine_wave(0.06, 300.0),
+			"death": func(): return ToneGen.sweep(0.25, 400.0, 100.0),
+			"attack": func(): return ToneGen.saw_wave(0.10, 200.0),
+		}
+
 func _ready() -> void:
 	add_to_group("enemies")
+	_initialize_sfx_generators()
 	if telegraph_indicator:
 		telegraph_indicator.visible = false
 	if visual_swipe:
@@ -124,6 +158,7 @@ func _process_telegraphing(delta: float) -> void:
 func _execute_attack_swipe() -> void:
 	current_state = State.ATTACKING
 	state_timer = 0.12
+	_play_sfx("attack")
 
 	if telegraph_indicator:
 		telegraph_indicator.visible = false
@@ -185,6 +220,7 @@ func take_damage(amount: int, is_crit: bool = false, knockback_dir: Vector2 = Ve
 				FloatingText.spawn(get_tree().current_scene, "REFLECT!", global_position + Vector2(0, -18), FloatingText.TextType.CRIT)
 
 	health -= amount
+	_play_sfx("hit")
 
 	if knockback_dir.length_squared() > 0.01:
 		current_state = State.KNOCKBACK
@@ -210,6 +246,7 @@ func take_damage(amount: int, is_crit: bool = false, knockback_dir: Vector2 = Ve
 					sw.global_position = global_position + Vector2(randf_range(-20, 20), randf_range(-20, 20))
 					get_tree().current_scene.call_deferred("add_child", sw)
 
+		_play_sfx("death")
 		died.emit(self)
 		queue_free()
 		return true

@@ -156,6 +156,7 @@ func perform_basic_attack() -> void:
 
 	var damage_multiplier: float = 1.0
 	var is_finisher: bool = false
+	var current_step: int = combo_step
 
 	match combo_step:
 		0:
@@ -168,6 +169,13 @@ func perform_basic_attack() -> void:
 
 	combo_step = (combo_step + 1) % 3
 	combo_reset_timer = 1.0
+
+	if is_finisher:
+		hit_impact_occurred.emit(7.0)
+	elif current_step == 0:
+		hit_impact_occurred.emit(4.0)
+	else:
+		hit_impact_occurred.emit(4.5)
 
 	var bodies: Array = []
 	if is_finisher:
@@ -196,7 +204,6 @@ func perform_basic_attack() -> void:
 			var final_dmg = base_dmg * (2 if is_crit else 1)
 
 			body.take_damage(final_dmg, is_crit, knock_dir * (380.0 if is_finisher else 240.0))
-			hit_impact_occurred.emit(7.0 if is_finisher else 4.0)
 
 			if is_crit and is_finisher:
 				VFXLib.crit_impact(player.get_tree().current_scene, body.global_position)
@@ -253,6 +260,8 @@ func perform_parry() -> void:
 	is_parrying = true
 	parry_window_timer = parry_window_duration
 	parry_cooldown_timer = parry_cooldown_duration
+
+	hit_impact_occurred.emit(9.0)
 
 	FloatingText.spawn(player.get_tree().current_scene, "PARRY STANCE", player.global_position + Vector2(0, -28), FloatingText.TextType.NORMAL)
 

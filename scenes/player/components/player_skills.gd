@@ -366,7 +366,7 @@ func perform_ultimate() -> void:
 
 	dagger_marks = max_dagger_marks
 
-	player.combat.hit_impact_occurred.emit(10.0)
+	player.combat.hit_impact_occurred.emit(11.0)
 	player.apply_hitstop(0.08)
 
 	FloatingText.spawn(player.get_tree().current_scene, "OVERCLOCK ACTIVATED!", player.global_position + Vector2(0, -38), FloatingText.TextType.CRIT)
@@ -383,6 +383,8 @@ func perform_ultimate() -> void:
 		se.show_speed_lines(8)
 
 func fire_cyber_wave(dir: Vector2) -> void:
+	if is_instance_valid(player.combat):
+		player.combat.hit_impact_occurred.emit(13.0)
 	if player.CYBER_WAVE_SCENE:
 		var wave_inst = player.CYBER_WAVE_SCENE.instantiate() as Node2D
 		if is_instance_valid(wave_inst):

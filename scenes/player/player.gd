@@ -33,6 +33,7 @@ const BotAnalyticsOverlayScript = preload("res://scenes/ui/bot_analytics_overlay
 @onready var movement: Node = $PlayerMovement
 @onready var combat: Node = $PlayerCombat
 @onready var skills: Node = $PlayerSkills
+@onready var sfx: Node = $PlayerSFX
 @onready var camera: Node = get_node_or_null("PlayerCamera")
 @onready var bot_controller: Node = get_node_or_null("PlayerBotController")
 
@@ -135,8 +136,6 @@ func take_damage(amount: int, knockback_vector: Vector2 = Vector2.ZERO, attacker
 		velocity = knockback_vector
 		move_and_slide()
 
-	if is_instance_valid(combat):
-		combat.hit_impact_occurred.emit(8.0)
 	apply_hitstop(0.04)
 
 	FloatingText.spawn(get_tree().current_scene, "-%d" % amount, global_position + Vector2(0, -22), FloatingText.TextType.CRIT)

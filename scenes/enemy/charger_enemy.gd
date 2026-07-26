@@ -22,6 +22,9 @@ var base_modulate: Color = Color.WHITE
 
 func _ready() -> void:
 	super()
+	_sfx_generators["telegraph"] = func(): return ToneGen.sine_wave(0.6, 150.0)
+	_sfx_generators["charge"] = func(): return ToneGen.sweep(0.3, 200.0, 600.0)
+	_sfx_generators["stun"] = func(): return ToneGen.sine_wave(0.25, 100.0)
 	health = 5
 	speed = 90
 	attack_damage = 5
@@ -50,6 +53,7 @@ func _physics_process(delta: float) -> void:
 			# Transition to charge telegraph when in range and cooldown is ready
 			if dist_to_player < charge_trigger_range and charge_cooldown_timer <= 0.0:
 				current_charger_state = ChargerState.TELEGRAPHING
+				_play_sfx("telegraph")
 				telegraph_timer = charge_telegraph_time
 				charge_direction = global_position.direction_to(target_player.global_position)
 				velocity = Vector2.ZERO
@@ -66,6 +70,7 @@ func _physics_process(delta: float) -> void:
 			
 			if telegraph_timer <= 0.0:
 				current_charger_state = ChargerState.CHARGING
+				_play_sfx("charge")
 				distance_charged = 0.0
 				modulate = base_modulate
 				
@@ -79,6 +84,7 @@ func _physics_process(delta: float) -> void:
 			
 			if distance_charged >= charge_distance:
 				current_charger_state = ChargerState.STUNNED
+				_play_sfx("stun")
 				stun_timer = stun_duration
 				velocity = Vector2.ZERO
 				

@@ -70,8 +70,7 @@
               "title": "Bookmarks"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "horizontal",
@@ -177,7 +176,7 @@
       "bases:Create new base": false
     }
   },
-  "active": "b974898980f7252a",
+  "active": "ad82180423129bcc",
   "lastOpenFiles": [
     "Eclipse Arena.md",
     "ArenaEnvironmentNode.md",

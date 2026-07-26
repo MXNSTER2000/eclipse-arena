@@ -108,6 +108,7 @@ func _connect_buttons() -> void:
 		btn.mouse_exited.connect(_on_btn_unhover.bind(btn))
 		btn.focus_entered.connect(_on_btn_hover.bind(btn))
 		btn.focus_exited.connect(_on_btn_unhover.bind(btn))
+		btn.pressed.connect(func(): UISFX.play_click())
 
 func _setup_focus() -> void:
 	play_btn.focus_neighbor_top = quit_btn.get_path()
@@ -173,6 +174,7 @@ func _trigger_glitch_burst() -> void:
 
 func _on_btn_hover(btn: Button) -> void:
 	_hovered_button = btn
+	UISFX.play_hover()
 	var tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(btn, "theme_override_colors/font_color", Color(0.95, 0.95, 1.0, 1.0), 0.12)
 	_button_tweens[btn] = tween
