@@ -149,9 +149,9 @@ func set_theme(theme_key: String) -> void:
 	_theme_loaded = false
 
 	for i in range(STEM_COUNT):
-		var path := "res://audio/music/%s/%s.ogg" % [theme_key, STEM_NAMES[i]]
-		if ResourceLoader.exists(path, "AudioStreamOggVorbis"):
-			stem_players[i].stream = ResourceLoader.load(path, "AudioStreamOggVorbis", ResourceLoader.CACHE_MODE_REUSE)
+		var path := "res://audio/music/%s/%s.wav" % [theme_key, STEM_NAMES[i]]
+		if ResourceLoader.exists(path):
+			stem_players[i].stream = ResourceLoader.load(path)
 			stem_players[i].volume_db = -80.0
 		else:
 			stem_players[i].stream = null
@@ -275,10 +275,10 @@ func _on_player_died() -> void:
 # ─── STINGERS ─────────────────────────────────────────────────────────────────
 
 func play_stinger(stinger_name: String) -> void:
-	var path := "res://audio/music/%s/stinger_%s.ogg" % [current_theme, stinger_name]
-	if not ResourceLoader.exists(path, "AudioStreamOggVorbis"):
+	var path := "res://audio/music/%s/stinger_%s.wav" % [current_theme, stinger_name]
+	if not ResourceLoader.exists(path):
 		return
-	var stream := ResourceLoader.load(path, "AudioStreamOggVorbis", ResourceLoader.CACHE_MODE_REUSE)
+	var stream := ResourceLoader.load(path)
 
 	for p in stinger_pool:
 		if not p.playing:
