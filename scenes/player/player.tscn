@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://c3nprk3sk8fmt" path="res://scenes/player/components/player_skills.gd" id="5_skills_script"]
 [ext_resource type="Script" uid="uid://cyc8roloj67r6" path="res://scenes/player/components/skill_debug_gizmo.gd" id="6_gizmo_script"]
 [ext_resource type="Script" uid="uid://cslwttubeuvc5" path="res://scenes/player/components/player_camera.gd" id="7_camera_script"]
-[ext_resource type="Script" path="res://scenes/player/components/player_sfx.gd" id="10_sfx_script"]
+[ext_resource type="Script" uid="uid://cai4v610dmwb8" path="res://scenes/player/components/player_sfx.gd" id="10_sfx_script"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_player_footprint"]
 radius = 7.0
@@ -154,7 +154,7 @@ dash_distance = 120.0
 [node name="SkillDebugGizmo" type="Node2D" parent="." unique_id=1812335609]
 script = ExtResource("6_gizmo_script")
 
-[node name="PlayerSFX" type="Node" parent="."]
+[node name="PlayerSFX" type="Node" parent="." unique_id=502320097]
 script = ExtResource("10_sfx_script")
 
 [node name="PlayerCamera" type="Camera2D" parent="." unique_id=1285465018]
