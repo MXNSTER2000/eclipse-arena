@@ -9,8 +9,16 @@ signal overclock_active_updated(active_time_left: float, duration: float)
 
 @export var max_dash_charges: int = 3
 @export var dash_recharge_time: float = 2.0
-@export var dash_speed: float = 500.0
-@export var dash_duration: float = 0.12
+@export var dash_duration: float = 0.18
+@export var dash_distance: float = 60.0:
+	set(val):
+		dash_distance = val
+		if dash_duration > 0:
+			dash_speed = val / dash_duration
+@export var dash_initial_burst: float = 1.8
+@export var dash_decel_power: float = 1.5
+
+var dash_speed: float = 333.33
 
 @export var max_dagger_marks: int = 3
 @export var blade_spin_cooldown: float = 5.0
@@ -148,7 +156,7 @@ func start_dash() -> void:
 	player.invincibility_timer = 0.15
 	dash_timer = dash_duration
 
-	player.velocity = dash_direction * dash_speed
+	player.velocity = dash_direction * dash_speed * dash_initial_burst
 
 	if is_instance_valid(player.dash_hitbox_area):
 		player.dash_hitbox_area.visible = true
@@ -167,6 +175,11 @@ func _process_dash(delta: float) -> void:
 	if trail_spawn_timer >= 0.035:
 		trail_spawn_timer = 0.0
 		_spawn_dash_trail()
+
+	# Apply deceleration curve — burst at start, slow down toward end
+	var progress = clampf(1.0 - (dash_timer / dash_duration), 0.0, 1.0)
+	var speed_scale = 1.0 - pow(progress, dash_decel_power)
+	player.velocity = dash_direction * dash_speed * dash_initial_burst * speed_scale
 
 	# Hit enemies during dash (scatter/stun)
 	if is_instance_valid(player.dash_hitbox_area):

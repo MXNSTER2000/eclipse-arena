@@ -146,12 +146,15 @@ script = ExtResource("4_combat_script")
 
 [node name="PlayerSkills" type="Node" parent="." unique_id=2081519782]
 script = ExtResource("5_skills_script")
+dash_duration = 0.2
+dash_distance = 120.0
 
 [node name="SkillDebugGizmo" type="Node2D" parent="." unique_id=1812335609]
 script = ExtResource("6_gizmo_script")
 
 [node name="PlayerCamera" type="Camera2D" parent="." unique_id=1285465018]
 script = ExtResource("7_camera_script")
+
 [node name="MoveTargetMarker" type="Node2D" parent="." unique_id=1969523224]
 visible = false
 z_index = -1
@@ -160,9 +163,9 @@ scale = Vector2(1, 0.5)
 [node name="Crosshair" type="Line2D" parent="MoveTargetMarker" unique_id=945484337]
 points = PackedVector2Array(0, -14, 0, 14, 0, 0, -14, 0, 14, 0)
 width = 2.0
-default_color = Color(0.0, 0.95, 1.0, 0.6)
+default_color = Color(0, 0.95, 1, 0.6)
 
 [node name="MarkerRing" type="Line2D" parent="MoveTargetMarker" unique_id=945484336]
 points = PackedVector2Array(12, 0, 11.6, 3.1, 10.4, 6, 8.5, 8.5, 6, 10.4, 3.1, 11.6, 0, 12, -3.1, 11.6, -6, 10.4, -8.5, 8.5, -10.4, 6, -11.6, 3.1, -12, 0, -11.6, -3.1, -10.4, -6, -8.5, -8.5, -6, -10.4, -3.1, -11.6, 0, -12, 3.1, -11.6, 6, -10.4, 8.5, -8.5, 10.4, -6, 11.6, -3.1, 12, 0)
 width = 2.5
-default_color = Color(0.0, 0.95, 1.0, 0.85)
+default_color = Color(0, 0.95, 1, 0.85)
