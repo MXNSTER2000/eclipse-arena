@@ -284,7 +284,14 @@ func perform_blade_spin() -> void:
 	if player.spin_tween and player.spin_tween.is_running():
 		player.spin_tween.kill()
 
-	VFXManager.blade_spin_aoe(player.blade_spin_area)
+	player.spin_tween = player.create_tween()
+	player.spin_tween.set_parallel(true)
+	player.spin_tween.tween_property(player.blade_spin_area, "scale", Vector2(1.1, 1.1), 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	player.spin_tween.tween_property(player.blade_spin_area, "modulate:a", 0.0, 0.22)
+	player.spin_tween.chain().tween_callback(func():
+		if is_instance_valid(player.blade_spin_area):
+			player.blade_spin_area.visible = false
+	)
 
 # â”€â”€â”€ BREACH (formerly Enhanced Dash Slash) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -304,9 +311,13 @@ func execute_breach(target_or_dir) -> void:
 	var start_pos = player.global_position
 	var end_pos = start_pos + dash_dir * enhanced_dash_distance
 
-	_spawn_breach_vfx(start_pos, end_pos)
+	# Spawn visual effects before moving
+	_spawn_breach_ghost(start_pos, dash_dir)
+	_spawn_breach_slash_beam(start_pos, end_pos)
 
+	# Execute displacement
 	player.global_position = end_pos
+	_spawn_breach_impact_ring(end_pos)
 
 	var heal_amount = 5 if is_overclock_active else 3
 	if player.current_health < player.max_health:
@@ -333,18 +344,88 @@ func execute_breach(target_or_dir) -> void:
 	if is_instance_valid(player.basic_attack_area):
 		player.basic_attack_area.visible = false
 
-func _spawn_breach_vfx(start_pos: Vector2, end_pos: Vector2) -> void:
-	if not is_instance_valid(player) or not is_instance_valid(player.get_tree()):
+func _spawn_breach_ghost(start_pos: Vector2, _dash_dir: Vector2) -> void:
+	if not is_instance_valid(player):
 		return
-	var world = player.get_tree().current_scene
-	var capsule = player.get_node_or_null("VisualCapsule") as Polygon2D
-	var polygon = capsule.polygon if is_instance_valid(capsule) else PackedVector2Array([-10, -10, -10, -26, 0, -37, 10, -26, 10, -10, 0, 0])
-	var rot = capsule.global_rotation if is_instance_valid(capsule) else 0.0
-	var sc = capsule.global_scale if is_instance_valid(capsule) else Vector2.ONE
+	var ghost = Polygon2D.new()
+	ghost.color = Color(0.0, 0.95, 1.0, 0.6)
+	var player_capsule = player.get_node_or_null("VisualCapsule") as Polygon2D
+	if is_instance_valid(player_capsule):
+		ghost.polygon = player_capsule.polygon
+		ghost.global_position = start_pos
+		ghost.rotation = player_capsule.global_rotation
+		ghost.scale = player_capsule.global_scale
+	else:
+		ghost.polygon = PackedVector2Array([-10, -10, -10, -26, 0, -37, 10, -26, 10, -10, 0, 0])
+		ghost.global_position = start_pos
+		ghost.scale = Vector2.ONE
 
-	VFXManager.breach_ghost(world, start_pos, polygon, rot, sc)
-	VFXManager.breach_beam(world, start_pos, end_pos)
-	VFXManager.breach_impact(world, end_pos)
+	ghost.top_level = true
+	player.get_tree().current_scene.add_child(ghost)
+
+	var tween = ghost.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(ghost, "modulate:a", 0.0, 0.15)
+	tween.tween_property(ghost, "scale", ghost.scale * 1.1, 0.15)
+	tween.chain().tween_callback(ghost.queue_free)
+
+func _spawn_breach_slash_beam(start_pos: Vector2, end_pos: Vector2) -> void:
+	if not is_instance_valid(player):
+		return
+
+	# Outer Neon Cyan Beam
+	var outer_line = Line2D.new()
+	outer_line.points = PackedVector2Array([start_pos, end_pos])
+	outer_line.width = 6.0
+	outer_line.default_color = Color(0.0, 0.95, 1.0, 0.85)
+	outer_line.top_level = true
+	player.get_tree().current_scene.add_child(outer_line)
+
+	# Inner Bright Core Beam
+	var inner_line = Line2D.new()
+	inner_line.points = PackedVector2Array([start_pos, end_pos])
+	inner_line.width = 2.0
+	inner_line.default_color = Color(1.0, 1.0, 1.0, 0.95)
+	inner_line.top_level = true
+	player.get_tree().current_scene.add_child(inner_line)
+
+	var tween = player.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(outer_line, "width", 0.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(outer_line, "modulate:a", 0.0, 0.14)
+	tween.tween_property(inner_line, "width", 0.0, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(inner_line, "modulate:a", 0.0, 0.10)
+	tween.chain().tween_callback(func():
+		if is_instance_valid(outer_line):
+			outer_line.queue_free()
+		if is_instance_valid(inner_line):
+			inner_line.queue_free()
+	)
+
+func _spawn_breach_impact_ring(impact_pos: Vector2) -> void:
+	if not is_instance_valid(player):
+		return
+
+	var ring = Line2D.new()
+	var points = PackedVector2Array()
+	var segments = 16
+	for i in range(segments + 1):
+		var a = i * (TAU / segments)
+		points.append(Vector2(cos(a), sin(a)))
+	ring.points = points
+	ring.width = 2.0
+	ring.default_color = Color(0.0, 0.95, 1.0, 0.85)
+	ring.global_position = impact_pos
+	ring.scale = Vector2(6.0, 3.0)
+	ring.top_level = true
+	player.get_tree().current_scene.add_child(ring)
+
+	var tween = ring.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(ring, "scale", Vector2(16.0, 8.0), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(ring, "modulate:a", 0.0, 0.12)
+
+	tween.chain().tween_callback(ring.queue_free)
 
 # â”€â”€â”€ OVERCLOCK â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -365,7 +446,9 @@ func perform_ultimate() -> void:
 
 	FloatingText.spawn(player.get_tree().current_scene, "OVERCLOCK ACTIVATED!", player.global_position + Vector2(0, -38), FloatingText.TextType.CRIT)
 
-	VFXManager.overclock_activation(player)
+	var tween = player.create_tween()
+	tween.tween_property(player, "modulate", Color(0.2, 1.5, 2.0, 1.0), 0.15)
+	tween.tween_property(player, "modulate", Color(0.8, 1.2, 1.5, 1.0), 0.35)
 
 func fire_cyber_wave(dir: Vector2) -> void:
 	if player.CYBER_WAVE_SCENE:
