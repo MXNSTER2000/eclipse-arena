@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://ckgetxrf7bg8u"]
 
-[ext_resource type="Script" uid="uid://22ldbv3nm6j3" path="res://scenes/ui/main_menu.gd" id="1_main_menu_script"]
-[ext_resource type="PackedScene" uid="uid://co4a1ffd367hc" path="res://scenes/ui/pause_menu.tscn" id="2_pause_menu_scene"]
+[ext_resource type="Script" path="res://scenes/ui/main_menu.gd" id="1_main_menu_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/settings_menu.tscn" id="2_settings_menu_scene"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sl1te"]
 
@@ -163,10 +163,5 @@ text = "CANCEL"
 
 [node name="Animator" type="AnimationPlayer" parent="." unique_id=791664188]
 
-[node name="PauseMenu" parent="." unique_id=919595291 instance=ExtResource("2_pause_menu_scene")]
-layout_mode = 0
-anchors_preset = 0
-anchor_right = 0.0
-anchor_bottom = 0.0
-grow_horizontal = 1
-grow_vertical = 1
+[node name="SettingsMenu" parent="." instance=ExtResource("2_settings_menu_scene")]
+visible = false

@@ -23,7 +23,7 @@ var _cinematic_done: bool = false
 @onready var training_btn: Button = $Content/PlaySubMenu/TrainingButton
 @onready var back_btn: Button = $Content/PlaySubMenu/BackButton
 @onready var continue_btn: Button = $Content/PlaySubMenu/ContinueButton
-@onready var pause_menu: PauseMenu = $PauseMenu
+@onready var settings_menu: Control = $SettingsMenu
 @onready var confirm_panel: ColorRect = $ConfirmPanel
 @onready var confirm_btn: Button = $ConfirmPanel/ConfirmButton
 @onready var cancel_btn: Button = $ConfirmPanel/CancelButton
@@ -95,15 +95,19 @@ func _connect_buttons() -> void:
 	confirm_btn.pressed.connect(_on_confirm_new_campaign)
 	cancel_btn.pressed.connect(_on_cancel_new_campaign)
 
+	if is_instance_valid(settings_menu):
+		settings_menu.closed.connect(_on_settings_closed)
+
 	for btn in all_buttons:
 		if not is_instance_valid(btn):
 			continue
-		btn.mouse_entered.connect(_on_button_hover.bind(btn))
-		btn.focus_entered.connect(_on_button_hover.bind(btn))
-		btn.mouse_exited.connect(_on_button_unhover.bind(btn))
+		btn.mouse_entered.connect(_on_btn_hover.bind(btn))
+		btn.mouse_exited.connect(_on_btn_unhover.bind(btn))
+		btn.focus_entered.connect(_on_btn_hover.bind(btn))
+		btn.focus_exited.connect(_on_btn_unhover.bind(btn))
 
 func _setup_focus() -> void:
-	play_btn.focus_neighbor_top = play_btn.get_path()
+	play_btn.focus_neighbor_top = quit_btn.get_path()
 	play_btn.focus_neighbor_bottom = endless_btn.get_path()
 	endless_btn.focus_neighbor_top = play_btn.get_path()
 	endless_btn.focus_neighbor_bottom = settings_btn.get_path()
@@ -122,97 +126,79 @@ func _setup_focus() -> void:
 	back_btn.focus_neighbor_bottom = back_btn.get_path()
 
 func _play_cinematic_intro() -> void:
-	var nodes = [logo_label, tagline_label, menu_items]
-	for n in nodes:
-		if is_instance_valid(n):
-			n.modulate = Color(1, 1, 1, 0)
-			if n is Control:
-				n.position = n.position + Vector2(-60, 0)
+	_cinematic_done = false
+	logo_label.modulate = Color(1, 1, 1, 0)
+	tagline_label.modulate = Color(1, 1, 1, 0)
+	menu_items.modulate = Color(1, 1, 1, 0)
+	play_sub_menu.modulate = Color(1, 1, 1, 0)
 
-	await get_tree().create_timer(0.3).timeout
+	var orig_logo_pos = logo_label.position
+	logo_label.position = Vector2(orig_logo_pos.x - 50, orig_logo_pos.y)
 
-	for i in range(nodes.size()):
-		var n = nodes[i]
-		if not is_instance_valid(n):
-			continue
-		var tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tween.set_parallel(true)
-		tween.tween_property(n, "modulate", Color(1, 1, 1, 1), 0.8)
-		if n is Control:
-			tween.tween_property(n, "position", n.position - Vector2(-60, 0), 0.8)
-		await tween.finished
-		await get_tree().create_timer(0.15).timeout
+	var tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(logo_label, "modulate", Color(1, 1, 1, 1), 0.4)
+	tween.parallel().tween_property(logo_label, "position", orig_logo_pos, 0.4)
+	tween.tween_property(tagline_label, "modulate", Color(1, 1, 1, 1), 0.3)
 
-	_cinematic_done = true
+	var items_orig = menu_items.position
+	menu_items.position = Vector2(items_orig.x - 30, items_orig.y)
+	tween.tween_property(menu_items, "modulate", Color(1, 1, 1, 1), 0.35)
+	tween.parallel().tween_property(menu_items, "position", items_orig, 0.35)
+
+	tween.finished.connect(func():
+		_cinematic_done = true
+		play_btn.grab_focus()
+	)
 
 func _process(delta: float) -> void:
+	if not _cinematic_done:
+		return
+
 	_glitch_time += delta
-	if _glitch_time >= _next_glitch and _cinematic_done:
-		_trigger_logo_glitch()
+	if _glitch_time >= _next_glitch:
+		_glitch_time = 0.0
+		_next_glitch = randf_range(1.5, 4.0)
+		_trigger_glitch_burst()
 
-func _trigger_logo_glitch() -> void:
-	_glitch_time = 0.0
-	_next_glitch = 1.5 + randf() * 4.0
-
-	var mat = logo_label.material as ShaderMaterial
-	if not mat:
+func _trigger_glitch_burst() -> void:
+	var logo_mat = logo_label.material as ShaderMaterial
+	if not logo_mat:
 		return
-	mat.set_shader_parameter("glitch_strength", 0.04)
-	mat.set_shader_parameter("chromatic_strength", 0.015)
-	mat.set_shader_parameter("tear_frequency", 15.0)
-	mat.set_shader_parameter("tear_amount", 0.12)
-
 	var tween = create_tween()
-	tween.tween_method(_glitch_lerp.bind(mat), 1.0, 0.0, 0.15)
+	tween.tween_method(func(val: float): logo_mat.set_shader_parameter("glitch_strength", val), 0.0, 0.4, 0.05)
+	tween.tween_method(func(val: float): logo_mat.set_shader_parameter("glitch_strength", val), 0.4, 0.0, 0.15)
 
-func _glitch_lerp(t: float, mat: ShaderMaterial) -> void:
-	if not is_instance_valid(mat):
-		return
-	mat.set_shader_parameter("glitch_strength", 0.04 * t)
-	mat.set_shader_parameter("chromatic_strength", 0.015 * t)
-	mat.set_shader_parameter("tear_amount", 0.12 * t)
-
-func _on_button_hover(btn: Button) -> void:
-	if _hovered_button == btn:
-		return
+func _on_btn_hover(btn: Button) -> void:
 	_hovered_button = btn
-
-	if _button_tweens.has(btn):
-		_button_tweens[btn].kill()
 	var tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tween.tween_property(btn, "theme_override_colors/font_color", Color(0.95, 0.95, 1.0, 1.0), 0.15)
+	tween.tween_property(btn, "theme_override_colors/font_color", Color(0.95, 0.95, 1.0, 1.0), 0.12)
 	_button_tweens[btn] = tween
 
-func _on_button_unhover(btn: Button) -> void:
+func _on_btn_unhover(btn: Button) -> void:
 	if _hovered_button == btn:
 		_hovered_button = null
-	if _button_tweens.has(btn):
-		_button_tweens[btn].kill()
 	var tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tween.tween_property(btn, "theme_override_colors/font_color", Color(0.85, 0.85, 0.9, 1.0), 0.15)
+	tween.tween_property(btn, "theme_override_colors/font_color", Color(0.85, 0.85, 0.9, 1.0), 0.12)
 	_button_tweens[btn] = tween
 
 func _switch_state(new_state: MenuState) -> void:
-	var tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	if _state == new_state:
+		return
 
-	match _state:
-		MenuState.MAIN:
-			tween.tween_property(menu_items, "modulate", Color(1, 1, 1, 0), 0.2)
-			tween.parallel().tween_property(menu_items, "position", menu_items.position + Vector2(-30, 0), 0.2)
-		MenuState.SUB_PLAY:
-			tween.tween_property(play_sub_menu, "modulate", Color(1, 1, 1, 0), 0.2)
-		MenuState.SETTINGS:
-			tween.tween_property(pause_menu, "modulate", Color(1, 1, 1, 0), 0.2)
-
-	await tween.finished
-
-	match _state:
-		MenuState.MAIN:
-			menu_items.visible = false
-		MenuState.SUB_PLAY:
-			play_sub_menu.visible = false
-		MenuState.SETTINGS:
-			pause_menu.visible = false
+	if _state == MenuState.MAIN:
+		var tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(menu_items, "modulate", Color(1, 1, 1, 0), 0.2)
+		tween.parallel().tween_property(menu_items, "position", menu_items.position + Vector2(-30, 0), 0.2)
+		await tween.finished
+		menu_items.visible = false
+	elif _state == MenuState.SUB_PLAY:
+		var tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(play_sub_menu, "modulate", Color(1, 1, 1, 0), 0.2)
+		await tween.finished
+		play_sub_menu.visible = false
+	elif _state == MenuState.SETTINGS:
+		if is_instance_valid(settings_menu):
+			settings_menu.close()
 
 	_state = new_state
 
@@ -235,10 +221,8 @@ func _switch_state(new_state: MenuState) -> void:
 			else:
 				campaign_btn.grab_focus()
 		MenuState.SETTINGS:
-			pause_menu.visible = true
-			pause_menu.modulate = Color(1, 1, 1, 0)
-			var enter = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			enter.tween_property(pause_menu, "modulate", Color(1, 1, 1, 1), 0.25)
+			if is_instance_valid(settings_menu):
+				settings_menu.open()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -290,7 +274,11 @@ func _on_training_pressed() -> void:
 
 func _on_settings_pressed() -> void:
 	_switch_state(MenuState.SETTINGS)
-	pause_menu._on_settings_pressed()
+
+func _on_settings_closed(_applied: bool) -> void:
+	_switch_state(MenuState.MAIN)
+	if settings_btn:
+		settings_btn.grab_focus()
 
 func _on_quit_pressed() -> void:
 	get_tree().quit()
