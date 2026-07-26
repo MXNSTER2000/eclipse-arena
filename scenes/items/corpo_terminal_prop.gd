@@ -75,17 +75,6 @@ func open_terminal() -> void:
 	_active_terminal_ui = terminal_scene.instantiate() as Control
 	_active_canvas_layer.add_child(_active_terminal_ui)
 
-	# Add an explicit Close Button to the terminal UI
-	var close_btn = Button.new()
-	close_btn.text = "[X] CLOSE TERMINAL [ESC]"
-	close_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
-	close_btn.add_theme_color_override("font_color", Color(1, 0.3, 0.3, 1))
-	close_btn.pressed.connect(close_terminal)
-
-	var vbox = _active_terminal_ui.get_node_or_null("MarginContainer/VBoxContainer")
-	if vbox:
-		vbox.add_child(close_btn)
-
 	terminal_opened.emit()
 
 func close_terminal() -> void:

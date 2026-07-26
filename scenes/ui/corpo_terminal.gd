@@ -7,21 +7,14 @@ signal upgrade_selected(upgrade_type: String)
 @onready var command_input: LineEdit = get_node_or_null("MarginContainer/VBoxContainer/HBoxInput/CommandInput") as LineEdit
 @onready var prompt_label: Label = get_node_or_null("MarginContainer/VBoxContainer/HBoxInput/PromptLabel") as Label
 
-# Quick Action Buttons
-@onready var opt1_button: Button = get_node_or_null("MarginContainer/VBoxContainer/OptionsContainer/Opt1Button") as Button
-@onready var opt2_button: Button = get_node_or_null("MarginContainer/VBoxContainer/OptionsContainer/Opt2Button") as Button
-@onready var opt3_button: Button = get_node_or_null("MarginContainer/VBoxContainer/OptionsContainer/Opt3Button") as Button
-@onready var clear_button: Button = get_node_or_null("MarginContainer/VBoxContainer/OptionsContainer/ClearButton") as Button
-@onready var help_button: Button = get_node_or_null("MarginContainer/VBoxContainer/OptionsContainer/HelpButton") as Button
-
 var _is_busy: bool = false
 var _command_history: Array[String] = []
 var _history_index: int = -1
 
-# Amber Retro Monochrome Color Palette
-const C_AMBER_BRIGHT: String = "#ffc800"
+# High-contrast Amber Phosphor Monospace Color Palette
+const C_AMBER_BRIGHT: String = "#ffd700"
 const C_AMBER_MAIN: String = "#ffaa00"
-const C_AMBER_DIM: String = "#cc8800"
+const C_AMBER_DIM: String = "#b87800"
 const C_WHITE: String = "#ffffff"
 const C_ERROR: String = "#ff4444"
 
@@ -31,67 +24,34 @@ const AVAILABLE_COMMANDS: Array[String] = [
 ]
 
 func _ready() -> void:
-	_setup_amber_style()
+	_setup_pure_terminal_style()
 
 	if command_input:
 		command_input.text_submitted.connect(_on_command_submitted)
 		command_input.gui_input.connect(_on_input_gui_input)
 		command_input.grab_focus()
 
-	if opt1_button:
-		opt1_button.pressed.connect(func(): _execute_upgrade("damage"))
-	if opt2_button:
-		opt2_button.pressed.connect(func(): _execute_upgrade("speed"))
-	if opt3_button:
-		opt3_button.pressed.connect(func(): _execute_upgrade("nano"))
-	if clear_button:
-		clear_button.pressed.connect(_cmd_clear)
-	if help_button:
-		help_button.pressed.connect(_cmd_help)
-
 	_display_boot_sequence()
 
-func _setup_amber_style() -> void:
+func _setup_pure_terminal_style() -> void:
 	var bg = StyleBoxFlat.new()
-	bg.bg_color = Color(0.04, 0.03, 0.01, 0.98) # Dark Amber CRT background
-	bg.border_color = Color(1.0, 0.65, 0.0, 0.7) # Amber neon border
-	bg.border_width_left = 3
-	bg.border_width_top = 3
-	bg.border_width_right = 3
-	bg.border_width_bottom = 3
-	bg.corner_radius_top_left = 8
-	bg.corner_radius_top_right = 8
-	bg.corner_radius_bottom_right = 8
-	bg.corner_radius_bottom_left = 8
-	bg.shadow_color = Color(1.0, 0.6, 0.0, 0.25)
-	bg.shadow_size = 12
+	bg.bg_color = Color(0.02, 0.02, 0.04, 0.98) # Pitch-black dark mode
+	bg.border_color = Color(1.0, 0.65, 0.0, 0.5) # Fine amber line
+	bg.border_width_left = 1
+	bg.border_width_top = 1
+	bg.border_width_right = 1
+	bg.border_width_bottom = 1
+	bg.corner_radius_top_left = 4
+	bg.corner_radius_top_right = 4
+	bg.corner_radius_bottom_right = 4
+	bg.corner_radius_bottom_left = 4
 	add_theme_stylebox_override("panel", bg)
 
-	for btn in [opt1_button, opt2_button, opt3_button, clear_button, help_button]:
-		if not is_instance_valid(btn):
-			continue
-		var normal = StyleBoxFlat.new()
-		normal.bg_color = Color(0.12, 0.08, 0.0, 0.6)
-		normal.content_margin_left = 10
-		normal.content_margin_right = 10
-		normal.border_width_left = 2
-		normal.border_color = Color(1.0, 0.65, 0.0, 0.5)
-		normal.corner_radius_top_left = 4
-		normal.corner_radius_bottom_left = 4
-
-		var hover = StyleBoxFlat.new()
-		hover.bg_color = Color(0.25, 0.16, 0.0, 0.9)
-		hover.content_margin_left = 12
-		hover.content_margin_right = 10
-		hover.border_width_left = 3
-		hover.border_color = Color(1.0, 0.8, 0.0, 1.0)
-		hover.corner_radius_top_left = 4
-		hover.corner_radius_bottom_left = 4
-
-		btn.add_theme_stylebox_override("normal", normal)
-		btn.add_theme_stylebox_override("hover", hover)
-		btn.add_theme_stylebox_override("pressed", hover)
-		btn.add_theme_stylebox_override("focus", hover)
+	if command_input:
+		# Make LineEdit 100% transparent and seamless with prompt
+		var transparent_sb = StyleBoxEmpty.new()
+		command_input.add_theme_stylebox_override("normal", transparent_sb)
+		command_input.add_theme_stylebox_override("focus", transparent_sb)
 
 func _display_boot_sequence() -> void:
 	if not is_instance_valid(terminal_log):
@@ -102,12 +62,14 @@ func _display_boot_sequence() -> void:
 	var next_fl = current + 1
 
 	terminal_log.clear()
-	var ascii_art = """[color=%s]  ______ _____ _     _____ _____  _____   _____  _____ 
- |  ____/ ____| |   |_   _|  __ \\|  __ \\ / ____|/ ____|
- | |__ | |    | |     | | | |__) | |__) | (___ | (___  
- |  __|| |    | |     | | |  ___/|  ___/ \\___ \\ \\___ \\ 
- | |___| |____| |_____| |_| |    | |     ____) |____) |
- |______\\_____|______|_____|_|    |_|    |_____/|_____/ [/color]
+	var ascii_art = """[font_size=11][color=%s] ╔════════════════════════════════════════════════════════════════════╗
+ ║  ███████╗ ██████╗██╗     ██╗██████╗ ███████╗███████╗   CORP OS    ║
+ ║  ██╔════╝██╔════╝██║     ██║██╔══██╗██╔════╝██╔════╝   v4.2.0-LNX ║
+ ║  █████╗  ██║     ██║     ██║██████╔╝███████╗█████╗                ║
+ ║  ██╔══╝  ██║     ██║     ██║██╔═══╝ ╚════██║██╔══╝                ║
+ ║  ███████╗╚██████╗███████╗██║██║     ███████║███████╗              ║
+ ║  ╚══════╝ ╚═════╝╚══════╝╚═╝╚═╝     ╚══════╝╚══════╝              ║
+ ╚════════════════════════════════════════════════════════════════════╝[/color][/font_size]
 """ % C_AMBER_BRIGHT
 
 	terminal_log.append_text(ascii_art)
@@ -117,11 +79,17 @@ func _display_boot_sequence() -> void:
 	terminal_log.append_text("[color=%s]----------------------------------------------------------------------[/color]\n" % C_AMBER_DIM)
 	terminal_log.append_text("[color=%s]ELEVATOR STATUS: ASCENDING TO FLOOR %d[/color]\n" % [C_AMBER_BRIGHT, next_fl])
 	terminal_log.append_text("[color=%s]SELECT AUGMENTATION PACKAGE TO INITIALIZE INFLOW:[/color]\n" % C_AMBER_MAIN)
-	terminal_log.append_text("[color=%s]  [1] upgrade --damage : Monomolecular Blade (+25%% Damage, +10%% Crit)[/color]\n" % C_AMBER_BRIGHT)
-	terminal_log.append_text("[color=%s]  [2] upgrade --speed  : Neural Overclock (+20%% Speed)[/color]\n" % C_AMBER_BRIGHT)
-	terminal_log.append_text("[color=%s]  [3] upgrade --nano   : Nano-Shield Matrix (+25 Max HP & Full Heal)[/color]\n" % C_AMBER_BRIGHT)
+	terminal_log.append_text("[color=%s]  [1] upgrade 1 (or 1) : Monomolecular Blade (+25%% Damage, +10%% Crit)[/color]\n" % C_AMBER_BRIGHT)
+	terminal_log.append_text("[color=%s]  [2] upgrade 2 (or 2) : Neural Overclock (+20%% Speed)[/color]\n" % C_AMBER_BRIGHT)
+	terminal_log.append_text("[color=%s]  [3] upgrade 3 (or 3) : Nano-Shield Matrix (+25 Max HP & Full Heal)[/color]\n" % C_AMBER_BRIGHT)
 	terminal_log.append_text("[color=%s]----------------------------------------------------------------------[/color]\n" % C_AMBER_DIM)
-	terminal_log.append_text("[color=%s]Type 'help' for command list, or type 'upgrade <1-3>' to execute.[/color]\n\n" % C_AMBER_DIM)
+	terminal_log.append_text("[color=%s]Type 1, 2, 3 or 'upgrade <1-3>'. Type 'help' for manual, 'exit' or ESC to close.[/color]\n\n" % C_AMBER_DIM)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			_cmd_exit()
 
 func _on_input_gui_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed):
@@ -239,28 +207,25 @@ func _execute_upgrade(type: String) -> void:
 		if cm:
 			cm.advance_floor()
 		else:
-			# Close prop terminal overlay if in sandbox
-			var parent = get_parent()
-			if parent is CanvasLayer:
-				parent.queue_free()
+			_cmd_exit()
 	)
 
 func _cmd_help() -> void:
 	if is_instance_valid(terminal_log):
 		terminal_log.append_text("[color=%s]=== ECLIPSE SHELL COMMAND MANUAL ===[/color]\n" % C_AMBER_BRIGHT)
-		terminal_log.append_text("  [color=%s]upgrade <1-3>[/color] : Install augmentation package (1: Damage, 2: Speed, 3: Nano-HP)\n" % C_AMBER_MAIN)
-		terminal_log.append_text("  [color=%s]ls / dir[/color]      : List available augmentation packages\n" % C_AMBER_MAIN)
-		terminal_log.append_text("  [color=%s]status[/color]        : Display player hardware & campaign telemetry\n" % C_AMBER_MAIN)
-		terminal_log.append_text("  [color=%s]clear[/color]         : Clear screen terminal output\n" % C_AMBER_MAIN)
-		terminal_log.append_text("  [color=%s]matrix[/color]        : Run retro matrix rain simulation\n" % C_AMBER_MAIN)
-		terminal_log.append_text("  [color=%s]exit[/color]          : Close terminal connection\n\n" % C_AMBER_MAIN)
+		terminal_log.append_text("  [color=%s]1, 2, 3 / upgrade <1-3>[/color] : Install augmentation package (1: Damage, 2: Speed, 3: Nano-HP)\n" % C_AMBER_MAIN)
+		terminal_log.append_text("  [color=%s]ls / dir[/color]              : List available augmentation packages\n" % C_AMBER_MAIN)
+		terminal_log.append_text("  [color=%s]status[/color]                : Display player hardware & campaign telemetry\n" % C_AMBER_MAIN)
+		terminal_log.append_text("  [color=%s]clear[/color]                 : Clear screen terminal output\n" % C_AMBER_MAIN)
+		terminal_log.append_text("  [color=%s]matrix[/color]                : Run retro matrix rain simulation\n" % C_AMBER_MAIN)
+		terminal_log.append_text("  [color=%s]exit[/color]                  : Close terminal connection\n\n" % C_AMBER_MAIN)
 
 func _cmd_ls() -> void:
 	if is_instance_valid(terminal_log):
 		terminal_log.append_text("[color=%s]AUGMENTATION PACKAGES AVAILABLE IN MEMORY:[/color]\n" % C_AMBER_BRIGHT)
-		terminal_log.append_text("  drw-r--r--  pkg_01_monomolecular.bin  (25%% DMG / 10%% CRIT)\n")
-		terminal_log.append_text("  drw-r--r--  pkg_02_neural_overclock.bin (20%% MOVE SPEED)\n")
-		terminal_log.append_text("  drw-r--r--  pkg_03_nano_shield_hp.bin  (+25 MAX HP & HEAL)\n\n")
+		terminal_log.append_text("  drw-r--r--  [1] pkg_01_monomolecular.bin  (25%% DMG / 10%% CRIT)\n")
+		terminal_log.append_text("  drw-r--r--  [2] pkg_02_neural_overclock.bin (20%% MOVE SPEED)\n")
+		terminal_log.append_text("  drw-r--r--  [3] pkg_03_nano_shield_hp.bin  (+25 MAX HP & HEAL)\n\n")
 
 func _cmd_status() -> void:
 	var cm = get_node_or_null("/root/CampaignManager")
@@ -290,6 +255,12 @@ func _cmd_sudo() -> void:
 		terminal_log.append_text("[color=%s][SECURITY ALERT] runner is not in the sudoers file. This incident will be reported.[/color]\n\n" % C_ERROR)
 
 func _cmd_exit() -> void:
+	# Unfreeze player when terminal closes
+	var players = get_tree().get_nodes_in_group("player")
+	for p in players:
+		if is_instance_valid(p) and "is_interacting" in p:
+			p.is_interacting = false
+
 	var parent = get_parent()
 	if parent is CanvasLayer:
 		parent.queue_free()
