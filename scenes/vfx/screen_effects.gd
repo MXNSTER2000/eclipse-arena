@@ -1,4 +1,4 @@
-class_name ScreenEffects
+class_name ScreenEffectsNode
 extends CanvasLayer
 
 signal shake_started(intensity: float)

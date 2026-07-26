@@ -22,16 +22,26 @@ var _cinematic_done: bool = false
 @onready var campaign_btn: Button = $Content/PlaySubMenu/CampaignButton
 @onready var training_btn: Button = $Content/PlaySubMenu/TrainingButton
 @onready var back_btn: Button = $Content/PlaySubMenu/BackButton
+@onready var continue_btn: Button = $Content/PlaySubMenu/ContinueButton
 @onready var pause_menu: PauseMenu = $PauseMenu
+@onready var confirm_panel: ColorRect = $ConfirmPanel
+@onready var confirm_btn: Button = $ConfirmPanel/ConfirmButton
+@onready var cancel_btn: Button = $ConfirmPanel/CancelButton
 @onready var all_buttons: Array[Button] = []
 
 func _ready() -> void:
 	_setup_shaders()
 	_setup_button_styles()
-	all_buttons = [play_btn, endless_btn, settings_btn, quit_btn, campaign_btn, training_btn, back_btn]
+	all_buttons = [play_btn, endless_btn, settings_btn, quit_btn, continue_btn, campaign_btn, training_btn, back_btn]
 	_connect_buttons()
 	_setup_focus()
+	_check_continue_visibility()
 	_play_cinematic_intro()
+
+func _check_continue_visibility() -> void:
+	if is_instance_valid(continue_btn):
+		var cm = get_node_or_null("/root/CampaignManager")
+		continue_btn.visible = cm and cm.has_save()
 
 func _setup_shaders() -> void:
 	if not is_instance_valid(background):
@@ -45,7 +55,7 @@ func _setup_shaders() -> void:
 	logo_label.material = logo_mat
 
 func _setup_button_styles() -> void:
-	for btn in [play_btn, endless_btn, settings_btn, quit_btn, campaign_btn, training_btn, back_btn]:
+	for btn in [play_btn, endless_btn, settings_btn, quit_btn, continue_btn, campaign_btn, training_btn, back_btn, confirm_btn, cancel_btn]:
 		if not is_instance_valid(btn):
 			continue
 		btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -78,9 +88,12 @@ func _connect_buttons() -> void:
 	endless_btn.pressed.connect(_on_endless_pressed)
 	settings_btn.pressed.connect(_on_settings_pressed)
 	quit_btn.pressed.connect(_on_quit_pressed)
+	continue_btn.pressed.connect(_on_continue_pressed)
 	campaign_btn.pressed.connect(_on_campaign_pressed)
 	training_btn.pressed.connect(_on_training_pressed)
 	back_btn.pressed.connect(_on_back_pressed)
+	confirm_btn.pressed.connect(_on_confirm_new_campaign)
+	cancel_btn.pressed.connect(_on_cancel_new_campaign)
 
 	for btn in all_buttons:
 		if not is_instance_valid(btn):
@@ -99,7 +112,9 @@ func _setup_focus() -> void:
 	quit_btn.focus_neighbor_top = settings_btn.get_path()
 	quit_btn.focus_neighbor_bottom = quit_btn.get_path()
 
-	campaign_btn.focus_neighbor_top = campaign_btn.get_path()
+	continue_btn.focus_neighbor_top = continue_btn.get_path()
+	continue_btn.focus_neighbor_bottom = campaign_btn.get_path()
+	campaign_btn.focus_neighbor_top = continue_btn.get_path()
 	campaign_btn.focus_neighbor_bottom = training_btn.get_path()
 	training_btn.focus_neighbor_top = campaign_btn.get_path()
 	training_btn.focus_neighbor_bottom = back_btn.get_path()
@@ -215,12 +230,21 @@ func _switch_state(new_state: MenuState) -> void:
 			play_sub_menu.modulate = Color(1, 1, 1, 0)
 			var enter = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			enter.tween_property(play_sub_menu, "modulate", Color(1, 1, 1, 1), 0.25)
-			campaign_btn.grab_focus()
+			if continue_btn.visible:
+				continue_btn.grab_focus()
+			else:
+				campaign_btn.grab_focus()
 		MenuState.SETTINGS:
 			pause_menu.visible = true
 			pause_menu.modulate = Color(1, 1, 1, 0)
 			var enter = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			enter.tween_property(pause_menu, "modulate", Color(1, 1, 1, 1), 0.25)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE and confirm_panel.visible:
+			_on_cancel_new_campaign()
+			get_viewport().set_input_as_handled()
 
 func _on_play_pressed() -> void:
 	_switch_state(MenuState.SUB_PLAY)
@@ -234,12 +258,32 @@ func _on_endless_pressed() -> void:
 		cm.is_campaign_mode = false
 	get_tree().change_scene_to_file("res://scenes/level/endless_mode.tscn")
 
+func _on_continue_pressed() -> void:
+	var cm = get_node_or_null("/root/CampaignManager")
+	if cm and cm.has_save():
+		cm.continue_campaign()
+
 func _on_campaign_pressed() -> void:
 	var cm = get_node_or_null("/root/CampaignManager")
-	if cm:
+	if cm and cm.has_save():
+		confirm_panel.visible = true
+		confirm_btn.grab_focus()
+	elif cm:
+		cm.delete_save()
 		cm.start_campaign()
 	else:
 		get_tree().change_scene_to_file("res://scenes/level/endless_mode.tscn")
+
+func _on_confirm_new_campaign() -> void:
+	confirm_panel.visible = false
+	var cm = get_node_or_null("/root/CampaignManager")
+	if cm:
+		cm.delete_save()
+		cm.start_campaign()
+
+func _on_cancel_new_campaign() -> void:
+	confirm_panel.visible = false
+	campaign_btn.grab_focus()
 
 func _on_training_pressed() -> void:
 	get_tree().change_scene_to_file("res://scenes/level/training_ground.tscn")

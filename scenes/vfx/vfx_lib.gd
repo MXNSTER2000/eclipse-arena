@@ -10,14 +10,14 @@ const HC = Color(0.2, 1.0, 0.8)
 const T = Color(1.0, 1.0, 1.0)
 const TR = Color(1.0, 0.9, 0.3)
 
-static func _sys() -> VFXSystem:
+static func _sys() -> VFXSystemNode:
 	var s = Engine.get_main_loop()
 	if not s: return null
-	return s.root.get_node_or_null("/root/VFXSystem") as VFXSystem
+	return s.root.get_node_or_null("/root/VFXSystem") as VFXSystemNode
 
 static func get_state() -> int:
 	var s = _sys()
-	return s.current_state if s else VFXSystem.State.NORMAL
+	return s.current_state if s else VFXSystemNode.State.NORMAL
 
 static func resolve(c: Color) -> Color:
 	var s = _sys()

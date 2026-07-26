@@ -1,4 +1,4 @@
-class_name ArenaEnvironment
+class_name ArenaEnvironmentNode
 extends Node
 
 var _floor_nodes: Array[Polygon2D] = []

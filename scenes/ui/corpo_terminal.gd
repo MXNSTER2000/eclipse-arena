@@ -118,7 +118,7 @@ func _execute_upgrade(type: String) -> void:
 		terminal_log.append_text("[color=%s][ELEVATOR] DOORS OPENING... ASCENDING...[/color]\n" % C_ACCENT)
 		
 	upgrade_selected.emit(type)
-	
+
 	# Delay briefly to let user read the CLI confirmation before ascending
 	var timer = get_tree().create_timer(1.2)
 	timer.timeout.connect(func():

@@ -66,6 +66,10 @@ func _setup_button_styles() -> void:
 func show_game_over(enemies_defeated: int) -> void:
 	stats_label.text = "THREATS ELIMINATED: %d" % enemies_defeated
 
+	var cm = get_node_or_null("/root/CampaignManager")
+	if cm and cm.is_campaign_mode:
+		cm.delete_save()
+
 	visible = true
 	modulate.a = 0.5
 

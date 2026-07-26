@@ -1,4 +1,4 @@
-class_name VFXSystem
+class_name VFXSystemNode
 extends Node
 
 signal vfx_state_changed(state_key: String, value: Variant)

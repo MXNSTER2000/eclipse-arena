@@ -101,7 +101,7 @@ func physics_process_skills(delta: float) -> void:
 			VFXLib.overclock_deactivate(player)
 			overclock_active_updated.emit(0.0, overclock_duration)
 			overclock_gauge_changed.emit(overclock_gauge)
-			var ae = Engine.get_main_loop().root.get_node_or_null("/root/ArenaEnvironment") as ArenaEnvironment
+			var ae = Engine.get_main_loop().root.get_node_or_null("/root/ArenaEnvironment") as ArenaEnvironmentNode
 			if ae: ae.set_overclock_active(false)
 			FloatingText.spawn(player.get_tree().current_scene, "OVERCLOCK ENDED", player.global_position + Vector2(0, -32), FloatingText.TextType.NORMAL)
 	else:
@@ -214,7 +214,7 @@ func _spawn_dash_trail() -> void:
 	VFXLib.dash_trail(player.get_tree().current_scene, pos, polygon, rot, sc)
 
 	if is_overclock_active:
-		var se = player.get_node_or_null("/root/ScreenEffects") as ScreenEffects
+		var se = player.get_node_or_null("/root/ScreenEffects") as ScreenEffectsNode
 		if se:
 			se.show_speed_lines(2)
 
@@ -373,10 +373,10 @@ func perform_ultimate() -> void:
 
 	VFXLib.overclock_activation(player)
 
-	var ae = Engine.get_main_loop().root.get_node_or_null("/root/ArenaEnvironment") as ArenaEnvironment
+	var ae = Engine.get_main_loop().root.get_node_or_null("/root/ArenaEnvironment") as ArenaEnvironmentNode
 	if ae: ae.set_overclock_active(true)
 
-	var se = player.get_node_or_null("/root/ScreenEffects") as ScreenEffects
+	var se = player.get_node_or_null("/root/ScreenEffects") as ScreenEffectsNode
 	if se:
 		se.shake(12.0)
 		se.trigger_ca_flash(0.5, 0.4)
