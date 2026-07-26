@@ -43,6 +43,13 @@ const BotAnalyticsOverlayScript = preload("res://scenes/ui/bot_analytics_overlay
 @onready var facing_indicator: Node2D = $FacingIndicator
 
 var bot_overlay: Control = null
+var is_interacting: bool = false:
+	set(val):
+		is_interacting = val
+		if val:
+			velocity = Vector2.ZERO
+			if is_instance_valid(movement) and movement.has_method("stop_movement_on_cast"):
+				movement.stop_movement_on_cast()
 
 func _ready() -> void:
 	add_to_group("player")

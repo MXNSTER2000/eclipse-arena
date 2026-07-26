@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/corpo_terminal.tscn" id="4_ts_terminal"]
 [ext_resource type="PackedScene" path="res://scenes/level/elevator_exit.tscn" id="5_ts_elevator"]
 [ext_resource type="Script" path="res://addons/lit/nodes/lit_point_light_2d.gd" id="6_ts_light"]
+[ext_resource type="PackedScene" path="res://scenes/items/corpo_terminal_prop.tscn" id="7_ts_terminal_prop"]
 
 [node name="TestSandbox" type="Node2D"]
 y_sort_enabled = true
@@ -110,6 +111,9 @@ position = Vector2(400, -250)
 
 [node name="TPTarget" type="Marker2D" parent="Zones/SystemsHub"]
 position = Vector2(-400, 250)
+
+[node name="CorpoTerminalProp" parent="Zones/SystemsHub" instance=ExtResource("7_ts_terminal_prop")]
+position = Vector2(-550, 250)
 
 [node name="ElevatorExit" parent="Zones/SystemsHub" instance=ExtResource("5_ts_elevator")]
 position = Vector2(-250, 250)

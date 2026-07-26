@@ -63,6 +63,12 @@ func physics_process_movement(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 
+	if player.is_interacting:
+		player.velocity = Vector2.ZERO
+		is_moving_to_target = false
+		player.move_and_slide()
+		return
+
 	if is_instance_valid(player.combat) and player.combat.parry_punish_timer > 0.0:
 		player.velocity = Vector2.ZERO
 		player.move_and_slide()
@@ -152,7 +158,8 @@ func stop_movement_on_cast() -> void:
 func _is_player_busy() -> bool:
 	if not is_instance_valid(player):
 		return false
+	var interacting = player.is_interacting
 	var dashing = player.skills.is_dashing if is_instance_valid(player.skills) else false
 	var attacking = player.combat.is_attacking if is_instance_valid(player.combat) else false
 	var parrying = player.combat.is_parrying if is_instance_valid(player.combat) else false
-	return dashing or attacking or parrying
+	return interacting or dashing or attacking or parrying

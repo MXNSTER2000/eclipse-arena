@@ -76,6 +76,10 @@ func _ready() -> void:
 	_spawn_all_dummies()
 	_update_stats_ui()
 
+	var elevator = get_node_or_null("Zones/SystemsHub/ElevatorExit")
+	if elevator and elevator.has_method("unlock"):
+		elevator.unlock()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_R:

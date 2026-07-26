@@ -1,0 +1,55 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/items/corpo_terminal_prop.gd" id="1_prop_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/button_prompt.tscn" id="2_prompt_scene"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_terminal"]
+radius = 80.0
+
+[node name="CorpoTerminalProp" type="Area2D"]
+collision_layer = 0
+collision_mask = 255
+monitoring = true
+script = ExtResource("1_prop_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_terminal")
+
+[node name="IsoContainer" type="Node2D" parent="."]
+scale = Vector2(1, 0.5)
+
+[node name="BasePedestal" type="Polygon2D" parent="IsoContainer"]
+color = Color(0.1, 0.12, 0.18, 1)
+polygon = PackedVector2Array(-36, 0, 0, -18, 36, 0, 0, 18)
+
+[node name="PedestalBorder" type="Line2D" parent="IsoContainer/BasePedestal"]
+points = PackedVector2Array(-36, 0, 0, -18, 36, 0, 0, 18, -36, 0)
+width = 2.0
+default_color = Color(0, 0.95, 0.4, 0.8)
+
+[node name="PillarHeight" type="Polygon2D" parent="IsoContainer"]
+color = Color(0.06, 0.08, 0.12, 1)
+polygon = PackedVector2Array(-20, -10, 20, -10, 20, -70, -20, -70)
+
+[node name="ScreenVisual" type="Polygon2D" parent="."]
+color = Color(0, 0.95, 0.4, 0.9)
+polygon = PackedVector2Array(-24, -45, 24, -45, 18, -18, -18, -18)
+
+[node name="ScreenFrame" type="Line2D" parent="ScreenVisual"]
+points = PackedVector2Array(-24, -45, 24, -45, 18, -18, -18, -18, -24, -45)
+width = 2.0
+default_color = Color(0.2, 1, 0.5, 1)
+
+[node name="HeaderLabel" type="Label" parent="."]
+offset_left = -50.0
+offset_top = -62.0
+offset_right = 50.0
+offset_bottom = -46.0
+theme_override_colors/font_color = Color(0.2, 1, 0.5, 1)
+theme_override_font_sizes/font_size = 10
+text = "CORPO TERMINAL"
+horizontal_alignment = 1
+
+[node name="ButtonPrompt" parent="." instance=ExtResource("2_prompt_scene")]
+position = Vector2(0, -78)
+visible = false
