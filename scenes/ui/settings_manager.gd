@@ -108,6 +108,7 @@ func apply_settings() -> void:
 	_set_bus_volume("Master", master_volume)
 	_set_bus_volume("SFX", sfx_volume)
 	_set_bus_volume("BGM", bgm_volume)
+	_set_bus_volume("Music", bgm_volume)
 	
 	# Apply Display Mode
 	if fullscreen:
