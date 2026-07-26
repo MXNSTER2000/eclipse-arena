@@ -7,6 +7,8 @@ signal right_click_moved(target_position: Vector2)
 @export var move_arrival_threshold: float = 8.0
 @export var movement_acceleration: float = 1200.0
 @export var analog_deadzone: float = 0.15
+@export var brake_distance: float = 40.0
+@export var brake_force: float = 2.5
 
 @onready var player: Player = owner as Player
 @onready var move_marker: Node2D = owner.get_node("MoveTargetMarker") as Node2D
@@ -31,6 +33,10 @@ func process_movement(_delta: float) -> void:
 		return
 
 	var is_busy = _is_player_busy()
+
+	# Keep marker at world position (prevents camera-drag when player moves)
+	if is_instance_valid(move_marker) and move_marker.visible:
+		move_marker.global_position = target_move_position
 
 	# Continuous Right-Click Hold to Move
 	if Input.is_action_pressed("move_click") and not is_busy:
@@ -77,12 +83,18 @@ func physics_process_movement(delta: float) -> void:
 		player.velocity = player.velocity.move_toward(target_velocity, accel * delta)
 	elif is_moving_to_target:
 		var to_target = target_move_position - player.global_position
-		if to_target.length() <= move_arrival_threshold:
+		var distance = to_target.length()
+		if distance <= move_arrival_threshold:
 			is_moving_to_target = false
 			player.velocity = player.velocity.move_toward(Vector2.ZERO, accel * delta)
 		else:
 			var target_velocity = to_target.normalized() * move_spd
-			player.velocity = player.velocity.move_toward(target_velocity, accel * delta)
+			var effective_accel = accel
+			if distance < brake_distance:
+				var speed_scale = distance / brake_distance
+				target_velocity *= speed_scale
+				effective_accel = lerp(accel * brake_force, accel, speed_scale)
+			player.velocity = player.velocity.move_toward(target_velocity, effective_accel * delta)
 	else:
 		player.velocity = player.velocity.move_toward(Vector2.ZERO, accel * delta)
 
