@@ -32,6 +32,11 @@ func process_movement(_delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 
+	if is_instance_valid(player.bot_controller) and player.bot_controller.is_bot_active:
+		if is_instance_valid(move_marker):
+			move_marker.visible = false
+		return
+
 	var is_busy = _is_player_busy()
 
 	# Keep marker at world position (prevents camera-drag when player moves)
@@ -104,6 +109,11 @@ func set_move_target(target_pos: Vector2) -> void:
 	target_move_position = target_pos
 	is_moving_to_target = true
 	right_click_moved.emit(target_pos)
+
+	if is_instance_valid(player) and is_instance_valid(player.bot_controller) and player.bot_controller.is_bot_active:
+		if is_instance_valid(move_marker):
+			move_marker.visible = false
+		return
 
 	# Animate the move target marker at the clicked position
 	if is_instance_valid(move_marker):

@@ -1,4 +1,4 @@
-﻿class_name PlayerCombat
+class_name PlayerCombat
 extends Node
 
 signal combo_tier_changed(tier: int)
@@ -49,6 +49,9 @@ func handle_unhandled_input(event: InputEvent) -> void:
 
 func process_combat(_delta: float) -> void:
 	if not is_instance_valid(player):
+		return
+
+	if is_instance_valid(player.bot_controller) and player.bot_controller.is_bot_active:
 		return
 
 	# Continuous Left-Click Hold to Attack
@@ -195,6 +198,9 @@ func perform_basic_attack() -> void:
 			body.take_damage(final_dmg, is_crit, knock_dir * (380.0 if is_finisher else 240.0))
 			hit_impact_occurred.emit(7.0 if is_finisher else 4.0)
 
+			if is_instance_valid(player.bot_controller) and player.bot_controller.has_method("record_damage_dealt"):
+				player.bot_controller.record_damage_dealt(final_dmg)
+
 			if combo_tier >= 3 and player.current_health < player.max_health:
 				player.current_health = min(player.max_health, player.current_health + 1)
 				FloatingText.spawn(player.get_tree().current_scene, "+1 HP", player.global_position + Vector2(0, -18), FloatingText.TextType.HEAL)
@@ -286,6 +292,9 @@ func execute_perfect_parry(_attacker_source = null) -> void:
 	is_parrying_successful = true
 	parry_window_timer = 0.0
 	player.invincibility_timer = 0.4
+
+	if is_instance_valid(player.bot_controller) and player.bot_controller.has_method("record_parry_success"):
+		player.bot_controller.record_parry_success()
 
 	if is_instance_valid(player.skills):
 		player.skills.dagger_marks = min(player.skills.max_dagger_marks, player.skills.dagger_marks + 1)

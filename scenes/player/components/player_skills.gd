@@ -51,6 +51,7 @@ var is_dashing: bool = false
 var dash_timer: float = 0.0
 var dash_direction: Vector2 = Vector2.RIGHT
 var trail_spawn_timer: float = 0.0
+var dash_hit_bodies: Array[Node2D] = []
 
 # Tag (formerly Dagger Marks) & Ripper Spin State
 var dagger_marks: int = 0:
@@ -151,6 +152,7 @@ func start_dash() -> void:
 			dash_direction = Vector2.RIGHT
 
 	is_dashing = true
+	dash_hit_bodies.clear()
 	if is_instance_valid(player.combat):
 		player.combat.is_attacking = false
 	player.invincibility_timer = 0.15
@@ -181,14 +183,16 @@ func _process_dash(delta: float) -> void:
 	var speed_scale = 1.0 - pow(progress, dash_decel_power)
 	player.velocity = dash_direction * dash_speed * dash_initial_burst * speed_scale
 
-	# Hit enemies during dash (scatter/stun)
+	# Hit enemies during dash (scatter/stun) — max 1 hit per enemy per dash
 	if is_instance_valid(player.dash_hitbox_area):
 		var bodies = player.dash_hitbox_area.get_overlapping_bodies()
 		for body in bodies:
-			if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
-				var push_dir = (body.global_position - player.global_position).normalized()
-				if body.has_method("apply_stun"):
-					body.apply_stun(0.15, push_dir * 280.0)
+			if not dash_hit_bodies.has(body):
+				dash_hit_bodies.append(body)
+				if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
+					var push_dir = (body.global_position - player.global_position).normalized()
+					if body.has_method("apply_stun"):
+						body.apply_stun(0.15, push_dir * 280.0)
 
 	if dash_timer <= 0.0:
 		is_dashing = false

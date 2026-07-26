@@ -218,11 +218,15 @@ func take_damage(amount: int, is_crit: bool = false, knockback_dir: Vector2 = Ve
 
 ## Applies stun and optional scatter impulse to the enemy.
 func apply_stun(duration: float = 0.5, scatter_impulse: Vector2 = Vector2.ZERO) -> void:
+	var was_already_stunned = (current_state == State.KNOCKBACK)
 	current_state = State.KNOCKBACK
 	if scatter_impulse.length_squared() > 0.01:
 		knockback_velocity = scatter_impulse
-	state_timer = duration
-	FloatingText.spawn(get_tree().current_scene, "STUNNED!", global_position + Vector2(0, -18), FloatingText.TextType.NORMAL)
+	state_timer = maxf(state_timer, duration)
+
+	if not was_already_stunned:
+		FloatingText.spawn(get_tree().current_scene, "STUNNED!", global_position + Vector2(0, -18), FloatingText.TextType.NORMAL)
+
 	if visual_capsule:
 		var tween = create_tween()
 		tween.tween_property(visual_capsule, "modulate", Color(0.6, 0.6, 0.6, 1.0), 0.08)

@@ -130,8 +130,14 @@ func take_damage(amount: int, is_crit: bool = false, knockback_dir: Vector2 = Ve
 
 	return false
 
+var _last_stun_text_time: float = 0.0
+
 func apply_stun(_duration: float = 0.5, scatter_impulse: Vector2 = Vector2.ZERO) -> void:
 	if scatter_impulse.length_squared() > 0.01 and dummy_type != DummyType.STATIC:
 		velocity = scatter_impulse
 		move_and_slide()
-	FloatingText.spawn(get_tree().current_scene, "DUMMY STUNNED!", global_position + Vector2(0, -20), FloatingText.TextType.NORMAL)
+
+	var now = Time.get_ticks_msec() / 1000.0
+	if now - _last_stun_text_time > 0.4:
+		_last_stun_text_time = now
+		FloatingText.spawn(get_tree().current_scene, "DUMMY STUNNED!", global_position + Vector2(0, -20), FloatingText.TextType.NORMAL)

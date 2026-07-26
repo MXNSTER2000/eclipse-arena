@@ -27,17 +27,22 @@ const PlayerMovementScript = preload("res://scenes/player/components/player_move
 const PlayerCombatScript = preload("res://scenes/player/components/player_combat.gd")
 const PlayerSkillsScript = preload("res://scenes/player/components/player_skills.gd")
 const PlayerCameraScript = preload("res://scenes/player/components/player_camera.gd")
+const PlayerBotControllerScript = preload("res://scenes/player/components/player_bot_controller.gd")
+const BotAnalyticsOverlayScript = preload("res://scenes/ui/bot_analytics_overlay.gd")
 
 @onready var movement: Node = $PlayerMovement
 @onready var combat: Node = $PlayerCombat
 @onready var skills: Node = $PlayerSkills
 @onready var camera: Node = get_node_or_null("PlayerCamera")
+@onready var bot_controller: Node = get_node_or_null("PlayerBotController")
 
 @onready var basic_attack_area: Area2D = $IsoGroundContainer/BasicAttackArea
 @onready var blade_spin_area: Area2D = $IsoGroundContainer/BladeSpinArea
 @onready var dash_hitbox_area: Area2D = $DashHitboxArea
 @onready var charge_container: Node2D = $ChargeVisuals
 @onready var facing_indicator: Node2D = $FacingIndicator
+
+var bot_overlay: Control = null
 
 func _ready() -> void:
 	add_to_group("player")
@@ -50,10 +55,38 @@ func _ready() -> void:
 	if dash_hitbox_area:
 		dash_hitbox_area.monitoring = true
 		dash_hitbox_area.visible = false
-		
+
+	if bot_controller == null:
+		bot_controller = PlayerBotControllerScript.new()
+		bot_controller.name = "PlayerBotController"
+		add_child(bot_controller)
+
+	call_deferred("_setup_bot_overlay")
+
 	update_charge_visuals()
 
+func _setup_bot_overlay() -> void:
+	var scene = get_tree().current_scene
+	if is_instance_valid(scene):
+		var hud = scene.get_node_or_null("UI")
+		if not hud:
+			hud = scene
+		bot_overlay = BotAnalyticsOverlayScript.new()
+		hud.add_child(bot_overlay)
+		if is_instance_valid(bot_controller):
+			bot_controller.analytics_updated.connect(bot_overlay.update_analytics)
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F4:
+			if is_instance_valid(bot_controller):
+				bot_controller.toggle_bot()
+				get_viewport().set_input_as_handled()
+				return
+
+	if is_instance_valid(bot_controller) and bot_controller.is_bot_active:
+		return
+
 	if is_instance_valid(movement):
 		movement.handle_unhandled_input(event)
 	if is_instance_valid(combat):
