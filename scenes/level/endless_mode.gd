@@ -472,23 +472,7 @@ func _get_random_spawn_pos() -> Vector2:
 	return best_pos
 
 func _spawn_death_particle_burst(pos: Vector2) -> void:
-	var ring = Line2D.new()
-	var points = PackedVector2Array()
-	var num_pts = 12
-	for i in range(num_pts + 1):
-		var angle = (i % num_pts) * (TAU / num_pts)
-		points.append(Vector2(cos(angle), sin(angle)) * 8.0)
-	ring.points = points
-	ring.width = 3.0
-	ring.default_color = Color(1.0, 0.25, 0.15, 0.95)
-	ring.global_position = pos
-	ring.scale = Vector2(1.0, 0.5)
-	add_child(ring)
-	var tween = ring.create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(ring, "scale", Vector2(3.5, 1.75), 0.25)
-	tween.tween_property(ring, "modulate:a", 0.0, 0.25)
-	tween.chain().tween_callback(ring.queue_free)
+	VFXManager.death_burst(self, pos)
 
 func trigger_camera_shake(intensity: float = 6.0) -> void:
 	if is_instance_valid(player) and is_instance_valid(player.camera) and player.camera.has_method("trigger_shake"):

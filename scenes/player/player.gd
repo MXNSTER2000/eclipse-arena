@@ -134,9 +134,7 @@ func take_damage(amount: int, knockback_vector: Vector2 = Vector2.ZERO, attacker
 
 	FloatingText.spawn(get_tree().current_scene, "-%d" % amount, global_position + Vector2(0, -22), FloatingText.TextType.CRIT)
 
-	var tween = create_tween()
-	tween.tween_property(self, "modulate", Color(3.0, 0.2, 0.2, 1.0), 0.06)
-	tween.tween_property(self, "modulate", Color.WHITE, 0.06)
+	VFXManager.hit_flash(self)
 
 	if current_health <= 0:
 		player_died.emit()

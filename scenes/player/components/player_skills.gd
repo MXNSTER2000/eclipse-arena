@@ -98,7 +98,7 @@ func physics_process_skills(delta: float) -> void:
 		overclock_active_updated.emit(overclock_active_timer, overclock_duration)
 		if overclock_active_timer <= 0.0:
 			is_overclock_active = false
-			player.modulate = Color.WHITE
+			VFXManager.overclock_deactivate(player)
 			overclock_active_updated.emit(0.0, overclock_duration)
 			overclock_gauge_changed.emit(overclock_gauge)
 			FloatingText.spawn(player.get_tree().current_scene, "OVERCLOCK ENDED", player.global_position + Vector2(0, -32), FloatingText.TextType.NORMAL)
@@ -201,28 +201,16 @@ func _process_dash(delta: float) -> void:
 			player.dash_hitbox_area.visible = false
 
 func _spawn_dash_trail() -> void:
-	if not is_instance_valid(player):
+	if not is_instance_valid(player) or not is_instance_valid(player.get_tree()):
 		return
 
-	var ghost = Polygon2D.new()
-	ghost.color = Color(0.0, 0.95, 1.0, 0.6)
-	var player_capsule = player.get_node_or_null("VisualCapsule") as Polygon2D
-	if is_instance_valid(player_capsule):
-		ghost.polygon = player_capsule.polygon
-		ghost.global_position = player_capsule.global_position
-		ghost.rotation = player_capsule.global_rotation
-		ghost.scale = player_capsule.global_scale
-	else:
-		ghost.polygon = PackedVector2Array([-10, -10, -10, -26, 0, -37, 10, -26, 10, -10, 0, 0])
-		ghost.global_position = player.global_position
-		ghost.scale = Vector2.ONE
+	var capsule = player.get_node_or_null("VisualCapsule") as Polygon2D
+	var polygon = capsule.polygon if is_instance_valid(capsule) else PackedVector2Array([-10, -10, -10, -26, 0, -37, 10, -26, 10, -10, 0, 0])
+	var pos = capsule.global_position if is_instance_valid(capsule) else player.global_position
+	var rot = capsule.global_rotation if is_instance_valid(capsule) else 0.0
+	var sc = capsule.global_scale if is_instance_valid(capsule) else Vector2.ONE
 
-	ghost.top_level = true
-	player.get_tree().current_scene.add_child(ghost)
-
-	var tween = ghost.create_tween()
-	tween.tween_property(ghost, "modulate:a", 0.0, 0.15)
-	tween.chain().tween_callback(ghost.queue_free)
+	VFXManager.dash_trail(player.get_tree().current_scene, pos, polygon, rot, sc)
 
 func try_momentum_slash() -> void:
 	if not is_dashing:
@@ -296,14 +284,7 @@ func perform_blade_spin() -> void:
 	if player.spin_tween and player.spin_tween.is_running():
 		player.spin_tween.kill()
 
-	player.spin_tween = player.create_tween()
-	player.spin_tween.set_parallel(true)
-	player.spin_tween.tween_property(player.blade_spin_area, "scale", Vector2(1.1, 1.1), 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	player.spin_tween.tween_property(player.blade_spin_area, "modulate:a", 0.0, 0.22)
-	player.spin_tween.chain().tween_callback(func():
-		if is_instance_valid(player.blade_spin_area):
-			player.blade_spin_area.visible = false
-	)
+	VFXManager.blade_spin_aoe(player.blade_spin_area)
 
 # â”€â”€â”€ BREACH (formerly Enhanced Dash Slash) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -320,7 +301,12 @@ func execute_breach(target_or_dir) -> void:
 		if is_instance_valid(target):
 			dash_dir = (target.global_position - player.global_position).normalized()
 
-	player.global_position += dash_dir * enhanced_dash_distance
+	var start_pos = player.global_position
+	var end_pos = start_pos + dash_dir * enhanced_dash_distance
+
+	_spawn_breach_vfx(start_pos, end_pos)
+
+	player.global_position = end_pos
 
 	var heal_amount = 5 if is_overclock_active else 3
 	if player.current_health < player.max_health:
@@ -333,7 +319,10 @@ func execute_breach(target_or_dir) -> void:
 
 	var heal_label = "%d INTEGRITY" % heal_amount
 	FloatingText.spawn(player.get_tree().current_scene, "BREACH! +%s" % heal_label, player.global_position + Vector2(0, -32), FloatingText.TextType.MARK_DASH)
-	player.combat.hit_impact_occurred.emit(9.0)
+
+	# Gentle camera shake (3.5) to keep core combat loop comfortable
+	if is_instance_valid(player.combat):
+		player.combat.hit_impact_occurred.emit(3.5)
 
 	var bodies = player.basic_attack_area.get_overlapping_bodies()
 	for body in bodies:
@@ -341,14 +330,21 @@ func execute_breach(target_or_dir) -> void:
 			var knock_dir = (body.global_position - player.global_position).normalized()
 			body.take_damage(final_dmg, true, knock_dir * 420.0)
 
-	player.basic_attack_area.visible = true
-	player.basic_attack_area.modulate = Color(1.0, 0.0, 0.8, 0.95)
-	var tween = player.create_tween()
-	tween.tween_property(player.basic_attack_area, "modulate:a", 0.0, 0.15)
-	tween.tween_callback(func():
-		if is_instance_valid(player.basic_attack_area):
-			player.basic_attack_area.visible = false
-	)
+	if is_instance_valid(player.basic_attack_area):
+		player.basic_attack_area.visible = false
+
+func _spawn_breach_vfx(start_pos: Vector2, end_pos: Vector2) -> void:
+	if not is_instance_valid(player) or not is_instance_valid(player.get_tree()):
+		return
+	var world = player.get_tree().current_scene
+	var capsule = player.get_node_or_null("VisualCapsule") as Polygon2D
+	var polygon = capsule.polygon if is_instance_valid(capsule) else PackedVector2Array([-10, -10, -10, -26, 0, -37, 10, -26, 10, -10, 0, 0])
+	var rot = capsule.global_rotation if is_instance_valid(capsule) else 0.0
+	var sc = capsule.global_scale if is_instance_valid(capsule) else Vector2.ONE
+
+	VFXManager.breach_ghost(world, start_pos, polygon, rot, sc)
+	VFXManager.breach_beam(world, start_pos, end_pos)
+	VFXManager.breach_impact(world, end_pos)
 
 # â”€â”€â”€ OVERCLOCK â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -369,9 +365,7 @@ func perform_ultimate() -> void:
 
 	FloatingText.spawn(player.get_tree().current_scene, "OVERCLOCK ACTIVATED!", player.global_position + Vector2(0, -38), FloatingText.TextType.CRIT)
 
-	var tween = player.create_tween()
-	tween.tween_property(player, "modulate", Color(0.2, 1.5, 2.0, 1.0), 0.15)
-	tween.tween_property(player, "modulate", Color(0.8, 1.2, 1.5, 1.0), 0.35)
+	VFXManager.overclock_activation(player)
 
 func fire_cyber_wave(dir: Vector2) -> void:
 	if player.CYBER_WAVE_SCENE:
@@ -397,5 +391,3 @@ func add_combo_gauge_burst(tier: int) -> void:
 	var burst = combo_gauge_burst[tier]
 	if burst > 0.0:
 		overclock_gauge += burst
-
-

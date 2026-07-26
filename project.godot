@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 LitManager="*uid://brf2hvdtyyw3q"
 SettingsManager="*res://scenes/ui/settings_manager.gd"
 CampaignManager="*res://scenes/level/campaign_manager.gd"
+VFXManager="*res://scenes/vfx/vfx_manager.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
 [display]

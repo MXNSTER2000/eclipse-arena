@@ -104,7 +104,8 @@ rotation = 1.5708
 shape = SubResource("CapsuleShape2D_dash")
 
 [node name="DashVisual" type="Polygon2D" parent="DashHitboxArea" unique_id=2120771241]
-color = Color(0, 0.95, 1, 0.4)
+visible = false
+color = Color(0, 0.9490196, 1, 0)
 polygon = PackedVector2Array(0, -36, 95, -36, 95, 36, 0, 36)
 
 [node name="ChargeVisuals" type="Node2D" parent="." unique_id=2078830642]

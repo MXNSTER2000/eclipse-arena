@@ -272,20 +272,8 @@ func perform_parry() -> void:
 
 	FloatingText.spawn(player.get_tree().current_scene, "PARRY STANCE", player.global_position + Vector2(0, -28), FloatingText.TextType.NORMAL)
 
-	var aura = Polygon2D.new()
-	var pts = PackedVector2Array()
-	for i in range(8):
-		var a = i * (TAU / 8)
-		pts.append(Vector2(cos(a), sin(a)) * 24.0)
-	aura.polygon = pts
-	aura.color = Color(0.2, 1.0, 0.8, 0.5)
-	aura.position = Vector2.ZERO
-	player.add_child(aura)
-
-	var tween = aura.create_tween()
-	tween.tween_property(aura, "scale", Vector2(1.4, 1.4), 0.2)
-	tween.parallel().tween_property(aura, "modulate:a", 0.0, 0.2)
-	tween.chain().tween_callback(aura.queue_free)
+	if is_instance_valid(VFXManager):
+		VFXManager.parry_stance_aura(player)
 
 func execute_perfect_parry(_attacker_source = null) -> void:
 	is_parrying = false
@@ -304,22 +292,8 @@ func execute_perfect_parry(_attacker_source = null) -> void:
 
 	FloatingText.spawn(player.get_tree().current_scene, "PERFECT PARRY! +1 TAG", player.global_position + Vector2(0, -36), FloatingText.TextType.MARK_DASH)
 
-	var ring = Line2D.new()
-	var points = PackedVector2Array()
-	for i in range(13):
-		var angle = i * (TAU / 12)
-		points.append(Vector2(cos(angle), sin(angle)) * 12.0)
-	ring.points = points
-	ring.width = 4.0
-	ring.default_color = Color(0.0, 1.0, 0.9, 0.95)
-	ring.global_position = player.global_position
-	player.get_tree().current_scene.add_child(ring)
-
-	var tween = ring.create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(ring, "scale", Vector2(3.0, 1.5), 0.20)
-	tween.tween_property(ring, "modulate:a", 0.0, 0.20)
-	tween.chain().tween_callback(ring.queue_free)
+	if is_instance_valid(VFXManager) and is_instance_valid(player.get_tree()):
+		VFXManager.perfect_parry_ring(player.get_tree().current_scene, player.global_position)
 
 	for enemy in player.get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(enemy) and enemy.visible:
