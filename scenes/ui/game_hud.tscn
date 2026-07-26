@@ -1,7 +1,18 @@
 [gd_scene format=3 uid="uid://c2eqntqxg0esl"]
 
 [ext_resource type="Script" uid="uid://doy1rx78jrmjk" path="res://scenes/ui/game_hud.gd" id="1_game_hud_script"]
+[ext_resource type="Shader" path="res://shaders/hud_crt.gdshader" id="Shader_hud_crt"]
+[ext_resource type="Texture2D" path="res://scenes/ui/icons/dash_icon.png" id="Tex_dash"]
+[ext_resource type="Texture2D" path="res://scenes/ui/icons/spin_icon.png" id="Tex_spin"]
+[ext_resource type="Texture2D" path="res://scenes/ui/icons/overclock_icon.png" id="Tex_overclock"]
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
+shader = ExtResource("Shader_hud_crt")
+shader_parameter/scanline_count = 400.0
+shader_parameter/scanline_alpha = 0.05
+shader_parameter/chromatic_aberration = 0.003
+shader_parameter/vignette_intensity = 0.6
+shader_parameter/distortion_strength = 0.02
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xsr0h"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fnxle"]
@@ -86,7 +97,17 @@ theme_override_constants/separation = 6
 [node name="TopHP" type="HBoxContainer" parent="Control/DotaConsole/Margin/VBox" unique_id=1204716246]
 layout_mode = 2
 
-[node name="PlayerHPBar" type="ProgressBar" parent="Control/DotaConsole/Margin/VBox/TopHP" unique_id=1261634450]
+[node name="PlayerHPContainer" type="MarginContainer" parent="Control/DotaConsole/Margin/VBox/TopHP"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PlayerHPTrail" type="ProgressBar" parent="Control/DotaConsole/Margin/VBox/TopHP/PlayerHPContainer"]
+layout_mode = 2
+size_flags_vertical = 1
+value = 100.0
+show_percentage = false
+
+[node name="PlayerHPBar" type="ProgressBar" parent="Control/DotaConsole/Margin/VBox/TopHP/PlayerHPContainer" unique_id=1261634450]
 custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -124,96 +145,82 @@ text = "COMBO x0"
 [node name="CenterSkills" type="HBoxContainer" parent="Control/DotaConsole/Margin/VBox/BottomRow" unique_id=864741634]
 layout_mode = 2
 alignment = 1
+theme_override_constants/separation = 10
 
-[node name="SlotDash" type="Panel" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills" unique_id=1984622082]
-custom_minimum_size = Vector2(48, 38)
+[node name="SlotDash" type="PanelContainer" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills" unique_id=1984622082]
+custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash"]
+layout_mode = 2
+texture = ExtResource("Tex_dash")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="CooldownOverlay" type="ColorRect" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash" unique_id=1598976423]
 visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0, 0, 0, 0.6)
+layout_mode = 2
+color = Color(0, 0, 0, 0.75)
 
 [node name="CooldownLabel" type="Label" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash" unique_id=2061618232]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -20.0
-offset_top = -11.5
-offset_right = 20.0
-offset_bottom = 11.5
-grow_horizontal = 2
-grow_vertical = 2
-text = "3/3"
-horizontal_alignment = 1
-
-[node name="SlotBladeSpin" type="Panel" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills" unique_id=2002791762]
-custom_minimum_size = Vector2(56, 38)
 layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SlotBladeSpin" type="PanelContainer" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills" unique_id=2002791762]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin"]
+layout_mode = 2
+texture = ExtResource("Tex_spin")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="SpinCooldownOverlay" type="ColorRect" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin" unique_id=104469052]
 visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0, 0, 0, 0.6)
+layout_mode = 2
+color = Color(0, 0, 0, 0.75)
 
 [node name="SpinCooldownLabel" type="Label" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin" unique_id=1923703541]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -25.0
-offset_top = -11.5
-offset_right = 25.0
-offset_bottom = 11.5
-grow_horizontal = 2
-grow_vertical = 2
-text = "READY"
-horizontal_alignment = 1
-
-[node name="SlotUltimate" type="Panel" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills" unique_id=1725201049]
-custom_minimum_size = Vector2(72, 38)
 layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SlotUltimate" type="PanelContainer" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills" unique_id=1725201049]
+custom_minimum_size = Vector2(58, 52)
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate"]
+layout_mode = 2
+texture = ExtResource("Tex_overclock")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="UltCooldownOverlay" type="ColorRect" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate" unique_id=49467439]
 visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0, 0, 0, 0.6)
+layout_mode = 2
+color = Color(0, 0, 0, 0.75)
 
 [node name="UltCooldownLabel" type="Label" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate" unique_id=276983401]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -32.0
-offset_top = -11.5
-offset_right = 32.0
-offset_bottom = 11.5
-grow_horizontal = 2
-grow_vertical = 2
-text = "READY"
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 13
 horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="RightWing" type="HBoxContainer" parent="Control/DotaConsole/Margin/VBox/BottomRow" unique_id=1796591359]
 layout_mode = 2
@@ -237,3 +244,4 @@ color = Color(0, 0.95, 1, 1)
 custom_minimum_size = Vector2(16, 16)
 layout_mode = 2
 color = Color(0, 0.95, 1, 1)
+
