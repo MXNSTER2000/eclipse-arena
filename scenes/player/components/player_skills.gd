@@ -98,7 +98,7 @@ func physics_process_skills(delta: float) -> void:
 		overclock_active_updated.emit(overclock_active_timer, overclock_duration)
 		if overclock_active_timer <= 0.0:
 			is_overclock_active = false
-			VFXManager.overclock_deactivate(player)
+			VFXLib.overclock_deactivate(player)
 			overclock_active_updated.emit(0.0, overclock_duration)
 			overclock_gauge_changed.emit(overclock_gauge)
 			FloatingText.spawn(player.get_tree().current_scene, "OVERCLOCK ENDED", player.global_position + Vector2(0, -32), FloatingText.TextType.NORMAL)
@@ -210,7 +210,7 @@ func _spawn_dash_trail() -> void:
 	var rot = capsule.global_rotation if is_instance_valid(capsule) else 0.0
 	var sc = capsule.global_scale if is_instance_valid(capsule) else Vector2.ONE
 
-	VFXManager.dash_trail(player.get_tree().current_scene, pos, polygon, rot, sc)
+	VFXLib.dash_trail(player.get_tree().current_scene, pos, polygon, rot, sc)
 
 func try_momentum_slash() -> void:
 	if not is_dashing:

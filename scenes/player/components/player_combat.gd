@@ -272,8 +272,8 @@ func perform_parry() -> void:
 
 	FloatingText.spawn(player.get_tree().current_scene, "PARRY STANCE", player.global_position + Vector2(0, -28), FloatingText.TextType.NORMAL)
 
-	if is_instance_valid(VFXManager):
-		VFXManager.parry_stance_aura(player)
+	if is_instance_valid(VFXLib):
+		VFXLib.parry_stance_aura(player)
 
 func execute_perfect_parry(_attacker_source = null) -> void:
 	is_parrying = false
@@ -292,8 +292,8 @@ func execute_perfect_parry(_attacker_source = null) -> void:
 
 	FloatingText.spawn(player.get_tree().current_scene, "PERFECT PARRY! +1 TAG", player.global_position + Vector2(0, -36), FloatingText.TextType.MARK_DASH)
 
-	if is_instance_valid(VFXManager) and is_instance_valid(player.get_tree()):
-		VFXManager.perfect_parry_ring(player.get_tree().current_scene, player.global_position)
+	if is_instance_valid(VFXLib) and is_instance_valid(player.get_tree()):
+		VFXLib.perfect_parry_ring(player.get_tree().current_scene, player.global_position)
 
 	for enemy in player.get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(enemy) and enemy.visible:

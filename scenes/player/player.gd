@@ -134,7 +134,7 @@ func take_damage(amount: int, knockback_vector: Vector2 = Vector2.ZERO, attacker
 
 	FloatingText.spawn(get_tree().current_scene, "-%d" % amount, global_position + Vector2(0, -22), FloatingText.TextType.CRIT)
 
-	VFXManager.hit_flash(self)
+	VFXLib.hit_flash(self)
 
 	if current_health <= 0:
 		player_died.emit()

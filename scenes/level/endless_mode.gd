@@ -472,7 +472,7 @@ func _get_random_spawn_pos() -> Vector2:
 	return best_pos
 
 func _spawn_death_particle_burst(pos: Vector2) -> void:
-	VFXManager.death_burst(self, pos)
+	VFXLib.death_burst(self, pos)
 
 func trigger_camera_shake(intensity: float = 6.0) -> void:
 	if is_instance_valid(player) and is_instance_valid(player.camera) and player.camera.has_method("trigger_shake"):

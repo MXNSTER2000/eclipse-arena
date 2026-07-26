@@ -1,6 +1,5 @@
-extends Node
-
-signal vfx_spawned(effect_name: String, position: Vector2)
+extends RefCounted
+class_name VFXLib
 
 const CYAN = Color(0.0, 0.95, 1.0)
 const MAGENTA = Color(1.0, 0.0, 0.8)
@@ -10,7 +9,7 @@ const RED = Color(1.0, 0.25, 0.15)
 const GREEN = Color(0.2, 1.0, 0.8)
 const CYAN_ALPHA = Color(0.0, 0.95, 1.0, 0.6)
 
-var Config = {
+const Config = {
 	dash_trail = {
 		color = CYAN,
 		alpha = 0.6,
@@ -96,14 +95,14 @@ var Config = {
 	},
 }
 
-func _make_circle_points(radius: float, segments: int) -> PackedVector2Array:
+static func _make_circle_points(radius: float, segments: int) -> PackedVector2Array:
 	var pts = PackedVector2Array()
 	for i in range(segments + 1):
 		var a = i * (TAU / segments)
 		pts.append(Vector2(cos(a), sin(a)) * radius)
 	return pts
 
-func _ghost(world: Node, position: Vector2, polygon: PackedVector2Array, rotation: float, scale: Vector2, config: Dictionary) -> Polygon2D:
+static func _ghost(world: Node, position: Vector2, polygon: PackedVector2Array, rotation: float, scale: Vector2, config: Dictionary) -> Polygon2D:
 	var node = Polygon2D.new()
 	node.polygon = polygon
 	node.color = Color(config.color, config.alpha)
@@ -120,7 +119,7 @@ func _ghost(world: Node, position: Vector2, polygon: PackedVector2Array, rotatio
 	tween.chain().tween_callback(node.queue_free)
 	return node
 
-func _beam(world: Node, from: Vector2, to: Vector2, config: Dictionary) -> void:
+static func _beam(world: Node, from: Vector2, to: Vector2, config: Dictionary) -> void:
 	var outer = Line2D.new()
 	outer.points = PackedVector2Array([from, to])
 	outer.width = config.outer_width
@@ -146,7 +145,7 @@ func _beam(world: Node, from: Vector2, to: Vector2, config: Dictionary) -> void:
 		if is_instance_valid(inner): inner.queue_free()
 	)
 
-func _ring(world: Node, position: Vector2, config: Dictionary) -> Line2D:
+static func _ring(world: Node, position: Vector2, config: Dictionary) -> Line2D:
 	var segments = config.get("segments", 12)
 	var radius = config.get("radius", 12.0)
 	var pts = _make_circle_points(radius, segments)
@@ -168,7 +167,7 @@ func _ring(world: Node, position: Vector2, config: Dictionary) -> Line2D:
 	tween.chain().tween_callback(node.queue_free)
 	return node
 
-func _aura(parent: Node, polygon: PackedVector2Array, config: Dictionary, local_pos: Vector2 = Vector2.ZERO) -> Polygon2D:
+static func _aura(parent: Node, polygon: PackedVector2Array, config: Dictionary, local_pos: Vector2 = Vector2.ZERO) -> Polygon2D:
 	var node = Polygon2D.new()
 	node.polygon = polygon
 	node.color = Color(config.color, config.alpha)
@@ -181,7 +180,7 @@ func _aura(parent: Node, polygon: PackedVector2Array, config: Dictionary, local_
 	tween.chain().tween_callback(node.queue_free)
 	return node
 
-func _flash(target: CanvasItem, config: Dictionary) -> void:
+static func _flash(target: CanvasItem, config: Dictionary) -> void:
 	var tween = target.create_tween()
 	tween.tween_property(target, "modulate", config.flash_color if config.has("flash_color") else config.color, config.flash_duration if config.has("flash_duration") else config.duration * 0.5)
 	if config.has("settle_color"):
@@ -193,23 +192,23 @@ func _flash(target: CanvasItem, config: Dictionary) -> void:
 
 # == CONVENIENCE METHODS =============================================
 
-func dash_trail(world: Node, position: Vector2, polygon: PackedVector2Array, rotation: float, scale: Vector2) -> void:
+static func dash_trail(world: Node, position: Vector2, polygon: PackedVector2Array, rotation: float, scale: Vector2) -> void:
 	_ghost(world, position, polygon, rotation, scale, Config.dash_trail)
-	vfx_spawned.emit("dash_trail", position)
+	
 
-func breach_ghost(world: Node, position: Vector2, polygon: PackedVector2Array, rotation: float, scale: Vector2) -> void:
+static func breach_ghost(world: Node, position: Vector2, polygon: PackedVector2Array, rotation: float, scale: Vector2) -> void:
 	_ghost(world, position, polygon, rotation, scale, Config.breach_ghost)
-	vfx_spawned.emit("breach_ghost", position)
+	
 
-func breach_beam(world: Node, from: Vector2, to: Vector2) -> void:
+static func breach_beam(world: Node, from: Vector2, to: Vector2) -> void:
 	_beam(world, from, to, Config.breach_beam)
-	vfx_spawned.emit("breach_beam", from)
+	
 
-func breach_impact(world: Node, position: Vector2) -> void:
+static func breach_impact(world: Node, position: Vector2) -> void:
 	_ring(world, position, Config.breach_impact)
-	vfx_spawned.emit("breach_impact", position)
+	
 
-func blade_spin_aoe(area: Area2D, config_override: Dictionary = {}) -> void:
+static func blade_spin_aoe(area: Area2D, config_override: Dictionary = {}) -> void:
 	var cfg = Config.blade_spin.duplicate()
 	for key in config_override:
 		cfg[key] = config_override[key]
@@ -228,35 +227,35 @@ func blade_spin_aoe(area: Area2D, config_override: Dictionary = {}) -> void:
 		if is_instance_valid(area):
 			area.visible = false
 	)
-	vfx_spawned.emit("blade_spin", area.global_position)
+	
 
-func parry_stance_aura(player: Node) -> void:
+static func parry_stance_aura(player: Node) -> void:
 	var cfg = Config.parry_stance
 	var pts = _make_circle_points(cfg.radius, cfg.segments)
 	_aura(player, pts, cfg)
-	vfx_spawned.emit("parry_stance", player.global_position)
+	
 
-func perfect_parry_ring(world: Node, position: Vector2) -> void:
+static func perfect_parry_ring(world: Node, position: Vector2) -> void:
 	_ring(world, position, Config.perfect_parry)
-	vfx_spawned.emit("perfect_parry", position)
+	
 
-func death_burst(world: Node, position: Vector2) -> void:
+static func death_burst(world: Node, position: Vector2) -> void:
 	_ring(world, position, Config.death_burst)
-	vfx_spawned.emit("death_burst", position)
+	
 
-func overclock_activation(player: Node) -> void:
+static func overclock_activation(player: Node) -> void:
 	_flash(player, Config.overclock_activation)
-	vfx_spawned.emit("overclock_activation", player.global_position)
+	
 
-func overclock_deactivate(player: Node) -> void:
+static func overclock_deactivate(player: Node) -> void:
 	var tween = player.create_tween()
 	tween.tween_property(player, "modulate", WHITE, 0.15)
 
-func hit_flash(target: CanvasItem) -> void:
+static func hit_flash(target: CanvasItem) -> void:
 	var cfg = Config.hit_flash.duplicate()
 	cfg.restore_color = WHITE
 	_flash(target, cfg)
 
-func cyber_wave_impact(world: Node, position: Vector2) -> void:
+static func cyber_wave_impact(world: Node, position: Vector2) -> void:
 	_ring(world, position, Config.cyber_wave_impact)
-	vfx_spawned.emit("cyber_wave_impact", position)
+	
