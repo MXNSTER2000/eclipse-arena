@@ -1,0 +1,262 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scenes/level/test_sandbox.gd" id="1_ts_script"]
+[ext_resource type="PackedScene" uid="uid://ve4t1ockjpdy" path="res://scenes/player/player.tscn" id="2_ts_player"]
+[ext_resource type="PackedScene" path="res://scenes/components/interactive_npc.tscn" id="3_ts_npc"]
+[ext_resource type="PackedScene" path="res://scenes/ui/corpo_terminal.tscn" id="4_ts_terminal"]
+[ext_resource type="PackedScene" path="res://scenes/level/elevator_exit.tscn" id="5_ts_elevator"]
+[ext_resource type="Script" path="res://addons/lit/nodes/lit_point_light_2d.gd" id="6_ts_light"]
+
+[node name="TestSandbox" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_ts_script")
+
+[node name="FloorPlatform" type="Node2D" parent="."]
+z_index = -5
+y_sort_enabled = true
+
+[node name="FloorVisual" type="Polygon2D" parent="FloorPlatform"]
+color = Color(0.05, 0.06, 0.09, 1)
+polygon = PackedVector2Array(-800, -500, 800, -500, 800, 500, -800, 500)
+
+[node name="FloorGridBorder" type="Line2D" parent="FloorPlatform/FloorVisual"]
+points = PackedVector2Array(-800, -500, 800, -500, 800, 500, -800, 500, -800, -500)
+width = 4.0
+default_color = Color(0, 0.8, 1, 0.8)
+
+[node name="CenterDividerX" type="Line2D" parent="FloorPlatform/FloorVisual"]
+points = PackedVector2Array(0, -500, 0, 500)
+width = 2.0
+default_color = Color(0, 0.8, 1, 0.2)
+
+[node name="CenterDividerY" type="Line2D" parent="FloorPlatform/FloorVisual"]
+points = PackedVector2Array(-800, 0, 800, 0)
+width = 2.0
+default_color = Color(0, 0.8, 1, 0.2)
+
+[node name="ZoneLabels" type="Node2D" parent="."]
+
+[node name="DialogueBayLabel" type="Label" parent="ZoneLabels"]
+offset_left = -600.0
+offset_top = -460.0
+offset_right = -200.0
+offset_bottom = -430.0
+theme_override_colors/font_color = Color(0, 0.9, 1, 0.8)
+theme_override_font_sizes/font_size = 18
+text = "[ ZONE 1: DIALOGUE BAY & NPCS ]"
+horizontal_alignment = 1
+
+[node name="CombatArenaLabel" type="Label" parent="ZoneLabels"]
+offset_left = 200.0
+offset_top = -460.0
+offset_right = 600.0
+offset_bottom = -430.0
+theme_override_colors/font_color = Color(1, 0.3, 0.3, 0.8)
+theme_override_font_sizes/font_size = 18
+text = "[ ZONE 2: COMBAT & DPS ARENA ]"
+horizontal_alignment = 1
+
+[node name="SystemsHubLabel" type="Label" parent="ZoneLabels"]
+offset_left = -600.0
+offset_top = 40.0
+offset_right = -200.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(1, 0.84, 0, 0.8)
+theme_override_font_sizes/font_size = 18
+text = "[ ZONE 3: INTERACTIVE SYSTEMS ]"
+horizontal_alignment = 1
+
+[node name="MovementZoneLabel" type="Label" parent="ZoneLabels"]
+offset_left = 200.0
+offset_top = 40.0
+offset_right = 600.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(0.7, 0.3, 1, 0.8)
+theme_override_font_sizes/font_size = 18
+text = "[ ZONE 4: MOVEMENT & OBSTACLES ]"
+horizontal_alignment = 1
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="DialogueBay" type="Node2D" parent="Zones"]
+
+[node name="TPTarget" type="Marker2D" parent="Zones/DialogueBay"]
+position = Vector2(-400, -250)
+
+[node name="NPC_CyberDoc" parent="Zones/DialogueBay" instance=ExtResource("3_ts_npc")]
+position = Vector2(-550, -250)
+npc_name = "Cyber-Doc Vex"
+dialogue_start_title = "cyber_doc_vex"
+npc_color = Color(0, 0.9, 1, 1)
+
+[node name="NPC_Fixer" parent="Zones/DialogueBay" instance=ExtResource("3_ts_npc")]
+position = Vector2(-400, -320)
+npc_name = "Fixer Kael"
+dialogue_start_title = "fixer_kael"
+npc_color = Color(1, 0.84, 0, 1)
+
+[node name="NPC_SystemAI" parent="Zones/DialogueBay" instance=ExtResource("3_ts_npc")]
+position = Vector2(-250, -250)
+npc_name = "AI Unit 77"
+dialogue_start_title = "ai_unit_77"
+npc_color = Color(0.7, 0.4, 1, 1)
+
+[node name="CombatArena" type="Node2D" parent="Zones"]
+
+[node name="TPTarget" type="Marker2D" parent="Zones/CombatArena"]
+position = Vector2(400, -250)
+
+[node name="SystemsHub" type="Node2D" parent="Zones"]
+
+[node name="TPTarget" type="Marker2D" parent="Zones/SystemsHub"]
+position = Vector2(-400, 250)
+
+[node name="ElevatorExit" parent="Zones/SystemsHub" instance=ExtResource("5_ts_elevator")]
+position = Vector2(-250, 250)
+
+[node name="MovementZone" type="Node2D" parent="Zones"]
+
+[node name="TPTarget" type="Marker2D" parent="Zones/MovementZone"]
+position = Vector2(400, 250)
+
+[node name="ObstacleGap" type="Line2D" parent="Zones/MovementZone"]
+points = PackedVector2Array(300, 150, 500, 150)
+width = 8.0
+default_color = Color(0.9, 0.1, 0.3, 0.8)
+
+[node name="GapLabel" type="Label" parent="Zones/MovementZone/ObstacleGap"]
+offset_left = 340.0
+offset_top = 160.0
+offset_right = 460.0
+offset_bottom = 180.0
+theme_override_font_sizes/font_size = 11
+text = "DASH TEST GAP"
+horizontal_alignment = 1
+
+[node name="SandboxLight" type="Node2D" parent="."]
+position = Vector2(0, 0)
+script = ExtResource("6_ts_light")
+color = Color(0.2, 0.8, 1, 1)
+energy = 1.8
+range = 1000.0
+
+[node name="Player" parent="." instance=ExtResource("2_ts_player")]
+position = Vector2(0, 0)
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Control" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="DebugConsole" type="PanelContainer" parent="UI/Control"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -380.0
+offset_top = 10.0
+offset_right = 380.0
+offset_bottom = 130.0
+grow_horizontal = 2
+
+[node name="Margin" type="MarginContainer" parent="UI/Control/DebugConsole"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="UI/Control/DebugConsole/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="StatsRow" type="HBoxContainer" parent="UI/Control/DebugConsole/Margin/VBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="UI/Control/DebugConsole/Margin/VBox/StatsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "[ FEATURE TESTING SANDBOX ]  "
+
+[node name="DPSLabel" type="Label" parent="UI/Control/DebugConsole/Margin/VBox/StatsRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "DPS (3s): 0.0  |  "
+
+[node name="MaxHitLabel" type="Label" parent="UI/Control/DebugConsole/Margin/VBox/StatsRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "MAX HIT: 0  |  "
+
+[node name="TotalDmgLabel" type="Label" parent="UI/Control/DebugConsole/Margin/VBox/StatsRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "TOTAL: 0"
+
+[node name="ButtonsRow" type="HBoxContainer" parent="UI/Control/DebugConsole/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="ResetCDButton" type="Button" parent="UI/Control/DebugConsole/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "RESET CDS [R]"
+
+[node name="ResetDPSButton" type="Button" parent="UI/Control/DebugConsole/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "RESET DPS"
+
+[node name="InfiniteUltButton" type="Button" parent="UI/Control/DebugConsole/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "INF OVERCLOCK: OFF"
+
+[node name="RespawnDummiesButton" type="Button" parent="UI/Control/DebugConsole/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "RESPAWN DUMMIES"
+
+[node name="MenuButton" type="Button" parent="UI/Control/DebugConsole/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "MAIN MENU"
+
+[node name="TeleportRow" type="HBoxContainer" parent="UI/Control/DebugConsole/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="TPLabel" type="Label" parent="UI/Control/DebugConsole/Margin/VBox/TeleportRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "TELEPORT TO: "
+
+[node name="TPDialogue" type="Button" parent="UI/Control/DebugConsole/Margin/VBox/TeleportRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "[1] DIALOGUE BAY"
+
+[node name="TPCombat" type="Button" parent="UI/Control/DebugConsole/Margin/VBox/TeleportRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "[2] COMBAT ARENA"
+
+[node name="TPSystems" type="Button" parent="UI/Control/DebugConsole/Margin/VBox/TeleportRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "[3] SYSTEMS HUB"
+
+[node name="TPMovement" type="Button" parent="UI/Control/DebugConsole/Margin/VBox/TeleportRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "[4] MOVEMENT ZONE"

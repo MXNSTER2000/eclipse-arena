@@ -1,18 +1,10 @@
 [gd_scene format=3 uid="uid://c2eqntqxg0esl"]
 
 [ext_resource type="Script" uid="uid://doy1rx78jrmjk" path="res://scenes/ui/game_hud.gd" id="1_game_hud_script"]
-[ext_resource type="Shader" path="res://shaders/hud_crt.gdshader" id="Shader_hud_crt"]
-[ext_resource type="Texture2D" path="res://scenes/ui/icons/dash_icon.png" id="Tex_dash"]
-[ext_resource type="Texture2D" path="res://scenes/ui/icons/spin_icon.png" id="Tex_spin"]
-[ext_resource type="Texture2D" path="res://scenes/ui/icons/overclock_icon.png" id="Tex_overclock"]
+[ext_resource type="Texture2D" uid="uid://e3tlejy3s5n1" path="res://scenes/ui/icons/dash_icon.png" id="Tex_dash"]
+[ext_resource type="Texture2D" uid="uid://bhmgwyjbf5u3p" path="res://scenes/ui/icons/overclock_icon.png" id="Tex_overclock"]
+[ext_resource type="Texture2D" uid="uid://0xe5i5apg2cs" path="res://scenes/ui/icons/spin_icon.png" id="Tex_spin"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
-shader = ExtResource("Shader_hud_crt")
-shader_parameter/scanline_count = 400.0
-shader_parameter/scanline_alpha = 0.05
-shader_parameter/chromatic_aberration = 0.003
-shader_parameter/vignette_intensity = 0.6
-shader_parameter/distortion_strength = 0.02
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xsr0h"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fnxle"]
@@ -97,11 +89,11 @@ theme_override_constants/separation = 6
 [node name="TopHP" type="HBoxContainer" parent="Control/DotaConsole/Margin/VBox" unique_id=1204716246]
 layout_mode = 2
 
-[node name="PlayerHPContainer" type="MarginContainer" parent="Control/DotaConsole/Margin/VBox/TopHP"]
+[node name="PlayerHPContainer" type="MarginContainer" parent="Control/DotaConsole/Margin/VBox/TopHP" unique_id=1025357648]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="PlayerHPTrail" type="ProgressBar" parent="Control/DotaConsole/Margin/VBox/TopHP/PlayerHPContainer"]
+[node name="PlayerHPTrail" type="ProgressBar" parent="Control/DotaConsole/Margin/VBox/TopHP/PlayerHPContainer" unique_id=1663121959]
 layout_mode = 2
 size_flags_vertical = 1
 value = 100.0
@@ -144,14 +136,14 @@ text = "COMBO x0"
 
 [node name="CenterSkills" type="HBoxContainer" parent="Control/DotaConsole/Margin/VBox/BottomRow" unique_id=864741634]
 layout_mode = 2
-alignment = 1
 theme_override_constants/separation = 10
+alignment = 1
 
 [node name="SlotDash" type="PanelContainer" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills" unique_id=1984622082]
 custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
 
-[node name="Icon" type="TextureRect" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash"]
+[node name="Icon" type="TextureRect" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotDash" unique_id=996815147]
 layout_mode = 2
 texture = ExtResource("Tex_dash")
 expand_mode = 1
@@ -176,7 +168,7 @@ vertical_alignment = 1
 custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
 
-[node name="Icon" type="TextureRect" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin"]
+[node name="Icon" type="TextureRect" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin" unique_id=193162090]
 layout_mode = 2
 texture = ExtResource("Tex_spin")
 expand_mode = 1
@@ -201,7 +193,7 @@ vertical_alignment = 1
 custom_minimum_size = Vector2(58, 52)
 layout_mode = 2
 
-[node name="Icon" type="TextureRect" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate"]
+[node name="Icon" type="TextureRect" parent="Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate" unique_id=1810985061]
 layout_mode = 2
 texture = ExtResource("Tex_overclock")
 expand_mode = 1
@@ -244,4 +236,3 @@ color = Color(0, 0.95, 1, 1)
 custom_minimum_size = Vector2(16, 16)
 layout_mode = 2
 color = Color(0, 0.95, 1, 1)
-

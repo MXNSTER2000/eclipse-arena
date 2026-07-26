@@ -1,0 +1,37 @@
+~ cyber_doc_vex
+Cyber-Doc Vex: Welcome to the Sector 7 Sandbox facility, Runner.
+Cyber-Doc Vex: Systems here are isolated from the main grid. Perfect for testing cyberware, skill execution, and combat modules.
+Cyber-Doc Vex: If your neural links overheat, check in with Fixer Kael over in the central bay.
+=> END
+
+~ fixer_kael
+Fixer Kael: Hey kid, need some real field testing? What's your protocol for today?
+- "I need combat targets." => spawn_targets
+- "My systems are damaged. Patch me up." => heal_runner
+- "Overclock my neural drive!" => overclock_runner
+- "Just browsing around." => kael_leave
+
+~ spawn_targets
+Fixer Kael: Spawning fresh training dummies in the combat arena. Don't pull your punches!
+do trigger_sandbox_event("spawn_dummies")
+=> END
+
+~ heal_runner
+Fixer Kael: Injecting nano-repair nanites. Health fully restored!
+do trigger_sandbox_event("heal_player")
+=> END
+
+~ overclock_runner
+Fixer Kael: Ramping up power output to maximum! Infinite Overclock activated!
+do trigger_sandbox_event("infinite_overclock")
+=> END
+
+~ kael_leave
+Fixer Kael: Stay sharp out there.
+=> END
+
+~ ai_unit_77
+AI Unit 77: [SYSTEM LOG]: Diagnostic sub-routines operational.
+AI Unit 77: All weapon telemetry and DPS monitoring stations are online.
+AI Unit 77: Use the Debug Control Console on your left to override skill cooldowns or teleport between test bays.
+=> END

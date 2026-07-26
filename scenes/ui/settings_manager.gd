@@ -23,8 +23,10 @@ var custom_keybindings: Dictionary = {
 	"move_right": KEY_D,
 	"move_up": KEY_W,
 	"move_down": KEY_S,
+	"dash": KEY_1,
 	"skill_blade_spin": KEY_2,
-	"dash": KEY_Q
+	"parry": KEY_3,
+	"skill_nova": KEY_4
 }
 
 func _ready() -> void:
@@ -89,8 +91,10 @@ func reset_to_defaults() -> void:
 		"move_right": KEY_D,
 		"move_up": KEY_W,
 		"move_down": KEY_S,
+		"dash": KEY_1,
 		"skill_blade_spin": KEY_2,
-		"dash": KEY_Q
+		"parry": KEY_3,
+		"skill_nova": KEY_4
 	}
 	save_settings()
 

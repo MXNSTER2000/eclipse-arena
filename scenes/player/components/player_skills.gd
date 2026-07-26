@@ -77,13 +77,13 @@ func _ready() -> void:
 		player = get_parent() as Player
 
 func handle_unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("dash"):
+	if event.is_action_pressed("dash") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_1):
 		if not is_dashing and current_dash_charges > 0:
 			start_dash()
-	elif event.is_action_pressed("skill_blade_spin"):
+	elif event.is_action_pressed("skill_blade_spin") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_2):
 		if not is_dashing and blade_spin_cooldown_timer <= 0.0:
 			perform_blade_spin()
-	elif event.is_action_pressed("skill_nova") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_E or event.keycode == KEY_3)):
+	elif event.is_action_pressed("skill_nova") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_4):
 		if not is_dashing and overclock_gauge >= 1.0 and not is_overclock_active:
 			perform_ultimate()
 

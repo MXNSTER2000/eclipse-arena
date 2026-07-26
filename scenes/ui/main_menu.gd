@@ -21,6 +21,7 @@ var _cinematic_done: bool = false
 @onready var quit_btn: Button = $Content/MenuItems/QuitButton
 @onready var campaign_btn: Button = $Content/PlaySubMenu/CampaignButton
 @onready var training_btn: Button = $Content/PlaySubMenu/TrainingButton
+@onready var sandbox_btn: Button = $Content/PlaySubMenu/SandboxButton
 @onready var back_btn: Button = $Content/PlaySubMenu/BackButton
 @onready var continue_btn: Button = $Content/PlaySubMenu/ContinueButton
 @onready var settings_menu: Control = $SettingsMenu
@@ -32,7 +33,7 @@ var _cinematic_done: bool = false
 func _ready() -> void:
 	_setup_shaders()
 	_setup_button_styles()
-	all_buttons = [play_btn, endless_btn, settings_btn, quit_btn, continue_btn, campaign_btn, training_btn, back_btn]
+	all_buttons = [play_btn, endless_btn, settings_btn, quit_btn, continue_btn, campaign_btn, training_btn, sandbox_btn, back_btn]
 	_connect_buttons()
 	_setup_focus()
 	_check_continue_visibility()
@@ -91,6 +92,8 @@ func _connect_buttons() -> void:
 	continue_btn.pressed.connect(_on_continue_pressed)
 	campaign_btn.pressed.connect(_on_campaign_pressed)
 	training_btn.pressed.connect(_on_training_pressed)
+	if sandbox_btn:
+		sandbox_btn.pressed.connect(_on_sandbox_pressed)
 	back_btn.pressed.connect(_on_back_pressed)
 	confirm_btn.pressed.connect(_on_confirm_new_campaign)
 	cancel_btn.pressed.connect(_on_cancel_new_campaign)
@@ -271,6 +274,9 @@ func _on_cancel_new_campaign() -> void:
 
 func _on_training_pressed() -> void:
 	get_tree().change_scene_to_file("res://scenes/level/training_ground.tscn")
+
+func _on_sandbox_pressed() -> void:
+	get_tree().change_scene_to_file("res://scenes/level/test_sandbox.tscn")
 
 func _on_settings_pressed() -> void:
 	_switch_state(MenuState.SETTINGS)
