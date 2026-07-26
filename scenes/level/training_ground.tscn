@@ -5,9 +5,11 @@
 [ext_resource type="Script" uid="uid://cpa2qb3trjq4k" path="res://addons/lit/nodes/lit_point_light_2d.gd" id="3_lit_point_light"]
 
 [node name="TrainingGround" type="Node2D" unique_id=144205137]
+y_sort_enabled = true
 script = ExtResource("1_tg_script")
 
 [node name="DungeonPlatform" type="Node2D" parent="." unique_id=831782060]
+z_index = -5
 y_sort_enabled = true
 
 [node name="PlatformVisual" type="Polygon2D" parent="DungeonPlatform" unique_id=885797888]

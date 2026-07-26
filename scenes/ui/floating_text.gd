@@ -13,16 +13,16 @@ func setup(value: String, type: TextType = TextType.NORMAL) -> void:
 	
 	match type:
 		TextType.NORMAL:
-			label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.4, 1.0))
+			label.add_theme_color_override("font_color", Color(0.9, 0.9, 0.95, 1.0))
 			label.add_theme_font_size_override("font_size", 14)
 		TextType.CRIT:
-			label.add_theme_color_override("font_color", Color(1.0, 0.2, 0.15, 1.0))
+			label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.1, 1.0))
 			label.add_theme_font_size_override("font_size", 18)
 		TextType.MARK_DASH:
-			label.add_theme_color_override("font_color", Color(0.0, 0.95, 1.0, 1.0))
+			label.add_theme_color_override("font_color", Color(0.9, 0.9, 0.95, 1.0))
 			label.add_theme_font_size_override("font_size", 16)
 		TextType.HEAL:
-			label.add_theme_color_override("font_color", Color(0.2, 0.95, 0.3, 1.0))
+			label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9, 1.0))
 			label.add_theme_font_size_override("font_size", 14)
 
 	# Animate float & fade out

@@ -26,12 +26,12 @@ func _ready() -> void:
 	stats_panel.anchor_bottom = 1.0
 
 	var style = StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.06, 0.10, 0.85)
-	style.border_color = Color(0.0, 0.95, 1.0, 0.9)
-	style.border_width_left = 2
-	style.border_width_top = 2
-	style.border_width_right = 2
-	style.border_width_bottom = 2
+	style.bg_color = Color(0.03, 0.03, 0.06, 0.85)
+	style.border_color = Color(0.5, 0.5, 0.55, 0.6)
+	style.border_width_left = 1
+	style.border_width_top = 1
+	style.border_width_right = 1
+	style.border_width_bottom = 1
 	style.corner_radius_top_left = 6
 	style.corner_radius_top_right = 6
 	style.corner_radius_bottom_right = 6
@@ -48,9 +48,9 @@ func _ready() -> void:
 	stats_panel.add_child(vbox)
 
 	title_label = Label.new()
-	title_label.text = "⚡ BOT AUTOPLAY ACTIVE"
+	title_label.text = "BOT AUTOPLAY ACTIVE"
 	title_label.add_theme_font_size_override("font_size", 14)
-	title_label.modulate = Color(0.0, 0.95, 1.0, 1.0)
+	title_label.modulate = Color(0.9, 0.9, 0.95, 1.0)
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(title_label)
 

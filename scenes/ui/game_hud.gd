@@ -28,9 +28,29 @@ var bound_player: Player = null
 func _ready() -> void:
 	if is_instance_valid(boss_health_bar):
 		boss_health_bar.visible = false
-
-	# Auto-discover Player in scene
+	_setup_hud_style()
 	call_deferred("_auto_bind_player")
+
+func _setup_hud_style() -> void:
+	if is_instance_valid(player_hp_bar):
+		var fill = StyleBoxFlat.new()
+		fill.bg_color = Color(0.9, 0.9, 0.95, 0.9)
+		fill.border_width_left = 1
+		fill.border_color = Color(1.0, 1.0, 1.0, 0.3)
+		fill.corner_radius_top_left = 2
+		fill.corner_radius_bottom_left = 2
+		player_hp_bar.add_theme_stylebox_override("fill", fill)
+
+		var bg = StyleBoxFlat.new()
+		bg.bg_color = Color(0.08, 0.08, 0.12, 0.6)
+		bg.border_width_left = 1
+		bg.border_width_top = 1
+		bg.border_width_right = 1
+		bg.border_width_bottom = 1
+		bg.border_color = Color(0.5, 0.5, 0.55, 0.3)
+		bg.corner_radius_top_left = 3
+		bg.corner_radius_bottom_left = 3
+		player_hp_bar.add_theme_stylebox_override("background", bg)
 
 func _auto_bind_player() -> void:
 	var players = get_tree().get_nodes_in_group("player")
@@ -92,14 +112,12 @@ func update_overclock_gauge(gauge: float) -> void:
 
 	if is_instance_valid(ult_cd_overlay):
 		if gauge >= 1.0:
-			# Full gauge — show pulsing "ready" state
 			ult_cd_overlay.visible = true
-			ult_cd_overlay.modulate = Color(0.2, 1.0, 0.5, 0.3)
+			ult_cd_overlay.modulate = Color(1.0, 0.85, 0.1, 0.35)
 			ult_cd_overlay.anchor_top = 0.0
 		else:
-			# Fill from bottom to top
 			ult_cd_overlay.visible = true
-			ult_cd_overlay.modulate = Color(0.0, 0.6, 1.0, 0.35)
+			ult_cd_overlay.modulate = Color(0.85, 0.85, 0.9, 0.25)
 			ult_cd_overlay.anchor_top = 1.0 - gauge
 
 func update_overclock_active(time_left: float, _duration: float) -> void:
@@ -112,18 +130,15 @@ func update_overclock_active(time_left: float, _duration: float) -> void:
 	if is_instance_valid(ult_cd_overlay):
 		if time_left > 0.0:
 			ult_cd_overlay.visible = true
-			ult_cd_overlay.modulate = Color(0.2, 1.0, 1.5, 0.4)
+			ult_cd_overlay.modulate = Color(1.0, 0.85, 0.1, 0.5)
 			ult_cd_overlay.anchor_top = 0.0
-		else:
-			# Don't hide — let gauge update handle visibility
-			pass
 
 func update_dagger_marks(current: int, _max_val: int) -> void:
 	if soul_orbs_container:
 		for i in range(soul_orbs_container.get_child_count()):
 			var orb = soul_orbs_container.get_child(i) as CanvasItem
 			if orb:
-				orb.modulate = Color(0.0, 0.95, 1.0, 1.0) if i < current else Color(0.15, 0.2, 0.3, 0.4)
+				orb.modulate = Color(0.9, 0.9, 0.95, 1.0) if i < current else Color(0.15, 0.15, 0.2, 0.3)
 
 func update_combo(count: int, tier: int) -> void:
 	if combo_badge:
@@ -147,5 +162,3 @@ func update_boss_hp(current: int, max_val: int, visible_state: bool = true) -> v
 		boss_hp_bar.value = current
 	if is_instance_valid(boss_hp_label):
 		boss_hp_label.text = "HP: %d / %d" % [current, max_val]
-
-

@@ -23,6 +23,8 @@ var marker_tween: Tween = null
 func _ready() -> void:
 	if player == null and get_parent() is Player:
 		player = get_parent() as Player
+	if is_instance_valid(move_marker):
+		move_marker.top_level = true
 
 func handle_unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("move_click"):

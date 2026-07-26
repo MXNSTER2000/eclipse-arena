@@ -3,7 +3,7 @@ extends Node2D
 
 @export var key_text: String = "[F]"
 @export var action_text: String = "EXECUTE"
-@export var prompt_color: Color = Color(1.0, 0.25, 0.25, 1.0)
+@export var prompt_color: Color = Color(0.9, 0.9, 0.95, 1.0)
 
 @onready var container: PanelContainer = get_node_or_null("PanelContainer") as PanelContainer
 @onready var key_label: Label = get_node_or_null("PanelContainer/Margin/HBox/KeyLabel") as Label

@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://corpo_terminal_scene_001"]
+[gd_scene format=3 uid="uid://8wpjn144r4hd"]
 
-[ext_resource type="Script" path="res://scenes/ui/corpo_terminal.gd" id="1_terminal_script"]
+[ext_resource type="Script" uid="uid://vrycgx47h84o" path="res://scenes/ui/corpo_terminal.gd" id="1_terminal_script"]
 
-[node name="CorpoTerminal" type="PanelContainer"]
+[node name="CorpoTerminal" type="PanelContainer" unique_id=1382830293]
 custom_minimum_size = Vector2(620, 360)
 anchors_preset = 8
 anchor_left = 0.5
@@ -17,18 +17,18 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_terminal_script")
 
-[node name="MarginContainer" type="MarginContainer" parent="."]
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=358030172]
 layout_mode = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 16
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=688628110]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="TerminalLog" type="RichTextLabel" parent="MarginContainer/VBoxContainer"]
+[node name="TerminalLog" type="RichTextLabel" parent="MarginContainer/VBoxContainer" unique_id=1336799609]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_colors/default_color = Color(0.2, 1, 0.4, 1)
@@ -36,42 +36,42 @@ theme_override_font_sizes/normal_font_size = 14
 bbcode_enabled = true
 scroll_following = true
 
-[node name="OptionsContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+[node name="OptionsContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=1479199041]
 layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="Opt1Button" type="Button" parent="MarginContainer/VBoxContainer/OptionsContainer"]
+[node name="Opt1Button" type="Button" parent="MarginContainer/VBoxContainer/OptionsContainer" unique_id=1259548623]
 custom_minimum_size = Vector2(180, 42)
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 13
 text = "[1] DAMAGE & CRIT"
 
-[node name="Opt2Button" type="Button" parent="MarginContainer/VBoxContainer/OptionsContainer"]
+[node name="Opt2Button" type="Button" parent="MarginContainer/VBoxContainer/OptionsContainer" unique_id=950061576]
 custom_minimum_size = Vector2(180, 42)
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 13
 text = "[2] SPEED OVERCLOCK"
 
-[node name="Opt3Button" type="Button" parent="MarginContainer/VBoxContainer/OptionsContainer"]
+[node name="Opt3Button" type="Button" parent="MarginContainer/VBoxContainer/OptionsContainer" unique_id=383260900]
 custom_minimum_size = Vector2(180, 42)
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 13
 text = "[3] NANO-SHIELD HP"
 
-[node name="HBoxInput" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+[node name="HBoxInput" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=590478625]
 layout_mode = 2
 
-[node name="PromptLabel" type="Label" parent="MarginContainer/VBoxContainer/HBoxInput"]
+[node name="PromptLabel" type="Label" parent="MarginContainer/VBoxContainer/HBoxInput" unique_id=720938720]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 1, 0.4, 1)
 theme_override_font_sizes/font_size = 14
 text = "ECLIPSE-OS> "
 
-[node name="CommandInput" type="LineEdit" parent="MarginContainer/VBoxContainer/HBoxInput"]
+[node name="CommandInput" type="LineEdit" parent="MarginContainer/VBoxContainer/HBoxInput" unique_id=1303205755]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.2, 1, 0.4, 1)

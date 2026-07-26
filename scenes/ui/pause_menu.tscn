@@ -1,19 +1,28 @@
-[gd_scene load_steps=2 format=3 uid="uid://pause_menu_scene_001"]
+[gd_scene format=3 uid="uid://co4a1ffd367hc"]
 
-[ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="1_pause_script"]
+[ext_resource type="Script" uid="uid://cc8xi244evnp8" path="res://scenes/ui/pause_menu.gd" id="1_pause_script"]
 
-[node name="PauseMenu" type="ColorRect"]
-visible = false
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6tw0m"]
+
+[node name="PauseMenu" type="ColorRect" unique_id=1958143017]
 process_mode = 3
+visible = false
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.04, 0.05, 0.08, 0.90)
+color = Color(0, 0, 0, 0)
 script = ExtResource("1_pause_script")
 
-[node name="CenterContainer" type="CenterContainer" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=660970251]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.02, 0.02, 0.05, 1)
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=404153597]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -21,98 +30,103 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="MainPanel" type="VBoxContainer" parent="CenterContainer"]
+[node name="MainPanel" type="VBoxContainer" parent="CenterContainer" unique_id=1846621723]
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="TitleLabel" type="Label" parent="CenterContainer/MainPanel"]
+[node name="TitleLabel" type="Label" parent="CenterContainer/MainPanel" unique_id=763162236]
 layout_mode = 2
-theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_colors/font_color = Color(0.9, 0.9, 0.95, 1)
 theme_override_colors/font_shadow_color = Color(0, 0.2, 0.4, 0.9)
 theme_override_constants/shadow_offset_x = 2
 theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 40
-text = "SYSTEM PAUSED"
+theme_override_font_sizes/font_size = 28
+text = "PROTOCOL HALTED"
 horizontal_alignment = 1
 
-[node name="SubtitleLabel" type="Label" parent="CenterContainer/MainPanel"]
+[node name="SubtitleLabel" type="Label" parent="CenterContainer/MainPanel" unique_id=658218244]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.6, 0.7, 0.8, 0.9)
+theme_override_colors/font_color = Color(0.7, 0.7, 0.75, 0.8)
 theme_override_font_sizes/font_size = 14
-text = "- ECLIPSE TOWER ARENA -"
+text = "SELECT NEXT DIRECTIVE"
 horizontal_alignment = 1
 
-[node name="Spacer" type="Control" parent="CenterContainer/MainPanel"]
+[node name="Spacer" type="Control" parent="CenterContainer/MainPanel" unique_id=195090317]
 custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
 
-[node name="ResumeButton" type="Button" parent="CenterContainer/MainPanel"]
+[node name="ResumeButton" type="Button" parent="CenterContainer/MainPanel" unique_id=829774661]
 custom_minimum_size = Vector2(260, 48)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 18
 text = "▶ RESUME GAME"
 
-[node name="SettingsButton" type="Button" parent="CenterContainer/MainPanel"]
+[node name="SettingsButton" type="Button" parent="CenterContainer/MainPanel" unique_id=274093956]
 custom_minimum_size = Vector2(260, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 16
 text = "⚙ SETTINGS"
 
-[node name="RestartButton" type="Button" parent="CenterContainer/MainPanel"]
+[node name="RestartButton" type="Button" parent="CenterContainer/MainPanel" unique_id=670141162]
 custom_minimum_size = Vector2(260, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
 theme_override_font_sizes/font_size = 16
 text = "🔄 RESTART MISSION"
 
-[node name="MainMenuButton" type="Button" parent="CenterContainer/MainPanel"]
+[node name="MainMenuButton" type="Button" parent="CenterContainer/MainPanel" unique_id=203406273]
 custom_minimum_size = Vector2(260, 42)
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 15
 text = "🏠 MAIN MENU"
 
-[node name="QuitButton" type="Button" parent="CenterContainer/MainPanel"]
+[node name="QuitButton" type="Button" parent="CenterContainer/MainPanel" unique_id=1547838648]
 custom_minimum_size = Vector2(260, 40)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
 theme_override_font_sizes/font_size = 15
 text = "❌ QUIT GAME"
 
-[node name="SettingsPanel" type="VBoxContainer" parent="CenterContainer"]
+[node name="SettingsContainer" type="PanelContainer" parent="CenterContainer" unique_id=476210130]
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_6tw0m")
+
+[node name="SettingsPanel" type="VBoxContainer" parent="CenterContainer/SettingsContainer" unique_id=1114127243]
 visible = false
 custom_minimum_size = Vector2(440, 0)
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="TitleLabel" type="Label" parent="CenterContainer/SettingsPanel"]
+[node name="TitleLabel" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel" unique_id=500815715]
 layout_mode = 2
-theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_colors/font_color = Color(0.9, 0.9, 0.95, 1)
 theme_override_colors/font_shadow_color = Color(0, 0.2, 0.4, 0.9)
 theme_override_constants/shadow_offset_x = 2
 theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 32
-text = "CONFIGURATION"
+theme_override_font_sizes/font_size = 22
+text = "CONFIGURE SYSTEMS"
 horizontal_alignment = 1
 
-[node name="GridContainer" type="GridContainer" parent="CenterContainer/SettingsPanel"]
+[node name="GridContainer" type="GridContainer" parent="CenterContainer/SettingsContainer/SettingsPanel" unique_id=834928065]
 layout_mode = 2
 theme_override_constants/h_separation = 16
 theme_override_constants/v_separation = 12
 columns = 3
 
-[node name="MasterLabel" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="MasterLabel" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=1923904016]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
 theme_override_font_sizes/font_size = 15
 text = "Master Volume:"
 
-[node name="MasterSlider" type="HSlider" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="MasterSlider" type="HSlider" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=233614595]
 custom_minimum_size = Vector2(200, 24)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -120,20 +134,20 @@ max_value = 1.0
 step = 0.05
 value = 1.0
 
-[node name="MasterValLabel" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="MasterValLabel" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=1008018489]
 custom_minimum_size = Vector2(50, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 14
 text = "100%"
 
-[node name="SFXLabel" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="SFXLabel" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=673369458]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
 theme_override_font_sizes/font_size = 15
 text = "SFX Volume:"
 
-[node name="SFXSlider" type="HSlider" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="SFXSlider" type="HSlider" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=146161432]
 custom_minimum_size = Vector2(200, 24)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -141,20 +155,20 @@ max_value = 1.0
 step = 0.05
 value = 1.0
 
-[node name="SFXValLabel" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="SFXValLabel" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=1949648372]
 custom_minimum_size = Vector2(50, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 14
 text = "100%"
 
-[node name="BGMLabel" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="BGMLabel" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=692268928]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
 theme_override_font_sizes/font_size = 15
 text = "BGM Volume:"
 
-[node name="BGMSlider" type="HSlider" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="BGMSlider" type="HSlider" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=1102718084]
 custom_minimum_size = Vector2(200, 24)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -162,33 +176,33 @@ max_value = 1.0
 step = 0.05
 value = 1.0
 
-[node name="BGMValLabel" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="BGMValLabel" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=196343472]
 custom_minimum_size = Vector2(50, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 14
 text = "100%"
 
-[node name="FullscreenLabel" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="FullscreenLabel" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=1473677117]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
 theme_override_font_sizes/font_size = 15
 text = "Fullscreen Mode:"
 
-[node name="FullscreenCheck" type="CheckBox" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="FullscreenCheck" type="CheckBox" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=1552271921]
 layout_mode = 2
 text = "Enabled"
 
-[node name="EmptyLabel1" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="EmptyLabel1" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=2057051155]
 layout_mode = 2
 
-[node name="ShakeLabel" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="ShakeLabel" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=483741992]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
 theme_override_font_sizes/font_size = 15
 text = "Screen Shake:"
 
-[node name="ShakeSlider" type="HSlider" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="ShakeSlider" type="HSlider" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=1693556290]
 custom_minimum_size = Vector2(200, 24)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -196,92 +210,92 @@ max_value = 1.0
 step = 0.05
 value = 1.0
 
-[node name="ShakeValLabel" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="ShakeValLabel" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=1482427404]
 custom_minimum_size = Vector2(50, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 14
 text = "100%"
 
-[node name="MobileLabel" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="MobileLabel" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=1364202607]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
 theme_override_font_sizes/font_size = 15
 text = "Touch Controls:"
 
-[node name="MobileCheck" type="CheckBox" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="MobileCheck" type="CheckBox" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=1719574885]
 layout_mode = 2
 text = "Show On Screen"
 
-[node name="EmptyLabel2" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="EmptyLabel2" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=1461194022]
 layout_mode = 2
 
-[node name="BasicAutoLockLabel" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="BasicAutoLockLabel" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=713543148]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
 theme_override_font_sizes/font_size = 15
 text = "Basic Auto Lock:"
 
-[node name="BasicAutoLockCheck" type="CheckBox" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="BasicAutoLockCheck" type="CheckBox" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=890801146]
 layout_mode = 2
 button_pressed = true
 text = "Enabled"
 
-[node name="EmptyLabelAutoLock" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="EmptyLabelAutoLock" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=107537397]
 layout_mode = 2
 
-[node name="SpinKeyLabel" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="SpinKeyLabel" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=740103357]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
 theme_override_font_sizes/font_size = 15
 text = "Blade Spin Key:"
 
-[node name="SpinKeyButton" type="Button" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="SpinKeyButton" type="Button" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=1970243791]
 custom_minimum_size = Vector2(160, 32)
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 14
 text = "[ 2 / W ]"
 
-[node name="EmptyLabel3" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="EmptyLabel3" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=730587]
 layout_mode = 2
 
-[node name="DashKeyLabel" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="DashKeyLabel" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=539946762]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
 theme_override_font_sizes/font_size = 15
 text = "Utility Dash Key:"
 
-[node name="DashKeyButton" type="Button" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="DashKeyButton" type="Button" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=466615757]
 custom_minimum_size = Vector2(160, 32)
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 14
 text = "[ Q / SPACE ]"
 
-[node name="EmptyLabel4" type="Label" parent="CenterContainer/SettingsPanel/GridContainer"]
+[node name="EmptyLabel4" type="Label" parent="CenterContainer/SettingsContainer/SettingsPanel/GridContainer" unique_id=1883675554]
 layout_mode = 2
 
-[node name="ActionButtons" type="HBoxContainer" parent="CenterContainer/SettingsPanel"]
+[node name="ActionButtons" type="HBoxContainer" parent="CenterContainer/SettingsContainer/SettingsPanel" unique_id=1320737157]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="ApplyButton" type="Button" parent="CenterContainer/SettingsPanel/ActionButtons"]
+[node name="ApplyButton" type="Button" parent="CenterContainer/SettingsContainer/SettingsPanel/ActionButtons" unique_id=1057587291]
 custom_minimum_size = Vector2(130, 42)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.95, 0.4, 1)
 theme_override_font_sizes/font_size = 14
 text = "💾 APPLY & SAVE"
 
-[node name="CancelButton" type="Button" parent="CenterContainer/SettingsPanel/ActionButtons"]
+[node name="CancelButton" type="Button" parent="CenterContainer/SettingsContainer/SettingsPanel/ActionButtons" unique_id=1928890853]
 custom_minimum_size = Vector2(110, 42)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 14
 text = "↩ CANCEL"
 
-[node name="ResetButton" type="Button" parent="CenterContainer/SettingsPanel/ActionButtons"]
+[node name="ResetButton" type="Button" parent="CenterContainer/SettingsContainer/SettingsPanel/ActionButtons" unique_id=286552885]
 custom_minimum_size = Vector2(140, 42)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.7, 0.3, 1)
