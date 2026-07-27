@@ -3,7 +3,7 @@ extends Node
 
 signal right_click_moved(target_position: Vector2)
 
-@export var max_speed: float = 250.0
+@export var max_speed: float = 200.0
 @export var move_arrival_threshold: float = 8.0
 @export var movement_acceleration: float = 1200.0
 @export var analog_deadzone: float = 0.15

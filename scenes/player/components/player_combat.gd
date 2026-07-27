@@ -152,7 +152,7 @@ func perform_basic_attack() -> void:
 	attack_timer = cur_duration
 	attack_cooldown_timer = cur_cooldown
 
-	var nearest_enemy = _find_nearest_target_in_range(300.0) if _is_basic_attack_auto_lock_enabled() else null
+	var nearest_enemy = _find_nearest_target_in_range(120.0) if _is_basic_attack_auto_lock_enabled() else null
 	var facing_dir: Vector2
 	if is_instance_valid(nearest_enemy):
 		facing_dir = (nearest_enemy.global_position - player.global_position).normalized()
@@ -305,7 +305,7 @@ func execute_perfect_parry(_attacker_source = null) -> void:
 	for enemy in player.get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(enemy) and enemy.visible:
 			var dist = player.global_position.distance_to(enemy.global_position)
-			if dist <= 180.0:
+			if dist <= 40.0:
 				var push_dir = (enemy.global_position - player.global_position).normalized()
 				if enemy.has_method("apply_stun"):
 					enemy.apply_stun(1.0, push_dir * 350.0)

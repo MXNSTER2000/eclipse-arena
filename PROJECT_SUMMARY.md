@@ -126,7 +126,7 @@ Handles WASD + click-to-move + analog input.
 
 | Variable | Default | Fungsi |
 |----------|---------|--------|
-| `max_speed` | 250.0 | Kecepatan gerak maksimal (px/detik) |
+| `max_speed` | 200.0 | Kecepatan gerak maksimal (px/detik) |
 | `move_arrival_threshold` | 8.0 | Jarak ke target untuk stop click-to-move |
 | `movement_acceleration` | 1200.0 | Akselerasi gerak (px/detik²) |
 | `analog_deadzone` | 0.15 | Deadzone analog stick |
@@ -166,7 +166,7 @@ Handles WASD + click-to-move + analog input.
 
 - Combo reset: 1.0s tanpa attack
 - Continuous left-click hold untuk attack beruntun
-- Auto-lock: mencari musuh dalam 300px, magnet step 24px
+- Auto-lock: mencari musuh dalam **120px**, magnet step 24px
 - Jika ada Tag (dagger marks) dan musuh dalam range → auto-trigger Breach (Enhanced Dash Slash)
 - Jika musuh ≤25% HP → auto-trigger Execution (prioritas di atas Breach)
 - Attack speed overclock: cooldown/durasi 60%
@@ -176,7 +176,7 @@ Handles WASD + click-to-move + analog input.
 #### Parry System:
 - Input: `F` atau tombol F langsung
 - Startup: deteksi tabrakan langsung
-- Perfect parry: stun 1.0s ke musuh radius 180px + knockback 350px
+- Perfect parry: stun 1.0s ke musuh radius 40px + knockback 350px
 - Hadiah perfect parry: +1 Dagger Mark
 - Cooldown: 0.6s, punish window: 0.3s
 - **F = parry 100% — execution tidak mengganggu parry**
@@ -316,7 +316,7 @@ Base class untuk semua musuh. Melee default.
 | Variable | Default | Fungsi |
 |----------|---------|--------|
 | `health` | 30 | HP |
-| `speed` | 130.0 | Movement speed |
+| `speed` | 150.0 | Movement speed |
 | `attack_damage` | 8 | Damage serangan |
 | `attack_cooldown` | 0.8s | Cooldown antar serangan |
 | `attack_range` | 48.0 | Range serangan |
