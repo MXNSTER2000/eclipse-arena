@@ -231,7 +231,7 @@ func perform_basic_attack() -> void:
 			if is_instance_valid(player.bot_controller) and player.bot_controller.has_method("record_damage_dealt"):
 				player.bot_controller.record_damage_dealt(final_dmg)
 
-			if combo_tier >= 3 and player.current_health < player.max_health:
+			if is_finisher and combo_tier >= 3 and player.current_health < player.max_health:
 				player.current_health = min(player.max_health, player.current_health + 1)
 				FloatingText.spawn(player.get_tree().current_scene, "+1 HP", player.global_position + Vector2(0, -18), FloatingText.TextType.HEAL)
 
@@ -370,7 +370,7 @@ func perform_execution(target: Node2D) -> void:
 
 func register_combo_hit(amount: int = 1) -> void:
 	combo_count += amount
-	combo_timer = 2.5
+	combo_timer = 3.5
 	update_combo_tier(combo_count)
 
 func update_combo_tier(count: int) -> void:

@@ -7,7 +7,7 @@ signal boss_defeated
 enum BossState { WALKING, SLAM_WINDUP, SLAMMING, SUMMONING, BARRAGE, COOLDOWN }
 var current_boss_state: BossState = BossState.WALKING
 
-var slam_damage: int = 18
+var slam_damage: int = 22
 var slam_radius: float = 120.0
 var slam_range: float = 100.0
 
@@ -40,7 +40,7 @@ func _ready() -> void:
 	max_health = 300
 	health = max_health
 	speed = 60.0
-	attack_damage = 10
+	attack_damage = 14
 	
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target_player):

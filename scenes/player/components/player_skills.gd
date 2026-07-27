@@ -386,7 +386,7 @@ func execute_breach(target_or_dir) -> void:
 	player.global_position = end_pos
 	VFXLib.breach_impact(world, end_pos)
 
-	var heal_amount = 5 if is_overclock_active else 3
+	var heal_amount = 3 if is_overclock_active else 2
 	if player.current_health < player.max_health:
 		player.current_health = min(player.max_health, player.current_health + heal_amount)
 

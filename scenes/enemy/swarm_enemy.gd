@@ -7,7 +7,7 @@ var _phase_offset: float = 0.0
 func _ready() -> void:
 	health = 2
 	speed = randf_range(185.0, 215.0)
-	attack_damage = 2
+	attack_damage = 3
 	attack_cooldown = 0.6
 	
 	_phase_offset = randf() * TAU

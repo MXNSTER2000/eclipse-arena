@@ -1,7 +1,7 @@
 class_name ChargerEnemy
 extends Enemy
 
-@export var charge_damage: int = 8
+@export var charge_damage: int = 14
 @export var charge_speed: float = 400.0
 @export var charge_distance: float = 300.0
 @export var charge_telegraph_time: float = 0.6
@@ -27,7 +27,7 @@ func _ready() -> void:
 	_sfx_generators["stun"] = func(): return ToneGen.sine_wave(0.25, 100.0)
 	health = 65
 	speed = 90
-	attack_damage = 5
+	attack_damage = 8
 	base_modulate = modulate
 
 func _physics_process(delta: float) -> void:

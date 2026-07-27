@@ -12,7 +12,7 @@ func _ready() -> void:
 	# Override base stats
 	health = 20
 	speed = 120
-	attack_damage = 4
+	attack_damage = 6
 	super._ready()
 	_sfx_generators["shoot"] = func(): return ToneGen.sweep(0.12, 800.0, 400.0)
 

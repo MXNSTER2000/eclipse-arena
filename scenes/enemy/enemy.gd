@@ -7,7 +7,7 @@ signal died(enemy_instance: Enemy)
 @export var health: int = 30
 var max_health: int = 30
 @export var speed: float = 130.0
-@export var attack_damage: int = 5
+@export var attack_damage: int = 8
 @export var attack_cooldown: float = 0.8
 @export var attack_range: float = 48.0
 @export var knockback_force: float = 380.0
