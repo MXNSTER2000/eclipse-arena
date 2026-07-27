@@ -164,7 +164,7 @@ func perform_basic_attack() -> void:
 		1:
 			damage_multiplier = 1.25
 		2:
-			damage_multiplier = 1.85
+			damage_multiplier = 1.5
 			is_finisher = true
 
 	combo_step = (combo_step + 1) % 3
