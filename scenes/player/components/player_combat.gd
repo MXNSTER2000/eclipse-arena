@@ -174,9 +174,6 @@ func perform_basic_attack() -> void:
 			player.skills.execute_breach(dash_target)
 			return
 
-	if is_instance_valid(player.skills) and player.skills.is_overclock_active:
-		player.skills.fire_cyber_wave(facing_dir)
-
 	var damage_multiplier: float = 1.0
 	var is_finisher: bool = false
 	var current_step: int = combo_step

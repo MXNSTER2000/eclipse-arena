@@ -266,8 +266,8 @@ func _get_wave_composition() -> Dictionary:
 	var result = { "total_count": 0, "group_count": 0 }
 	match level:
 		ThreatLevel.ALPHA:
-			result.total_count = randi_range(3, 4)
-			result.group_count = randi_range(1, 2)
+			result.total_count = randi_range(10, 12)
+			result.group_count = randi_range(2, 3)
 		ThreatLevel.BETA:
 			result.total_count = randi_range(4, 6)
 			result.group_count = 2

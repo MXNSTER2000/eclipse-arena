@@ -26,6 +26,10 @@ var dash_speed: float = 333.33
 @export var shuriken_cooldown: float = 10.0
 
 @export var overclock_duration: float = 6.0
+@export var overclock_shockwave_radius: float = 200.0
+@export var overclock_shockwave_interval: float = 1.0
+@export var overclock_shockwave_damage: int = 15
+@export var overclock_shockwave_knockback: float = 320.0
 
 # Skill Ranges & AoE Radii
 @export var blade_spin_radius: float = 120.0
@@ -81,6 +85,7 @@ var overclock_gauge: float = 0.0:
 		overclock_gauge_changed.emit(overclock_gauge)
 
 var overclock_active_timer: float = 0.0
+var overclock_shockwave_timer: float = 0.0
 var is_overclock_active: bool = false
 
 func _ready() -> void:
@@ -105,11 +110,16 @@ func physics_process_skills(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 
-	# Overclock active timer
 	if overclock_active_timer > 0.0:
 		overclock_active_timer -= delta
 		is_overclock_active = true
 		overclock_active_updated.emit(overclock_active_timer, overclock_duration)
+
+		overclock_shockwave_timer -= delta
+		if overclock_shockwave_timer <= 0.0:
+			overclock_shockwave_timer = overclock_shockwave_interval
+			_pulse_overclock_shockwave()
+
 		if overclock_active_timer <= 0.0:
 			is_overclock_active = false
 			VFXLib.overclock_deactivate(player)
@@ -420,6 +430,7 @@ func perform_ultimate() -> void:
 	player.movement.stop_movement_on_cast()
 	overclock_gauge = 0.0
 	overclock_active_timer = overclock_duration
+	overclock_shockwave_timer = 0.0
 	is_overclock_active = true
 	player.invincibility_timer = 0.5
 
@@ -440,6 +451,45 @@ func perform_ultimate() -> void:
 		se.shake(12.0)
 		se.trigger_ca_flash(0.5, 0.4)
 		se.show_speed_lines(8)
+
+func _pulse_overclock_shockwave() -> void:
+	if not is_instance_valid(player) or not is_instance_valid(player.get_tree()):
+		return
+
+	var center = player.global_position
+	var world = player.get_tree().current_scene
+	if not is_instance_valid(world):
+		return
+
+	var enemies = get_tree().get_nodes_in_group("enemies")
+	for enemy in enemies:
+		if is_instance_valid(enemy) and enemy is Node2D and enemy.visible:
+			var dist = center.distance_to(enemy.global_position)
+			if dist <= overclock_shockwave_radius:
+				var knock_dir = (enemy.global_position - center).normalized()
+				var base_dmg = player.scaled_player_damage(overclock_shockwave_damage)
+				var is_crit = randf() < 0.25
+				var final_dmg = base_dmg * (2 if is_crit else 1)
+				enemy.take_damage(final_dmg, is_crit, knock_dir * overclock_shockwave_knockback)
+
+				if is_instance_valid(player.bot_controller) and player.bot_controller.has_method("record_damage_dealt"):
+					player.bot_controller.record_damage_dealt(final_dmg)
+
+				if player.current_health < player.max_health:
+					var heal = int(round(final_dmg * 0.15))
+					if heal > 0:
+						player.current_health += heal
+						FloatingText.spawn(world, "+%d" % heal, player.global_position + Vector2(0, -18), FloatingText.TextType.HEAL)
+
+	VFXLib.overclock_shockwave_pulse(world, center, overclock_shockwave_radius)
+
+	if is_instance_valid(player.combat):
+		player.combat.hit_impact_occurred.emit(8.0)
+
+	var se = player.get_node_or_null("/root/ScreenEffects") as ScreenEffectsNode
+	if se:
+		se.shake(6.0)
+		se.trigger_ca_flash(0.15, 0.3)
 
 func fire_cyber_wave(dir: Vector2) -> void:
 	if is_instance_valid(player.combat):

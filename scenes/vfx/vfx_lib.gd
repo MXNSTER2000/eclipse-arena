@@ -325,6 +325,39 @@ static func _fallback_ring(world: Node, position: Vector2, color: Color, width: 
 	tween.tween_property(node, "modulate:a", 0.0, duration)
 	tween.chain().tween_callback(node.queue_free)
 
+# ── OVERCLOCK SHOCKWAVE PULSE ───────────────────────────────────────
+
+static func overclock_shockwave_pulse(world: Node, position: Vector2, radius: float = 200.0) -> void:
+	var s = _sys()
+	if s:
+		s.create_ring(world, position, radius * 0.3, 4.0, G, 0.9, 0.35, 28, false)
+		s.create_ring(world, position, radius * 0.5, 3.0, A, 0.7, 0.4, 24, false)
+		s.create_ring(world, position, radius * 0.7, 2.0, G, 0.5, 0.45, 32, false)
+		s.create_spark_burst(world, position, G, 12, false)
+	else:
+		_fallback_shockwave_rings(world, position, radius)
+
+static func _fallback_shockwave_rings(world: Node, position: Vector2, radius: float) -> void:
+	for j in 3:
+		var ring_radius = radius * (0.3 + j * 0.2)
+		var segments = 24 + j * 4
+		var pts = PackedVector2Array()
+		for i in range(segments + 1):
+			var a = i * (TAU / segments)
+			pts.append(Vector2(cos(a), sin(a)) * ring_radius)
+		var ring = Line2D.new()
+		ring.points = pts
+		ring.width = 4.0 - float(j)
+		ring.default_color = Color(G if j % 2 == 0 else A, 0.8 - j * 0.15)
+		ring.global_position = position
+		ring.top_level = true
+		world.add_child(ring)
+		var t = ring.create_tween()
+		t.set_parallel(true)
+		t.tween_property(ring, "scale", Vector2(1.6, 1.6), 0.35 + j * 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.tween_property(ring, "modulate:a", 0.0, 0.35 + j * 0.05)
+		t.chain().tween_callback(ring.queue_free)
+
 static func _fallback_parry_aura(player: Node, color: Color, radius: float, alpha: float, duration: float, segments: int) -> void:
 	var pts = PackedVector2Array()
 	for i in range(segments + 1):
