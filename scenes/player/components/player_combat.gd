@@ -200,7 +200,7 @@ func perform_basic_attack() -> void:
 		if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
 			var knock_dir = (body.global_position - player.global_position).normalized()
 			var base_dmg = player.scaled_player_damage(int(round(player.base_attack_damage * damage_multiplier)))
-			var is_crit = is_finisher or (randf() < player.crit_chance)
+			var is_crit = randf() < player.crit_chance
 			var final_dmg = base_dmg * (2 if is_crit else 1)
 
 			body.take_damage(final_dmg, is_crit, knock_dir * (380.0 if is_finisher else 240.0))
@@ -304,8 +304,8 @@ func find_executable_enemy_in_range(range_px: float = 120.0) -> Node2D:
 	var min_dist: float = range_px
 	for enemy in player.get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(enemy) and enemy.visible:
-			var max_hp = enemy.get("max_health") if "max_health" in enemy else (enemy.get("health") if "health" in enemy else 2)
-			var cur_hp = enemy.get("health") if "health" in enemy else (enemy.get("current_health") if "current_health" in enemy else 0)
+			var max_hp = enemy.max_health if "max_health" in enemy else (enemy.health if "health" in enemy else 30)
+			var cur_hp = enemy.health if "health" in enemy else 0
 			if cur_hp > 0 and (cur_hp <= maxi(1, int(round(float(max_hp) * 0.25))) or cur_hp <= 5) and max_hp > 5:
 				var dist = player.global_position.distance_to(enemy.global_position)
 				if dist < min_dist:

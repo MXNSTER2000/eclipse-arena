@@ -59,6 +59,24 @@ func _update_wave_spawn_rate() -> void:
 	else:
 		timer.wait_time = 1.8
 
+## Returns the HP scaling multiplier based on current kill count.
+## +7% per 10 kills, compounding.
+func _get_hp_scale() -> float:
+	var milestone = floori(float(enemies_defeated) / 10.0)
+	return pow(1.07, float(milestone))
+
+## Applies wave-based HP scaling to a freshly spawned enemy.
+func _apply_hp_scaling(enemy_inst: Node2D) -> void:
+	var scale_mult = _get_hp_scale()
+	if scale_mult <= 1.0:
+		return
+	if "health" in enemy_inst:
+		var base_hp = int(enemy_inst.health)
+		var scaled_hp = maxi(base_hp, int(round(float(base_hp) * scale_mult)))
+		enemy_inst.health = scaled_hp
+		if "max_health" in enemy_inst:
+			enemy_inst.max_health = scaled_hp
+
 func _get_random_spawn_pos() -> Vector2:
 	var max_x = 750.0
 	var max_y = 350.0
@@ -98,17 +116,27 @@ func _spawn_regular_enemy() -> void:
 	if chosen_scene == null:
 		chosen_scene = enemy_scene
 
-	var enemy_inst = chosen_scene.instantiate() as Node2D
-	if is_instance_valid(enemy_inst):
-		enemy_inst.global_position = _get_random_spawn_pos()
-		if "target_player" in enemy_inst:
-			enemy_inst.target_player = target_player
+	# Swarm enemies spawn in batches in late game
+	var spawn_count = 1
+	if chosen_scene == swarm_enemy_scene:
+		if enemies_defeated >= 40:
+			spawn_count = 3
+		elif enemies_defeated >= 25:
+			spawn_count = 2
 
-		if enemies_defeated >= 40 and randf() < 0.15 and enemy_inst.has_method("make_elite"):
-			enemy_inst.make_elite()
+	for _i in range(spawn_count):
+		var enemy_inst = chosen_scene.instantiate() as Node2D
+		if is_instance_valid(enemy_inst):
+			enemy_inst.global_position = _get_random_spawn_pos()
+			if "target_player" in enemy_inst:
+				enemy_inst.target_player = target_player
 
-		get_tree().current_scene.add_child(enemy_inst)
-		enemy_spawned.emit(enemy_inst)
+			if enemies_defeated >= 40 and randf() < 0.15 and enemy_inst.has_method("make_elite"):
+				enemy_inst.make_elite()
+
+			get_tree().current_scene.add_child(enemy_inst)
+			_apply_hp_scaling(enemy_inst)
+			enemy_spawned.emit(enemy_inst)
 
 func _spawn_mini_boss() -> void:
 	if mini_boss_scene == null or not is_instance_valid(target_player):
@@ -121,4 +149,5 @@ func _spawn_mini_boss() -> void:
 			boss_inst.target_player = target_player
 		active_boss = boss_inst
 		get_tree().current_scene.add_child(boss_inst)
+		_apply_hp_scaling(boss_inst)
 		boss_spawned.emit(boss_inst)

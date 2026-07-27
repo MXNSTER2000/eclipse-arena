@@ -4,7 +4,8 @@ extends CharacterBody2D
 ## Emitted when the enemy health reaches zero and dies.
 signal died(enemy_instance: Enemy)
 
-@export var health: int = 2
+@export var health: int = 30
+var max_health: int = 30
 @export var speed: float = 130.0
 @export var attack_damage: int = 5
 @export var attack_cooldown: float = 0.8
@@ -66,6 +67,7 @@ func _initialize_sfx_generators() -> void:
 
 func _ready() -> void:
 	add_to_group("enemies")
+	max_health = health
 	_initialize_sfx_generators()
 	if telegraph_indicator:
 		telegraph_indicator.visible = false
@@ -86,12 +88,8 @@ func _physics_process(delta: float) -> void:
 			target_player = players[0]
 
 	if is_instance_valid(prompt_inst):
-		var max_hp = health
-		var _max_health_check = get("max_health")
-		if _max_health_check != null:
-			max_hp = int(_max_health_check)
-		var exec_threshold = maxi(1, int(round(float(max_hp) * 0.25)))
-		if health > 0 and max_hp > 5 and health <= exec_threshold:
+		var exec_threshold = maxi(1, int(round(float(max_health) * 0.25)))
+		if health > 0 and max_health > 5 and health <= exec_threshold:
 			if prompt_inst.has_method("show_prompt"):
 				prompt_inst.show_prompt("[F]", "EXECUTE", Color(1.0, 0.2, 0.3, 1.0))
 		elif current_state == State.TELEGRAPHING:

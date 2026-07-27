@@ -10,7 +10,7 @@ var _fire_timer: float = 0.0
 
 func _ready() -> void:
 	# Override base stats
-	health = 2
+	health = 20
 	speed = 120
 	attack_damage = 4
 	super._ready()

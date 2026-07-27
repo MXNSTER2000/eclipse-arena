@@ -25,7 +25,7 @@ func _ready() -> void:
 	_sfx_generators["telegraph"] = func(): return ToneGen.sine_wave(0.6, 150.0)
 	_sfx_generators["charge"] = func(): return ToneGen.sweep(0.3, 200.0, 600.0)
 	_sfx_generators["stun"] = func(): return ToneGen.sine_wave(0.25, 100.0)
-	health = 5
+	health = 65
 	speed = 90
 	attack_damage = 5
 	base_modulate = modulate

@@ -15,8 +15,8 @@ const CYBER_ORB_SCENE = preload("res://scenes/items/cyber_orb.tscn")
 		current_health = clampi(val, 0, max_health)
 		health_changed.emit(current_health, max_health)
 
-@export var base_attack_damage: int = 35
-@export_range(0.0, 1.0, 0.01) var crit_chance: float = 0.25
+@export var base_attack_damage: int = 10
+@export_range(0.0, 1.0, 0.01) var crit_chance: float = 0.15
 
 var attack_damage_multiplier: float = 1.0
 var invincibility_timer: float = 0.0

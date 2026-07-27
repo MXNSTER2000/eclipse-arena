@@ -235,7 +235,7 @@ func try_momentum_slash() -> void:
 	player.global_position = attack_pos
 	player.combat.apply_facing_direction(move_dir)
 
-	var base_dmg = player.scaled_player_damage(35)
+	var base_dmg = player.scaled_player_damage(15)
 	var final_dmg = base_dmg * 1.5
 
 	var bodies = player.basic_attack_area.get_overlapping_bodies()
@@ -269,7 +269,7 @@ func perform_blade_spin() -> void:
 		if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
 			enemies_hit_count += 1
 			var knock_dir = (body.global_position - player.global_position).normalized()
-			var base_dmg = player.scaled_player_damage(45)
+			var base_dmg = player.scaled_player_damage(18)
 			var is_crit = (randf() < player.crit_chance)
 			var final_dmg = base_dmg * (2 if is_crit else 1)
 
@@ -331,7 +331,7 @@ func execute_breach(target_or_dir) -> void:
 
 	blade_spin_cooldown_timer = maxf(0.0, blade_spin_cooldown_timer - 1.0)
 
-	var base_dmg = player.scaled_player_damage(60)
+	var base_dmg = player.scaled_player_damage(30)
 	var final_dmg = base_dmg * 2
 
 	var heal_label = "%d INTEGRITY" % heal_amount
@@ -390,7 +390,7 @@ func fire_cyber_wave(dir: Vector2) -> void:
 		if is_instance_valid(wave_inst):
 			wave_inst.global_position = player.global_position + dir * cyber_wave_spawn_offset
 			if wave_inst.has_method("setup"):
-				wave_inst.setup(dir, player.scaled_player_damage(45), player)
+				wave_inst.setup(dir, player.scaled_player_damage(20), player)
 			player.get_tree().current_scene.add_child(wave_inst)
 
 # â”€â”€â”€ OVERCLOCK CELL (formerly Energy Orb) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

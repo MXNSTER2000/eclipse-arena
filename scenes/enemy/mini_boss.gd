@@ -7,15 +7,14 @@ signal boss_defeated
 enum BossState { WALKING, SLAM_WINDUP, SLAMMING, SUMMONING, BARRAGE, COOLDOWN }
 var current_boss_state: BossState = BossState.WALKING
 
-var slam_damage: int = 12
+var slam_damage: int = 18
 var slam_radius: float = 120.0
 var slam_range: float = 100.0
 
-var barrage_damage: int = 4
+var barrage_damage: int = 8
 var barrage_count: int = 8
 
-var summon_count: int = 3
-var max_health: int = 25
+var summon_count: int = 4
 var is_berserk: bool = false
 
 var ability_cooldown: float = 3.0
@@ -38,6 +37,7 @@ func _ready() -> void:
 	_sfx_generators["slam"] = func(): return ToneGen.noise_burst(0.15, 22050)
 	_sfx_generators["summon"] = func(): return ToneGen.sweep(0.3, 400.0, 800.0)
 	_sfx_generators["barrage"] = func(): return ToneGen.saw_wave(0.3, 300.0)
+	max_health = 300
 	health = max_health
 	speed = 60.0
 	attack_damage = 10
