@@ -15,7 +15,16 @@ signal hit_impact_occurred(intensity: float)
 @onready var player: Player = owner as Player
 
 # Basic Attack State
-var is_attacking: bool = false
+var is_attacking: bool:
+	get:
+		return is_instance_valid(player) and player.current_state == Player.State.ATTACKING
+	set(val):
+		if not is_instance_valid(player): return
+		if val:
+			player.change_state(Player.State.ATTACKING)
+		elif player.current_state == Player.State.ATTACKING:
+			player.change_state(Player.State.IDLE)
+
 var attack_timer: float = 0.0
 var attack_cooldown_timer: float = 0.0
 var combo_step: int = 0
@@ -23,7 +32,16 @@ var combo_reset_timer: float = 0.0
 var attack_facing_direction: Vector2 = Vector2.RIGHT
 
 # Parry & Guard State
-var is_parrying: bool = false
+var is_parrying: bool:
+	get:
+		return is_instance_valid(player) and player.current_state == Player.State.PARRYING
+	set(val):
+		if not is_instance_valid(player): return
+		if val:
+			player.change_state(Player.State.PARRYING)
+		elif player.current_state == Player.State.PARRYING:
+			player.change_state(Player.State.IDLE)
+
 var is_parrying_successful: bool = false
 var parry_window_timer: float = 0.0
 var parry_cooldown_timer: float = 0.0
@@ -318,6 +336,7 @@ func perform_execution(target: Node2D) -> void:
 		return
 
 	player.movement.stop_movement_on_cast()
+	player.change_state(Player.State.EXECUTING)
 	player.invincibility_timer = 0.6
 
 	player.global_position = target.global_position - (target.global_position - player.global_position).normalized() * 16.0
@@ -342,6 +361,12 @@ func perform_execution(target: Node2D) -> void:
 				var fear_dir = (enemy.global_position - player.global_position).normalized()
 				if enemy.has_method("apply_stun"):
 					enemy.apply_stun(1.0, fear_dir * 400.0)
+
+	var exec_timer = player.get_tree().create_timer(0.6)
+	exec_timer.timeout.connect(func():
+		if is_instance_valid(player) and player.current_state == Player.State.EXECUTING:
+			player.change_state(Player.State.IDLE)
+	)
 
 func register_combo_hit(amount: int = 1) -> void:
 	combo_count += amount

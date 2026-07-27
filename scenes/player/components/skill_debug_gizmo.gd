@@ -30,6 +30,35 @@ func _draw() -> void:
 	if is_instance_valid(player.combat) and player.combat.attack_facing_direction != Vector2.ZERO:
 		facing_dir = player.combat.attack_facing_direction.normalized()
 
+	# 0. Player FSM State Machine Display
+	var state_name = "UNKNOWN"
+	var state_color = Color(0.9, 0.9, 0.95, 1.0)
+	if "current_state" in player:
+		match player.current_state:
+			Player.State.IDLE:
+				state_name = "IDLE"
+				state_color = Color(0.7, 0.9, 1.0, 0.95)
+			Player.State.MOVING:
+				state_name = "MOVING"
+				state_color = Color(0.2, 1.0, 0.5, 0.95)
+			Player.State.ATTACKING:
+				state_name = "ATTACKING"
+				state_color = Color(1.0, 0.3, 0.3, 0.95)
+			Player.State.DASHING:
+				state_name = "DASHING"
+				state_color = Color(0.0, 0.95, 1.0, 0.95)
+			Player.State.PARRYING:
+				state_name = "PARRYING"
+				state_color = Color(1.0, 0.85, 0.1, 0.95)
+			Player.State.EXECUTING:
+				state_name = "EXECUTING"
+				state_color = Color(1.0, 0.2, 0.85, 0.95)
+			Player.State.STUNNED:
+				state_name = "STUNNED"
+				state_color = Color(0.6, 0.6, 0.6, 0.95)
+
+	_draw_debug_label("FSM STATE: %s" % state_name, Vector2(-45, -55), state_color)
+
 	# 1. Blade Spin Radius (Cyan Isometric Ellipse)
 	if is_instance_valid(player.skills):
 		var spin_r = player.skills.blade_spin_radius

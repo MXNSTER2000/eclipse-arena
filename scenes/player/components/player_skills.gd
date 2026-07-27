@@ -49,7 +49,15 @@ var current_dash_charges: int = 3:
 		dash_charges_updated.emit(current_dash_charges, max_dash_charges, dash_recharge_timer / dash_recharge_time)
 
 var dash_recharge_timer: float = 0.0
-var is_dashing: bool = false
+var is_dashing: bool:
+	get:
+		return is_instance_valid(player) and player.current_state == Player.State.DASHING
+	set(val):
+		if not is_instance_valid(player): return
+		if val:
+			player.change_state(Player.State.DASHING)
+		elif player.current_state == Player.State.DASHING:
+			player.change_state(Player.State.IDLE)
 var dash_timer: float = 0.0
 var dash_direction: Vector2 = Vector2.RIGHT
 var trail_spawn_timer: float = 0.0

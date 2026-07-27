@@ -5,6 +5,11 @@ extends CharacterBody2D
 signal health_changed(current_health: int, max_health: int)
 ## Emitted when player health reaches zero.
 signal player_died
+## Emitted whenever player state changes.
+signal state_changed(old_state: int, new_state: int)
+
+enum State { IDLE, MOVING, ATTACKING, DASHING, PARRYING, EXECUTING, STUNNED }
+var current_state: State = State.IDLE
 
 const CYBER_WAVE_SCENE = preload("res://scenes/items/cyber_wave.tscn")
 const CYBER_ORB_SCENE = preload("res://scenes/items/cyber_orb.tscn")
@@ -48,9 +53,28 @@ var is_interacting: bool = false:
 	set(val):
 		is_interacting = val
 		if val:
+			change_state(State.STUNNED)
 			velocity = Vector2.ZERO
 			if is_instance_valid(movement) and movement.has_method("stop_movement_on_cast"):
 				movement.stop_movement_on_cast()
+		elif current_state == State.STUNNED:
+			change_state(State.IDLE)
+
+func change_state(new_state: State) -> bool:
+	if current_state == new_state:
+		return true
+
+	# Executing state cannot be interrupted until finished
+	if current_state == State.EXECUTING and new_state != State.IDLE:
+		return false
+
+	var old = current_state
+	current_state = new_state
+	state_changed.emit(old, new_state)
+	return true
+
+func is_busy() -> bool:
+	return current_state in [State.ATTACKING, State.DASHING, State.PARRYING, State.EXECUTING, State.STUNNED] or is_interacting
 
 func _ready() -> void:
 	add_to_group("player")
@@ -122,10 +146,10 @@ func _physics_process(delta: float) -> void:
 		movement.physics_process_movement(delta)
 
 func take_damage(amount: int, knockback_vector: Vector2 = Vector2.ZERO, attacker_source = null) -> bool:
-	if (is_instance_valid(skills) and skills.is_dashing) or invincibility_timer > 0.0:
+	if current_state in [State.DASHING, State.EXECUTING] or invincibility_timer > 0.0:
 		return false
 
-	if is_instance_valid(combat) and combat.is_parrying and combat.parry_window_timer > 0.0:
+	if current_state == State.PARRYING and is_instance_valid(combat) and combat.parry_window_timer > 0.0:
 		combat.execute_perfect_parry(attacker_source)
 		return false
 

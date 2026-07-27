@@ -108,10 +108,14 @@ func physics_process_movement(delta: float) -> void:
 				target_velocity *= speed_scale
 				effective_accel = lerp(accel * brake_force, accel, speed_scale)
 			player.velocity = player.velocity.move_toward(target_velocity, effective_accel * delta)
-	else:
-		player.velocity = player.velocity.move_toward(Vector2.ZERO, accel * delta)
-
 	player.move_and_slide()
+
+	# State FSM update for Idle / Moving
+	if not player.is_busy():
+		if player.velocity.length_squared() > 25.0:
+			player.change_state(Player.State.MOVING)
+		else:
+			player.change_state(Player.State.IDLE)
 
 func set_move_target(target_pos: Vector2) -> void:
 	target_move_position = target_pos
@@ -158,8 +162,4 @@ func stop_movement_on_cast() -> void:
 func _is_player_busy() -> bool:
 	if not is_instance_valid(player):
 		return false
-	var interacting = player.is_interacting
-	var dashing = player.skills.is_dashing if is_instance_valid(player.skills) else false
-	var attacking = player.combat.is_attacking if is_instance_valid(player.combat) else false
-	var parrying = player.combat.is_parrying if is_instance_valid(player.combat) else false
-	return interacting or dashing or attacking or parrying
+	return player.is_busy()
