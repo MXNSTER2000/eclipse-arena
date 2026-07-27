@@ -163,6 +163,11 @@ func perform_basic_attack() -> void:
 
 	apply_facing_direction(facing_dir)
 
+	var exec_target = find_executable_enemy_in_range(execution_range)
+	if is_instance_valid(exec_target):
+		perform_execution(exec_target)
+		return
+
 	if is_instance_valid(player.skills) and player.skills.dagger_marks > 0:
 		var dash_target = _find_nearest_target_in_range(player.skills.enhanced_dash_target_range)
 		if is_instance_valid(dash_target):
@@ -231,10 +236,6 @@ func perform_basic_attack() -> void:
 			if is_instance_valid(player.bot_controller) and player.bot_controller.has_method("record_damage_dealt"):
 				player.bot_controller.record_damage_dealt(final_dmg)
 
-			if is_finisher and combo_tier >= 3 and player.current_health < player.max_health:
-				player.current_health = min(player.max_health, player.current_health + 1)
-				FloatingText.spawn(player.get_tree().current_scene, "+1 HP", player.global_position + Vector2(0, -18), FloatingText.TextType.HEAL)
-
 			if is_instance_valid(player.skills) and player.skills.is_overclock_active and player.current_health < player.max_health:
 				var heal = int(round(final_dmg * 0.15))
 				if heal > 0:
@@ -267,11 +268,6 @@ func perform_parry() -> void:
 	if is_instance_valid(player.skills) and player.skills.is_dashing:
 		return
 	if is_parrying or parry_cooldown_timer > 0.0 or parry_punish_timer > 0.0:
-		return
-
-	var exec_target = find_executable_enemy_in_range(execution_range)
-	if is_instance_valid(exec_target):
-		perform_execution(exec_target)
 		return
 
 	player.movement.stop_movement_on_cast()
@@ -373,6 +369,12 @@ func register_combo_hit(amount: int = 1) -> void:
 	combo_timer = 3.5
 	update_combo_tier(combo_count)
 
+	if is_instance_valid(player) and is_instance_valid(player.skills):
+		player.skills.overclock_gauge += 0.02
+
+		if combo_tier >= 3:
+			player.skills.dagger_marks = min(player.skills.max_dagger_marks, player.skills.dagger_marks + 1)
+
 func update_combo_tier(count: int) -> void:
 	combo_count = count
 	var old_tier = combo_tier
@@ -397,15 +399,18 @@ func update_combo_tier(count: int) -> void:
 		match combo_tier:
 			1: banner = "REDLINE ACTIVE! (+15% SPEED)"
 			2: banner = "FRENZY! (+20% ATK SPEED)"
-			3: banner = "BLOODLUST! (LIFESTEAL PER HIT)"
-			4: banner = "OVERDRIVE! (-30% SKILL CD)"
-			5: banner = "UNTOUCHABLE! (INVINCIBILITY ON KILL)"
+			3: banner = "BLOODLUST! (+1 TAG PER KILL)"
+			4: banner = "OVERDRIVE! (50% SKILL CD)"
+			5: banner = "UNTOUCHABLE! (FULL MARKS + INVINCIBILITY)"
 		FloatingText.spawn(player.get_tree().current_scene, banner, player.global_position + Vector2(0, -36), FloatingText.TextType.MARK_DASH)
 		if is_instance_valid(player) and is_instance_valid(player.skills):
 			player.skills.add_combo_gauge_burst(combo_tier)
 
+			if combo_tier == 5:
+				player.skills.dagger_marks = player.skills.max_dagger_marks
+
 	if combo_tier == 5:
-		player.invincibility_timer = maxf(player.invincibility_timer, 0.1)
+		player.invincibility_timer = maxf(player.invincibility_timer, 0.5)
 
 func _find_nearest_target_in_range(range_px: float = 280.0) -> Node2D:
 	var nearest: Node2D = null

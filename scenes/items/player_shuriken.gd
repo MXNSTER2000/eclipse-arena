@@ -2,7 +2,7 @@ class_name PlayerShuriken
 extends Area2D
 
 @export var speed: float = 650.0
-@export var damage: int = 20
+@export var damage: int = 14
 @export var max_range: float = 450.0
 
 var direction: Vector2 = Vector2.RIGHT

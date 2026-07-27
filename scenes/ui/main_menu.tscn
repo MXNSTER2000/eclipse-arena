@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://ckgetxrf7bg8u"]
 
-[ext_resource type="Script" path="res://scenes/ui/main_menu.gd" id="1_main_menu_script"]
-[ext_resource type="PackedScene" path="res://scenes/ui/settings_menu.tscn" id="2_settings_menu_scene"]
+[ext_resource type="Script" uid="uid://22ldbv3nm6j3" path="res://scenes/ui/main_menu.gd" id="1_main_menu_script"]
+[ext_resource type="PackedScene" uid="uid://d11af0x628x1p" path="res://scenes/ui/settings_menu.tscn" id="2_settings_menu_scene"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sl1te"]
 
@@ -92,9 +92,9 @@ offset_right = 80.0
 offset_bottom = 250.0
 theme_override_constants/separation = 8
 
-[node name="ContinueButton" type="Button" parent="Content/PlaySubMenu"]
+[node name="ContinueButton" type="Button" parent="Content/PlaySubMenu" unique_id=1648210337]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.5, 1.0, 0.6, 1)
+theme_override_colors/font_color = Color(0.5, 1, 0.6, 1)
 theme_override_font_sizes/font_size = 22
 text = "> CONTINUE"
 
@@ -112,7 +112,7 @@ text = "TRAINING"
 
 [node name="SandboxButton" type="Button" parent="Content/PlaySubMenu" unique_id=982341872]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.0, 0.9, 1.0, 1)
+theme_override_colors/font_color = Color(0, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 22
 text = "FEATURE SANDBOX"
 
@@ -122,10 +122,9 @@ theme_override_colors/font_color = Color(0.65, 0.65, 0.7, 1)
 theme_override_font_sizes/font_size = 18
 text = "BACK"
 
-[node name="ConfirmPanel" type="ColorRect" parent="."]
+[node name="ConfirmPanel" type="ColorRect" parent="." unique_id=1420332143]
 visible = false
 layout_mode = 0
-anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
@@ -134,10 +133,10 @@ offset_left = -200.0
 offset_top = -80.0
 offset_right = 200.0
 offset_bottom = 80.0
-color = Color(0.04, 0.04, 0.1, 0.95)
 mouse_filter = 2
+color = Color(0.04, 0.04, 0.1, 0.95)
 
-[node name="ConfirmLabel" type="Label" parent="ConfirmPanel"]
+[node name="ConfirmLabel" type="Label" parent="ConfirmPanel" unique_id=944653555]
 layout_mode = 0
 offset_left = 24.0
 offset_top = 24.0
@@ -147,17 +146,17 @@ theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
 theme_override_font_sizes/font_size = 18
 text = "WARNING: This will erase your saved campaign progress. Continue?"
 
-[node name="ConfirmButton" type="Button" parent="ConfirmPanel"]
+[node name="ConfirmButton" type="Button" parent="ConfirmPanel" unique_id=1018851421]
 layout_mode = 0
 offset_left = 24.0
 offset_top = 80.0
 offset_right = 192.0
 offset_bottom = 116.0
-theme_override_colors/font_color = Color(1.0, 0.3, 0.3, 1)
+theme_override_colors/font_color = Color(1, 0.3, 0.3, 1)
 theme_override_font_sizes/font_size = 20
 text = "CONFIRM"
 
-[node name="CancelButton" type="Button" parent="ConfirmPanel"]
+[node name="CancelButton" type="Button" parent="ConfirmPanel" unique_id=1395673993]
 layout_mode = 0
 offset_left = 208.0
 offset_top = 80.0
@@ -169,5 +168,5 @@ text = "CANCEL"
 
 [node name="Animator" type="AnimationPlayer" parent="." unique_id=791664188]
 
-[node name="SettingsMenu" parent="." instance=ExtResource("2_settings_menu_scene")]
-visible = false
+[node name="SettingsMenu" parent="." unique_id=79630365 instance=ExtResource("2_settings_menu_scene")]
+layout_mode = 1

@@ -168,6 +168,7 @@ Handles WASD + click-to-move + analog input.
 - Continuous left-click hold untuk attack beruntun
 - Auto-lock: mencari musuh dalam 300px, magnet step 24px
 - Jika ada Tag (dagger marks) dan musuh dalam range → auto-trigger Breach (Enhanced Dash Slash)
+- Jika musuh ≤25% HP → auto-trigger Execution (prioritas di atas Breach)
 - Attack speed overclock: cooldown/durasi 60%
 - Attack speed Frenzy (tier = 2): 80%
 - Hitstop finisher: time scale 0.35 → ramp ke 1.0 dalam 0.08s
@@ -178,10 +179,11 @@ Handles WASD + click-to-move + analog input.
 - Perfect parry: stun 1.0s ke musuh radius 180px + knockback 350px
 - Hadiah perfect parry: +1 Dagger Mark
 - Cooldown: 0.6s, punish window: 0.3s
-- Exec override: tekan F saat musuh di execution range → langsung eksekusi
+- **F = parry 100% — execution tidak mengganggu parry**
 
 #### Execution:
 - Threshold: musuh ≤ 25% HP
+- Trigger: **Basic attack** ke musuh dalam range
 - Damage: 999 (instant kill)
 - Loot: drop Cyber Orb (50% Health / 50% Energy)
 - Fear efek: radius 220px, stun 1.0s ke musuh lain
@@ -192,9 +194,9 @@ Handles WASD + click-to-move + analog input.
 | 0 | - | 0 | - |
 | 1 | Flow | 5 | +15% speed |
 | 2 | Frenzy | 10 | -20% attack duration |
-| 3 | Bloodlust | 15 | Finisher heal +1 HP |
-| 4 | Overdrive | 25 | -30% skill cooldown (1.3x regen) |
-| 5 | Untouchable | 50 | invincibility 0.1s per kill |
+| 3 | Bloodlust | 15 | +1 Dagger Mark on kill |
+| 4 | Overdrive | 25 | Skill cooldowns -50% (2x regen) |
+| 5 | Untouchable | 50 | full Dagger Marks + 0.5s invincibility per kill |
 
 #### Overclock Lifesteal:
 - Selama Overclock aktif: 15% lifesteal dari semua damage
@@ -214,7 +216,7 @@ Handles WASD + click-to-move + analog input.
 | `dash_decel_power` | 1.5 | Kurva deselerasi dash |
 | `max_dagger_marks` | 3 | Maksimal dagger marks |
 | `blade_spin_cooldown` | 5.0s | Cooldown Blade Spin |
-| `shuriken_cooldown` | 8.0s | Cooldown Eclipse Shuriken |
+| `shuriken_cooldown` | 10.0s | Cooldown Eclipse Shuriken |
 | `overclock_duration` | 6.0s | Durasi mode Overclock |
 | `blade_spin_radius` | 120.0 | Radius damage Blade Spin |
 | `enhanced_dash_target_range` | 120.0 | Range auto-target enhanced dash |
@@ -222,8 +224,8 @@ Handles WASD + click-to-move + analog input.
 | `momentum_slash_step_distance` | 36.0 | Step distance momentum slash |
 | `momentum_slash_knockback` | 360.0 | Knockback momentum slash |
 | `cyber_wave_spawn_offset` | 20.0 | Offset spawn cyber wave |
-| `overclock_cell_fill` | 0.15 | Overclock gauge fill per cell pickup (15%) |
-| `combo_gauge_burst` | [0, 0.05, 0.05, 0.08, 0.08, 0.10] | Gauge burst per combo tier |
+| `overclock_cell_fill` | 0.25 | Overclock gauge fill per cell pickup (25%) |
+| `combo_gauge_burst` | [0, 0.10, 0.10, 0.16, 0.16, 0.20] | Gauge burst per combo tier |
 
 #### Dash:
 - 3 charges, recharge 2s per charge
@@ -240,9 +242,9 @@ Handles WASD + click-to-move + analog input.
 - Cooldown refund via Breach: -1.0s
 
 #### Eclipse Shuriken:
-- Cooldown: 8s, dipercepat 1.3x saat Overdrive (tier = 4)
+- Cooldown: 10s, dipercepat 2x saat Overdrive (tier = 4)
 - Menembak 5-7 shuriken dalam fan arc (40° normal / 50° overclock)
-- Shuriken stats: speed 650, damage 20, max_range 450
+- Shuriken stats: speed 650, damage 14, max_range 450
 - Crit chance: 15% normal, 25% overclock
 - Overclock lifesteal: 15%
 
@@ -254,17 +256,19 @@ Handles WASD + click-to-move + analog input.
 - Auto-trigger dari basic attack jika ada tag dan musuh dalam range
 
 #### Momentum Slash:
-- Basic attack saat dash → step 36px + knockback 360px
+- Basic attack saat dash → step 36px + stun (0.15s) + knockback 360px
 - Tidak konsumsi Dagger Marks
+- **Stun only — tidak ada damage**
 
 #### Overclock Gauge (Resource System):
 
-Menggantikan cooldown ultimate. Gauge diisi dari dua sumber:
+Menggantikan cooldown ultimate. Gauge diisi dari tiga sumber:
 
 | Source | Trigger | Fill Amount |
 |--------|---------|-------------|
-| **Overclock Cell** (Energy Orb) | Pickup orb | ~15% gauge |
-| **Combo threshold** | Mencapai combo milestone | 5-10% tergantung tier |
+| **Overclock Cell** (Energy Orb) | Pickup orb | ~25% gauge |
+| **Combo threshold** | Mencapai combo milestone | 10-20% tergantung tier |
+| **Kill** | Setiap kill | 2% gauge |
 
 - Overclock activation: gauge ≥ 100%, tekan `KEY_4` / `E`
 - Cooldown: tidak ada — hanya perlu mengisi gauge kembali

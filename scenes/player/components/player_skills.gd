@@ -23,7 +23,7 @@ var dash_speed: float = 333.33
 
 @export var max_dagger_marks: int = 3
 @export var blade_spin_cooldown: float = 5.0
-@export var shuriken_cooldown: float = 8.0
+@export var shuriken_cooldown: float = 10.0
 
 @export var overclock_duration: float = 6.0
 
@@ -36,9 +36,9 @@ var dash_speed: float = 333.33
 @export var cyber_wave_spawn_offset: float = 20.0
 
 # Overclock Cell fill (15% per pickup)
-@export var overclock_cell_fill: float = 0.15
+@export var overclock_cell_fill: float = 0.25
 # Combo threshold burst amounts per tier
-@export var combo_gauge_burst: Array[float] = [0.0, 0.05, 0.05, 0.08, 0.08, 0.10]
+@export var combo_gauge_burst: Array[float] = [0.0, 0.10, 0.10, 0.16, 0.16, 0.20]
 
 @onready var player: Player = owner as Player
 
@@ -136,17 +136,17 @@ func physics_process_skills(delta: float) -> void:
 	else:
 		dash_charges_updated.emit(current_dash_charges, max_dash_charges, 1.0)
 
-	# Blade Spin Cooldown (accelerated by Overdrive - Combo Tier >= 4)
+	# Blade Spin Cooldown (accelerated by Overdrive - Combo Tier >= 4: 50% CD)
 	if blade_spin_cooldown_timer > 0.0:
-		var cd_mult: float = 1.30 if (is_instance_valid(player.combat) and player.combat.combo_tier >= 4) else 1.0
+		var cd_mult: float = 2.0 if (is_instance_valid(player.combat) and player.combat.combo_tier >= 4) else 1.0
 		blade_spin_cooldown_timer = maxf(0.0, blade_spin_cooldown_timer - delta * cd_mult)
 		blade_spin_cooldown_updated.emit(blade_spin_cooldown_timer, blade_spin_cooldown)
 	else:
 		blade_spin_cooldown_updated.emit(0.0, blade_spin_cooldown)
 
-	# Eclipse Shuriken Cooldown
+	# Eclipse Shuriken Cooldown (accelerated by Overdrive)
 	if shuriken_cooldown_timer > 0.0:
-		var cd_mult: float = 1.30 if (is_instance_valid(player.combat) and player.combat.combo_tier >= 4) else 1.0
+		var cd_mult: float = 2.0 if (is_instance_valid(player.combat) and player.combat.combo_tier >= 4) else 1.0
 		shuriken_cooldown_timer = maxf(0.0, shuriken_cooldown_timer - delta * cd_mult)
 		shuriken_cooldown_updated.emit(shuriken_cooldown_timer, shuriken_cooldown)
 	else:
@@ -257,14 +257,12 @@ func try_momentum_slash() -> void:
 	player.global_position = attack_pos
 	player.combat.apply_facing_direction(move_dir)
 
-	var base_dmg = player.scaled_player_damage(8)
-	var final_dmg = base_dmg * 1.5
-
 	var bodies = player.basic_attack_area.get_overlapping_bodies()
 	for body in bodies:
 		if body is Enemy or (body.is_in_group("enemies") and body.has_method("take_damage")):
 			var knock_dir = (body.global_position - player.global_position).normalized()
-			body.take_damage(final_dmg, false, knock_dir * momentum_slash_knockback)
+			if body.has_method("apply_stun"):
+				body.apply_stun(0.15, knock_dir * momentum_slash_knockback)
 
 	player.basic_attack_area.visible = true
 	player.basic_attack_area.modulate = Color(1.0, 1.0, 1.0, 0.95)
@@ -342,7 +340,7 @@ func perform_eclipse_shuriken() -> void:
 		var dir = Vector2(cos(angle), sin(angle))
 		var shuriken = ShurikenScript.new()
 		shuriken.global_position = player.global_position + dir * 18.0
-		var base_dmg = player.scaled_player_damage(20)
+		var base_dmg = player.scaled_player_damage(14)
 		shuriken.setup(dir, base_dmg, player, is_overclock_active)
 		player.get_tree().current_scene.add_child(shuriken)
 
