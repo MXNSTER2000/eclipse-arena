@@ -4,6 +4,7 @@ extends Node
 signal dash_charges_updated(current_charges: int, max_charges: int, recharge_progress: float)
 signal dagger_marks_changed(current_marks: int, max_marks: int)
 signal blade_spin_cooldown_updated(current_cooldown: float, max_cooldown: float)
+signal shuriken_cooldown_updated(current_cooldown: float, max_cooldown: float)
 signal overclock_gauge_changed(gauge: float)
 signal overclock_active_updated(active_time_left: float, duration: float)
 
@@ -22,6 +23,7 @@ var dash_speed: float = 333.33
 
 @export var max_dagger_marks: int = 3
 @export var blade_spin_cooldown: float = 5.0
+@export var shuriken_cooldown: float = 8.0
 
 @export var overclock_duration: float = 6.0
 
@@ -62,6 +64,7 @@ var dagger_marks: int = 0:
 			player.update_charge_visuals()
 
 var blade_spin_cooldown_timer: float = 0.0
+var shuriken_cooldown_timer: float = 0.0
 
 # Overclock Gauge & State
 var overclock_gauge: float = 0.0:
@@ -83,6 +86,9 @@ func handle_unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("skill_blade_spin") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_2):
 		if not is_dashing and blade_spin_cooldown_timer <= 0.0:
 			perform_blade_spin()
+	elif event.is_action_pressed("skill_shuriken") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_3):
+		if not is_dashing and shuriken_cooldown_timer <= 0.0:
+			perform_eclipse_shuriken()
 	elif event.is_action_pressed("skill_nova") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_4):
 		if not is_dashing and overclock_gauge >= 1.0 and not is_overclock_active:
 			perform_ultimate()
@@ -129,6 +135,14 @@ func physics_process_skills(delta: float) -> void:
 		blade_spin_cooldown_updated.emit(blade_spin_cooldown_timer, blade_spin_cooldown)
 	else:
 		blade_spin_cooldown_updated.emit(0.0, blade_spin_cooldown)
+
+	# Eclipse Shuriken Cooldown
+	if shuriken_cooldown_timer > 0.0:
+		var cd_mult: float = 1.30 if (is_instance_valid(player.combat) and player.combat.combo_tier >= 4) else 1.0
+		shuriken_cooldown_timer = maxf(0.0, shuriken_cooldown_timer - delta * cd_mult)
+		shuriken_cooldown_updated.emit(shuriken_cooldown_timer, shuriken_cooldown)
+	else:
+		shuriken_cooldown_updated.emit(0.0, shuriken_cooldown)
 
 	if is_dashing:
 		_process_dash(delta)
@@ -290,6 +304,45 @@ func perform_blade_spin() -> void:
 		VFXLib.blade_spin_overclock(player.blade_spin_area)
 	else:
 		VFXLib.blade_spin_aoe(player.blade_spin_area)
+
+# ─── ECLIPSE SHURIKEN ───────────────────────────────────────────────────────
+
+func perform_eclipse_shuriken() -> void:
+	if shuriken_cooldown_timer > 0.0:
+		return
+
+	player.movement.stop_movement_on_cast()
+	shuriken_cooldown_timer = shuriken_cooldown
+
+	var mouse_pos = player.get_global_mouse_position()
+	var base_dir = (mouse_pos - player.global_position).normalized()
+	if base_dir == Vector2.ZERO:
+		base_dir = Vector2.RIGHT
+
+	player.combat.apply_facing_direction(base_dir)
+
+	var count = 7 if is_overclock_active else 5
+	var total_arc_deg = 50.0 if is_overclock_active else 40.0
+	var total_arc_rad = deg_to_rad(total_arc_deg)
+	var angle_step = total_arc_rad / float(count - 1) if count > 1 else 0.0
+	var start_angle = base_dir.angle() - (total_arc_rad / 2.0)
+
+	var ShurikenScript = preload("res://scenes/items/player_shuriken.gd")
+
+	for i in range(count):
+		var angle = start_angle + (i * angle_step)
+		var dir = Vector2(cos(angle), sin(angle))
+		var shuriken = ShurikenScript.new()
+		shuriken.global_position = player.global_position + dir * 18.0
+		var base_dmg = player.scaled_player_damage(20)
+		shuriken.setup(dir, base_dmg, player, is_overclock_active)
+		player.get_tree().current_scene.add_child(shuriken)
+
+	if is_instance_valid(player.combat):
+		player.combat.hit_impact_occurred.emit(14.0)
+	player.apply_hitstop(0.03)
+
+	FloatingText.spawn(player.get_tree().current_scene, "ECLIPSE SHURIKEN!", player.global_position + Vector2(0, -34), FloatingText.TextType.MARK_DASH)
 
 # â”€â”€â”€ BREACH (formerly Enhanced Dash Slash) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 

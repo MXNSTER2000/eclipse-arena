@@ -25,6 +25,7 @@ var custom_keybindings: Dictionary = {
 	"move_down": KEY_S,
 	"dash": KEY_1,
 	"skill_blade_spin": KEY_2,
+	"skill_shuriken": KEY_3,
 	"parry": KEY_F,
 	"skill_nova": KEY_4
 }
@@ -98,6 +99,7 @@ func reset_to_defaults() -> void:
 		"move_down": KEY_S,
 		"dash": KEY_1,
 		"skill_blade_spin": KEY_2,
+		"skill_shuriken": KEY_3,
 		"parry": KEY_F,
 		"skill_nova": KEY_4
 	}

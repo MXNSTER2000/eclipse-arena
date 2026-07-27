@@ -16,6 +16,10 @@ extends CanvasLayer
 @onready var spin_cd_overlay: ColorRect = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownOverlay") as ColorRect
 @onready var spin_cd_label: Label = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotBladeSpin/SpinCooldownLabel") as Label
 
+@onready var slot_shuriken: Control = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotShuriken") as Control
+@onready var shuriken_cd_overlay: ColorRect = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotShuriken/ShurikenCooldownOverlay") as ColorRect
+@onready var shuriken_cd_label: Label = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotShuriken/ShurikenCooldownLabel") as Label
+
 @onready var slot_ult: Control = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate") as Control
 @onready var ult_cd_overlay: ColorRect = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate/UltCooldownOverlay") as ColorRect
 @onready var ult_cd_label: Label = get_node_or_null("Control/DotaConsole/Margin/VBox/BottomRow/CenterSkills/SlotUltimate/UltCooldownLabel") as Label
@@ -61,12 +65,14 @@ const TIER_FONT_SIZES := [14, 16, 18, 20, 22, 24]
 const SLOT_KEYBINDS := {
 	"SlotDash": "1",
 	"SlotBladeSpin": "2",
-	"SlotUltimate": "3",
+	"SlotShuriken": "3",
+	"SlotUltimate": "4",
 }
 
 const SLOT_BORDER_COLORS := {
 	"SlotDash": Color(0.0, 0.85, 1.0, 0.8),
 	"SlotBladeSpin": Color(1.0, 0.55, 0.1, 0.8),
+	"SlotShuriken": Color(0.75, 0.25, 1.0, 0.9),
 	"SlotUltimate": Color(1.0, 0.85, 0.0, 0.9),
 }
 
@@ -279,7 +285,8 @@ func _stop_low_hp_pulse() -> void:
 func _setup_keybind_labels() -> void:
 	_add_keybind_label(slot_dash, "1")
 	_add_keybind_label(slot_spin, "2")
-	_add_keybind_label(slot_ult, "3")
+	_add_keybind_label(slot_shuriken, "3")
+	_add_keybind_label(slot_ult, "4")
 
 
 func _add_keybind_label(slot: Control, key: String) -> void:
@@ -726,6 +733,7 @@ func bind_player(player: Player) -> void:
 		player.skills.dash_charges_updated.connect(update_dash)
 		player.skills.dagger_marks_changed.connect(update_dagger_marks)
 		player.skills.blade_spin_cooldown_updated.connect(update_spin)
+		player.skills.shuriken_cooldown_updated.connect(update_shuriken)
 		player.skills.overclock_gauge_changed.connect(update_overclock_gauge)
 		player.skills.overclock_active_updated.connect(update_overclock_active)
 		update_dagger_marks(player.skills.dagger_marks, player.skills.max_dagger_marks)
@@ -795,6 +803,20 @@ func update_spin(current: float, max_val: float) -> void:
 		spin_cd_overlay.anchor_top = (current / max_val) if max_val > 0.0 else 0.0
 		if was_visible and not spin_cd_overlay.visible:
 			_flash_skill_slot(slot_spin)
+
+
+func update_shuriken(current: float, max_val: float) -> void:
+	if shuriken_cd_label:
+		if current > 0.0:
+			shuriken_cd_label.text = "%.1fs" % current
+		else:
+			shuriken_cd_label.text = ""
+	if is_instance_valid(shuriken_cd_overlay):
+		var was_visible = shuriken_cd_overlay.visible
+		shuriken_cd_overlay.visible = (current > 0.0)
+		shuriken_cd_overlay.anchor_top = (current / max_val) if max_val > 0.0 else 0.0
+		if was_visible and not shuriken_cd_overlay.visible:
+			_flash_skill_slot(slot_shuriken)
 
 
 func update_score(score: int) -> void:

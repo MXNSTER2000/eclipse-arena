@@ -36,6 +36,7 @@ func _create_all_players() -> void:
 	_create_player("PlayerHit",     	ToneGen.sine_wave(0.10, 200.0))
 	_create_player("PlayerDie",     	ToneGen.sweep(0.60, 400.0, 80.0))
 	_create_player("Execution",     	ToneGen.sweep(0.25, 1000.0, 400.0))
+	_create_player("Shuriken",      	ToneGen.sweep(0.14, 700.0, 1400.0))
 
 
 func _create_player(sfx_name: String, stream: AudioStream) -> void:
@@ -89,6 +90,8 @@ func _on_hit_impact(intensity: float) -> void:
 				_play("Execution")
 			13:
 				_play("CyberWave")
+			14:
+				_play("Shuriken")
 
 
 func _on_overclock_active(time_left: float, _duration: float) -> void:
