@@ -109,7 +109,7 @@ func _on_body_entered(body: Node2D) -> void:
 		# Overclock lifesteal
 		if is_instance_valid(player_ref) and "current_health" in player_ref and "max_health" in player_ref:
 			if is_overclocked:
-				var heal_amount = int(round(final_dmg * 0.15))
+				var heal_amount = int(round(final_dmg * 0.0001))
 				if heal_amount > 0 and player_ref.current_health < player_ref.max_health:
 					player_ref.current_health += heal_amount
 					FloatingText.spawn(get_tree().current_scene, "+%d" % heal_amount, player_ref.global_position, FloatingText.TextType.HEAL)
