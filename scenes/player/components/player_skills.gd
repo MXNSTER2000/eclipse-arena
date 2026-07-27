@@ -394,7 +394,7 @@ func execute_breach(target_or_dir) -> void:
 	player.global_position = end_pos
 	VFXLib.breach_impact(world, end_pos)
 
-	var heal_amount = 3 if is_overclock_active else 2
+	var heal_amount = 1
 	if player.current_health < player.max_health:
 		player.current_health = min(player.max_health, player.current_health + heal_amount)
 
@@ -476,7 +476,7 @@ func _pulse_overclock_shockwave() -> void:
 					player.bot_controller.record_damage_dealt(final_dmg)
 
 				if player.current_health < player.max_health:
-					var heal = int(round(final_dmg * 0.15))
+					var heal = int(round(final_dmg * 0.005))
 					if heal > 0:
 						player.current_health += heal
 						FloatingText.spawn(world, "+%d" % heal, player.global_position + Vector2(0, -18), FloatingText.TextType.HEAL)

@@ -234,16 +234,16 @@ func perform_basic_attack() -> void:
 				player.bot_controller.record_damage_dealt(final_dmg)
 
 			if is_instance_valid(player.skills) and player.skills.is_overclock_active and player.current_health < player.max_health:
-				var heal = int(round(final_dmg * 0.15))
+				var heal = int(round(final_dmg * 0.0025))
 				if heal > 0:
 					player.current_health += heal
 					FloatingText.spawn(player.get_tree().current_scene, "+%d" % heal, player.global_position + Vector2(0, -18), FloatingText.TextType.HEAL)
 					VFXLib.lifesteal_flow(player.get_tree().current_scene, body.global_position, player.global_position)
 
-	if is_finisher:
-		Engine.time_scale = 0.35
-		var ramp = player.create_tween()
-		ramp.tween_method(func(v): Engine.time_scale = v, 0.35, 1.0, 0.08).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+			if is_finisher:
+				Engine.time_scale = 0.35
+				var ramp = player.create_tween()
+				ramp.tween_method(func(v): Engine.time_scale = v, 0.35, 1.0, 0.08).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 
 	_play_attack_visuals(is_finisher)
 

@@ -45,7 +45,7 @@ The Player's primary attack: a 3-hit melee combo.
 - Hit 1: 1.0x base damage
 - Hit 2: 1.25x base damage
 - Hit 3: 1.85x base damage, radial AoE finisher
-- Stats: crit chance 25%, crit multiplier 2x
+- Stats: crit chance 5%, crit multiplier 2x
 
 ### Blade Spin (code & in-world)
 Cooldown-based AoE spin attack. Primary source of **Dagger Marks**. Radius 190px, base damage 45, cooldown 5s.

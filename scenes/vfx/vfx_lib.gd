@@ -328,16 +328,34 @@ static func _fallback_ring(world: Node, position: Vector2, color: Color, width: 
 # ── OVERCLOCK SHOCKWAVE PULSE ───────────────────────────────────────
 
 static func overclock_shockwave_pulse(world: Node, position: Vector2, radius: float = 200.0) -> void:
-	var s = _sys()
-	if s:
-		s.create_ring(world, position, radius * 0.3, 4.0, G, 0.9, 0.35, 28, false)
-		s.create_ring(world, position, radius * 0.5, 3.0, A, 0.7, 0.4, 24, false)
-		s.create_ring(world, position, radius * 0.7, 2.0, G, 0.5, 0.45, 32, false)
-		s.create_spark_burst(world, position, G, 12, false)
-	else:
-		_fallback_shockwave_rings(world, position, radius)
+	if not is_instance_valid(world):
+		return
 
-static func _fallback_shockwave_rings(world: Node, position: Vector2, radius: float) -> void:
+	var viewport = world.get_viewport()
+	var cam = viewport.get_camera_2d() if is_instance_valid(viewport) else null
+	if not is_instance_valid(cam) or not is_instance_valid(viewport):
+		_make_world_rings(world, position, radius)
+		return
+
+	var screen_center = cam.get_screen_center_position()
+	var offset_world = position - screen_center
+	var offset_screen = offset_world * cam.zoom
+	var screen_pos = viewport.size * 0.5 + offset_screen
+
+	var layer = CanvasLayer.new()
+	layer.layer = 128
+	world.add_child(layer)
+
+	_make_screen_ring(layer, screen_pos, radius * 0.3, 4.0, G, 0.9, 0.28, 28)
+	_make_screen_ring(layer, screen_pos, radius * 0.5, 3.0, A, 0.7, 0.33, 24)
+	_make_screen_ring(layer, screen_pos, radius * 0.7, 2.0, G, 0.5, 0.38, 32)
+	_make_spark_burst(layer, screen_pos, screen_pos, 12)
+
+	var clear_tween = layer.create_tween()
+	clear_tween.tween_interval(0.5)
+	clear_tween.tween_callback(layer.queue_free)
+
+static func _make_world_rings(world: Node, position: Vector2, radius: float) -> void:
 	for j in 3:
 		var ring_radius = radius * (0.3 + j * 0.2)
 		var segments = 24 + j * 4
@@ -357,6 +375,41 @@ static func _fallback_shockwave_rings(world: Node, position: Vector2, radius: fl
 		t.tween_property(ring, "scale", Vector2(1.6, 1.6), 0.35 + j * 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		t.tween_property(ring, "modulate:a", 0.0, 0.35 + j * 0.05)
 		t.chain().tween_callback(ring.queue_free)
+
+static func _make_screen_ring(layer: CanvasLayer, screen_pos: Vector2, radius: float, width: float, color: Color, alpha: float, duration: float, segments: int) -> void:
+	var pts = PackedVector2Array()
+	for i in range(segments + 1):
+		var a = i * (TAU / segments)
+		pts.append(Vector2(cos(a), sin(a)) * radius)
+	var ring = Line2D.new()
+	ring.points = pts
+	ring.width = width
+	ring.default_color = Color(color, alpha)
+	ring.position = screen_pos
+	layer.add_child(ring)
+	var t = ring.create_tween()
+	t.set_parallel(true)
+	t.tween_property(ring, "scale", Vector2(1.6, 1.6), duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(ring, "modulate:a", 0.0, duration)
+	t.chain().tween_callback(ring.queue_free)
+
+static func _make_spark_burst(layer: CanvasLayer, origin: Vector2, _screen_pos: Vector2, count: int) -> void:
+	var spread = 60.0
+	for i in range(count):
+		var angle = i * (TAU / count) + randf_range(-0.15, 0.15)
+		var spark = Polygon2D.new()
+		spark.polygon = PackedVector2Array([Vector2(-2, 0), Vector2(2, 0), Vector2(0, -5)])
+		spark.color = Color(G, 0.9)
+		spark.position = origin
+		spark.rotation = angle
+		layer.add_child(spark)
+		var dist = randf_range(spread * 0.5, spread)
+		var target_pos = origin + Vector2(cos(angle), sin(angle)) * dist
+		var t = spark.create_tween()
+		t.set_parallel(true)
+		t.tween_property(spark, "position", target_pos, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.tween_property(spark, "modulate:a", 0.0, 0.3)
+		t.chain().tween_callback(spark.queue_free)
 
 static func _fallback_parry_aura(player: Node, color: Color, radius: float, alpha: float, duration: float, segments: int) -> void:
 	var pts = PackedVector2Array()
