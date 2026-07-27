@@ -44,7 +44,7 @@ func handle_unhandled_input(event: InputEvent) -> void:
 			player.skills.try_momentum_slash()
 		elif attack_cooldown_timer <= 0.0:
 			perform_basic_attack()
-	elif (InputMap.has_action("parry") and event.is_action_pressed("parry")) or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_3):
+	elif (InputMap.has_action("parry") and event.is_action_pressed("parry")) or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F):
 		perform_parry()
 
 func process_combat(_delta: float) -> void:
